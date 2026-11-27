@@ -66,7 +66,7 @@ public class PaginationOfItemsListTagHelper(
         output.Attributes.SetAttribute(
             "class",
             "d-flex flex-wrap justify-content-center " +
-            "align-items-center p-2 mx-auto");
+            "align-items-center p-2 mx-auto my-3");
 
         output.Attributes.SetAttribute(
             "aria-label", "Навигация по страницам");

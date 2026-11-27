@@ -103,24 +103,24 @@ public class RefPages(
 
             #region Словарь списков фильмов (films) по текстовому фильтрам
 
-            if (string.IsNullOrEmpty(pageInfoModel.VideoFilterOut) == false && pageInfoModel.VideoLinks == true)
+            if (!string.IsNullOrEmpty(pageInfoModel.VideoFilterOut) && pageInfoModel.VideoLinks == true)
             {
-                string[] videoFilterOut = pageInfoModel.VideoFilterOut.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+                string[] videoFilterOut = pageInfoModel.VideoFilterOut.Split(
+                    ',',
+                    StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
 
-                if (videoFilterOut.Length > 0)
+                foreach (string filter in videoFilterOut)
                 {
-                    for (int i = 0; i < videoFilterOut.Length; i++)
+                    var listOfFilm = await filmContext.FilmFiles
+                        .Where(film => film.SearchFilterForFilm != null
+                                    && film.SearchFilterForFilm.Contains(filter + ','))
+                        .ToListAsync();
+
+                    if (listOfFilm.Count > 0)
                     {
-                        if (await filmContext.FilmFiles.Where(film => film.SearchFilterForFilm != null && film.SearchFilterForFilm.Contains(videoFilterOut[i])).AnyAsync())
-                        {
-                            var listOfFilm = await filmContext.FilmFiles
-                                .Where(film => film.SearchFilterForFilm != null && film.SearchFilterForFilm.Contains(videoFilterOut[i] + ','))
-                                .ToListAsync();
-
-                            _ = listOfFilm.Distinct().OrderBy(film => film.FilmDatePublished);
-
-                            refsUnderPage.DictionaryOfFilms[videoFilterOut[i]] = listOfFilm;
-                        }
+                        refsUnderPage.DictionaryOfFilms[filter] = [.. listOfFilm
+                            .Distinct()
+                            .OrderBy(film => film.FilmDatePublished)];
                     }
                 }
             }

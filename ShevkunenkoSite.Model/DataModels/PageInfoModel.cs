@@ -489,6 +489,13 @@ public class PageInfoModel
 
     #endregion
 
+    #region Словарь фильмов (film) по текстовым фильтрам (NotMapped)
+
+    [NotMapped]
+    public Dictionary<string, List<FilmFileModel>> DictionaryOfFilms { get; set; } = [];
+
+    #endregion
+
     #region Словарь ссылок на картинки по текстовым фильтрам (NotMapped)
 
     [NotMapped]

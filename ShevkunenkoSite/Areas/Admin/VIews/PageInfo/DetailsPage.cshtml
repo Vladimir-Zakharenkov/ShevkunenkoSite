@@ -63,7 +63,9 @@
     <div id="blockForAllOptions" class="col-12 col-lg-8 p-2">
 
         @* Переход к списку или иконкам *@
-        <div id="goToList" class="card-footer p-0 my-3 block-shadow">
+        <div class="card-footer p-0 my-3">
+
+            <hr class="liniya w-25" />
 
             <a asp-area="Admin"
                asp-controller="PageInfo"
@@ -87,124 +89,91 @@
 
             </a>
 
+            <hr class="liniya w-25" />
+
         </div>
 
         @* Карточка фильма или страницы *@
-        <div id="blockForCardOfPageAndGuid" class="bg-dark bg-opacity-10 block-shadow">
+        @if (Model.MovieFile != null)
+        {
+            @* Карточка фильма (movie) *@
+            <div id="blockForMovieOfPage" class="bg-dark bg-opacity-25 pb-2">
 
-            @if (Model.MovieFile != null)
-            {
-                @* Карточка фильма (movie) *@
-                <div id="blockForMovieOfPage" class="bg-dark bg-opacity-25 pb-2">
+                <p class="fs-3 text-center text-danger-emphasis bg-light py-2">
+                    <span class="d-block mb-2">
+                        Существует запись для movie
+                    </span>
+                    <span class="d-block text-info-emphasis fluid-font-size">
+                        @Model.MovieFile.MovieFileModelId
+                    </span>
+                    <span class="fs-6 fw-bolder form-text text-danger-emphasis p-1 mt-0">
+                        GUID фильма (movie)
+                    </span>
 
-                    <p class="fs-3 text-center text-danger-emphasis bg-light py-2">
-                        <span class="d-block mb-2">
-                            Существует запись для movie
-                        </span>
-                        <span class="d-block text-info-emphasis fluid-font-size">
-                            @Model.MovieFile.MovieFileModelId
-                        </span>
-                        <span class="fs-6 fw-bolder form-text text-danger-emphasis p-1 mt-0">
-                            GUID фильма (movie)
-                        </span>
+                    <a asp-area="Admin"
+                       asp-controller="MovieInfo"
+                       asp-action="DetailsMovie"
+                       asp-route-movieid="@Model.MovieFile.MovieFileModelId"
+                       target="_blank"
+                       rel="noopener noreferrer"
+                       class="d-block btn btn-outline-danger fs-4 py-1 m-2 block-shadow minwidth100px"
+                       title="данные фильма">
 
-                        <a asp-area="Admin"
-                           asp-controller="MovieInfo"
-                           asp-action="DetailsMovie"
-                           asp-route-movieid="@Model.MovieFile.MovieFileModelId"
-                           target="_blank"
-                           rel="noopener noreferrer"
-                           class="d-block btn btn-outline-danger fs-4 py-1 m-2 block-shadow minwidth100px"
-                           title="данные фильма">
+                        Movie
 
-                            Movie
+                    </a>
 
-                        </a>
+                </p>
 
-                    </p>
+            </div>
+        }
 
-                </div>
-            }
+        @if (Model.FilmFileModel != null && !string.IsNullOrEmpty(Model.FilmFileModel.FilmFileName))
+        {
+            @* Карточка фильма (film) *@
+            <h2 class="text-center text_shadow py-2">
+                Страница для фильма
+            </h2>
 
-            @if (Model.FilmFileModel != null)
-            {
-                @* Карточка фильма (film) *@
-                <div id="blockForFilmOfPage" class="bg-dark bg-opacity-25 pb-2">
+            <div class="d-table border border-2 mx-auto p-3 mb-3">
 
-                    <h2 class="text-center text-danger-emphasis py-2">
-                        Страница для фильма
-                    </h2>
+                <p class="text-center text-primary mb-2 fluid-font-size">
 
-                    <partial name="_LinkToFilmPartial" model="@Model.FilmFileModel" />
+                    <button type="button"
+                            class="d-block fs-5 fade-bg mx-auto mb-3 block-shadow text_shadow imageref"
+                            onclick="openFolder('film', '@Model.FilmFileModel.FilmFileModelId')">
 
-                    <p class="text-center text-danger-emphasis mb-2 fluid-font-size">
-                        @(DataConfig.MovieFoldersPath + Model.FilmFileModel.FilmFileName)
-                    </p>
+                        @(DataConfig.MovieFoldersPath + "\\" + Model.FilmFileModel.FilmFileName) 📂
 
-                    <p>
-                        <span class="d-block mb-2 text-info-emphasis fluid-font-size">
-                            @Model.FilmFileModel.FilmFileModelId
-                        </span>
-                        <span class="fs-6 fw-bolder form-text text-danger-emphasis text-bg-light p-1">
-                            GUID фильма
-                        </span>
-                    </p>
+                    </button>
 
-                </div>
-            }
-            else
-            {
-                @* Карточка страницы *@
+                </p>
 
-                <div id="blockForCardOfPageAndGuid" class="bg-dark bg-opacity-10 py-2">
+                <p>
 
-                    <h2 class="text-center text-danger-emphasis py-2">
-                        Карточка страницы
-                    </h2>
+                    <span class="d-block mb-2 fluid-font-size text_shadow">
+                        @Model.FilmFileModel.FilmFileModelId
+                    </span>
 
-                    <div class="row row-cols-1 row-cols-sm-2 row-cols-xl-3 mb-3 justify-content-center">
-                        <div class="col">
-                            <div class="card h-100 me-1 mb-1 p-1 block-shadow borderforitem">
+                    <span class="fs-6 form-text text-success">
+                        GUID фильма
+                    </span>
 
-				
-                                <vc:view-image image-id="@Model.ImageFileModelId.ToString()"
-                                               image-item="@Model.ImageFileModel"
-                                               css-class="card-img-top block-shadow rounded-3"
-                                               icon-type="webicon300AI" />
+                </p>
 
-                                <div class="card-body p-0 mt-2 block-shadow cardBodyBg">
+            </div>
 
-                                    @if (!string.IsNullOrEmpty(Model.PageCardText))
-                                    {
-                                        <p class="card-title lh-1 fontadaptive my-1 mt-2">
-                                            
-                                            @Model.PageCardText
+            <partial name="_LinkToFilmPartial" model="@Model.FilmFileModel" />
+        }
+        else
+        {
+            @* Карточка страницы *@
+            <div class="row row-cols-1 row-cols-sm-2 row-cols-xl-3 mb-3 justify-content-center">
 
-                                        </p>
-                                    }
-                                    else
-                                    {
-                                        <p class="card-title lh-1 text-danger fontadaptive my-1 mt-2">
-                                            
-                                            текст не задан
-                                            
-                                        </p>
-                                    }
+                <vc:card-of-page page=Model />
 
-                                </div>
-
-                            </div>
-
-                        </div>
-
-                        <vc:card-of-page page=Model />
-
-                    </div>
-
-                </div>
-            }
-
-        </div>
+            </div>
+        }
 
         @* GUID *@
         <div id="Guid" class="bg-body-secondary bg-opacity-10 block-shadow my-3 pt-2">
@@ -245,7 +214,7 @@
         </div>
 
         @* Тег « description » *@
-        <div id="tagDescription" class="bg-body-secondary bg-opacity-10 block-shadow my-3 pt-2">
+        <div id="tagDescription" class="bg-body-secondary bg-opacity-10 block-shadow my-3 pt-2 px-3 text-justify">
 
             <p>
 
@@ -255,7 +224,7 @@
 
                 <br />
 
-                <span class="fs-6 form-text text-success">
+                <span class="d-block fs-6 form-text text-success text-center">
                     тег « description »
                 </span>
 
@@ -2128,10 +2097,12 @@
                     <div id="refToFilmsAccordionBody" class="accordion-body text-indent-0 text-center">
 
                         @* Ссылки на видео (accordion)*@
-                        <div id="switchForVideoLinks" class="accordion">
+                        <div id="switchForVideoLinks"
+                             class="accordion">
 
                             @* Состояние (включено или выключено) *@
-                            <div id="onOffRefToFilmsAccordionItem" class="accordion-item mb-3 block-shadow">
+                            <div id="onOffRefToFilmsAccordionItem"
+                                 class="accordion-item mb-3 block-shadow">
 
                                 @* Заголовок группы «включить-выключить ссылки на видео» *@
                                 <h2 id="headingSwitchVideoLinks" class="accordion-header block-shadow">
@@ -2158,13 +2129,21 @@
                                         @if (Model.VideoLinks)
                                         {
                                             <p class="fs-4 mb-2 text_shadow">
-                                                <span>включено</span>
+
+                                                <span>
+                                                    включено
+                                                </span>
+
                                             </p>
                                         }
                                         else
                                         {
                                             <p class="fs-4 mb-2 text_shadow">
-                                                <span>выключено</span>
+
+                                                <span>
+                                                    выключено
+                                                </span>
+                                            
                                             </p>
                                         }
 
@@ -2175,7 +2154,8 @@
                             </div>
 
                             @* Фильтры связанных видео *@
-                            <div id="filtersForRefToVideoAccordionItem" class="accordion-item mb-3 block-shadow">
+                            <div id="filtersForRefToVideoAccordionItem"
+                                 class="accordion-item mb-3 block-shadow">
 
                                 @* Заголовок группы «фильтры связанных видео» *@
                                 <h2 id="headingPageVideoFilters" class="accordion-header block-shadow">
@@ -2195,9 +2175,13 @@
 
                                 </h2>
 
-                                <div id="PageVideoFilters" class="accordion-collapse collapse" aria-labelledby="headingPageVideoFilters" data-bs-parent="#switchForVideoLinks">
+                                <div id="PageVideoFilters"
+                                     class="accordion-collapse collapse"
+                                     aria-labelledby="headingPageVideoFilters"
+                                     data-bs-parent="#switchForVideoLinks">
 
-                                    <div id="filtersForRefToVideoAccordionBody" class="accordion-body text-indent-0 text-center">
+                                    <div id="filtersForRefToVideoAccordionBody"
+                                         class="accordion-body text-indent-0 text-center">
 
                                         @if (!string.IsNullOrEmpty(Model.VideoFilterOut))
                                         {
@@ -2206,26 +2190,66 @@
                                             @for (int sf = 0; sf < videoFilterOut.Count(); sf++)
                                             {
                                                 <p class="text-start text_shadow fluid-font-size border-bottom pb-2">
+
                                                     # @videoFilterOut[sf]
+
                                                 </p>
                                             }
 
                                             <p class="fs-6 form-text text-success text-center">
+
                                                 <span class="d-sm-none">
                                                     фильтры поиска
                                                 </span>
+
                                                 <span class="d-none d-sm-inline">
                                                     фильтры поиска видео
                                                 </span>
+
                                             </p>
 
                                             <h2 class="text_shadow my-3 text-center fluid-font-size">
+
                                                 Видео по фильтрам
+
                                             </h2>
+
+                                            @* Ссылки на связанные видео (films) *@
+                                            @if (Model.DictionaryOfFilms != null && Model.DictionaryOfFilms.Count > 0)
+                                            {
+                                                <div data-ap-blacklist id="blockForRefFilms" class="mt-3 d-print-none">
+
+                                                    <div id="refFilms">
+
+                                                        @foreach (var (caption, listOfFilms) in Model.DictionaryOfFilms)
+                                                        {
+                                                            <partial name="_HeadingPartial"
+                                                                     model='(caption, "H2")' />
+
+                                                            <div class="row row-cols-3 row-cols-lg-4 row-cols-xxl-5 g-3 p-2 my-3 bg-primary-subtle justify-content-center block-shadow">
+
+                                                                @foreach (var item in listOfFilms)
+                                                                {
+                                                                    <partial name="_LinkToFilmPartial" model="item" />
+                                                                }
+
+                                                            </div>
+                                                        }
+
+                                                    </div>
+
+                                                </div>
+                                            }
+
+
+
+
+
 
                                             @if (Model.DictionaryOfLinksByVideoFilterOut != null && Model.DictionaryOfLinksByVideoFilterOut.Count > 0)
                                             {
-                                                <div id="accordionFiltersOfVideo" class="accordion">
+                                                <div id="accordionFiltersOfVideo"
+                                                     class="accordion">
 
                                                     @foreach (var (caption, modelForVideoLinks) in Model.DictionaryOfLinksByVideoFilterOut)
                                                     {
@@ -2235,12 +2259,26 @@
 
                                                             @* Заголовок группы *@
                                                             <h2 id="headingFiltersOfVideo" class="accordion-header block-shadow">
-                                                                <button class="accordion-button collapsed py-0 stranicy" type="button" data-bs-toggle="collapse" data-bs-target="#collapseOne_@innerAccordion" aria-expanded="false" aria-controls="collapseOne_@innerAccordion">
-                                                                    <span class="@textForAccordionBtn">@caption :</span>
+
+                                                                <button class="accordion-button collapsed py-0 stranicy"
+                                                                        type="button"
+                                                                        data-bs-toggle="collapse"
+                                                                        data-bs-target="#collapseOne_@innerAccordion"
+                                                                        aria-expanded="false"
+                                                                        aria-controls="collapseOne_@innerAccordion">
+
+                                                                    <span class="@textForAccordionBtn">
+                                                                        @caption :
+                                                                    </span>
+                                                                
                                                                 </button>
+                                                            
                                                             </h2>
 
-                                                            <div id="collapseOne_@innerAccordion" class="accordion-collapse collapse" aria-labelledby="headingFiltersOfVideo" data-bs-parent="#accordionFiltersOfVideo">
+                                                            <div id="collapseOne_@innerAccordion"
+                                                                 class="accordion-collapse collapse"
+                                                                 aria-labelledby="headingFiltersOfVideo"
+                                                                 data-bs-parent="#accordionFiltersOfVideo">
 
                                                                 <div class="accordion-body text-indent-0 text-center">
 

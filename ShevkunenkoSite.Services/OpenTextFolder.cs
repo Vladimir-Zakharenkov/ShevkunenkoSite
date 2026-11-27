@@ -2,13 +2,14 @@
 
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Logging;
+using ShevkunenkoSite.Models;
 using System.Diagnostics;
 
 namespace ShevkunenkoSite.Services;
 
 public interface IFolderOpener
 {
-    // baseFolderName — папка внутри wwwroot (например, "texts" или "icons")
+    // baseFolderName — ключ из реестра корней (например, "texts", "icons", "film", "audio")
     (bool Ok, string? Error) OpenFolder(string baseFolderName, string folderName);
 }
 
@@ -16,6 +17,29 @@ public class FolderOpener(IWebHostEnvironment env, ILogger<FolderOpener> logger)
 {
     private readonly IWebHostEnvironment _env = env;
     private readonly ILogger<FolderOpener> _logger = logger;
+
+    /// <summary>
+    /// Реестр разрешённых корней: ключ → абсолютный путь.
+    /// Ключи должны совпадать с теми, что передаёт FolderController.
+    /// </summary>
+    private Dictionary<string, string> GetRoots()
+    {
+        var webRoot = _env.WebRootPath
+            ?? Path.Combine(_env.ContentRootPath, "wwwroot");
+
+        return new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            // wwwroot-папки
+            ["texts"] = Path.Combine(webRoot, "texts"),
+            ["icons"] = Path.Combine(webRoot, "images", "pageicons"),
+            ["images/pageicons"] = Path.Combine(webRoot, "images", "pageicons"),
+
+            // Папки вне wwwroot — берём из DataConfig
+            ["film"] = DataConfig.MovieFoldersPath,
+            ["films"] = DataConfig.MovieFoldersPath,
+            ["audio"] = DataConfig.AudioFoldersPath,
+        };
+    }
 
     public (bool Ok, string? Error) OpenFolder(string baseFolderName, string folderName)
     {
@@ -28,11 +52,16 @@ public class FolderOpener(IWebHostEnvironment env, ILogger<FolderOpener> logger)
         if (!OperatingSystem.IsWindows())
             return (false, "Открытие проводника поддерживается только в Windows");
 
-        var webRoot = _env.WebRootPath
-            ?? Path.Combine(_env.ContentRootPath, "wwwroot");
+        // 1. Резолвим корень по ключу (whitelist)
+        if (!GetRoots().TryGetValue(baseFolderName, out var baseFolder))
+        {
+            _logger.LogWarning("Неизвестный ключ базовой папки: {Key}", baseFolderName);
+            return (false, $"Неизвестная базовая папка: {baseFolderName}");
+        }
 
-        var baseFolder = Path.GetFullPath(Path.Combine(webRoot, baseFolderName));
+        baseFolder = Path.GetFullPath(baseFolder);
 
+        // 2. Собираем полный путь и проверяем, что он внутри корня
         string full;
         try
         {
@@ -48,9 +77,12 @@ public class FolderOpener(IWebHostEnvironment env, ILogger<FolderOpener> logger)
             : baseFolder + Path.DirectorySeparatorChar;
 
         // Защита от выхода за пределы базовой папки (path traversal)
-        if (!full.StartsWith(baseWithSep, StringComparison.OrdinalIgnoreCase))
+        if (!full.StartsWith(baseWithSep, StringComparison.OrdinalIgnoreCase)
+            && !string.Equals(full, baseFolder, StringComparison.OrdinalIgnoreCase))
         {
-            _logger.LogWarning("Попытка выйти за пределы {Base}: {Name}", baseFolderName, folderName);
+            _logger.LogWarning("Попытка выйти за пределы {Key} ({Base}): {Name}",
+                baseFolderName, baseFolder, folderName);
+
             return (false, "Недопустимый путь");
         }
 
@@ -73,6 +105,7 @@ public class FolderOpener(IWebHostEnvironment env, ILogger<FolderOpener> logger)
         }
 
         _logger.LogInformation("Открыта папка: {Path}", full);
+
         return (true, null);
     }
 }

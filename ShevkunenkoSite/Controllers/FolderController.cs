@@ -13,6 +13,8 @@ public class FolderController(SiteDbContext db, IFolderOpener opener) : Controll
         string baseFolderName;
         string? folderName;
 
+        // baseFolderName должен совпадать с ключом в реестре FolderOpener.GetRoots():
+        //   "texts", "icons" / "images/pageicons", "film" / "films", "audio"
         switch (folderType?.ToLowerInvariant())
         {
             case "text":
@@ -35,10 +37,34 @@ public class FolderController(SiteDbContext db, IFolderOpener opener) : Controll
                 if (iconType == null)
                     return NotFound(new { error = "IconTypeModel не найден" });
 
-                baseFolderName = "images/pageicons";   // ← было "icons"
+                // Ключ "icons" в FolderOpener резолвится в wwwroot/images/pageicons.
+                // PathToIcon хранится относительно IconsFolder (напр. "webicon300/"),
+                // поэтому убираем возможный дублирующий префикс "images/pageicons".
+                baseFolderName = "icons";
                 folderName = iconType.PathToIcon
                     .Trim('/', '\\')
-                    .Replace('\\', '/');
+                    .Replace('\\', '/')
+                    .Replace("images/pageicons", "", StringComparison.OrdinalIgnoreCase)
+                    .Trim('/');
+                break;
+
+            case "film":
+                var film = await _db.Films                       // ← DbSet называется Films, не FilmFiles
+                    .AsNoTracking()
+                    .FirstOrDefaultAsync(f => f.FilmFileModelId == entityId);
+
+                if (film == null)
+                    return NotFound(new { error = "FilmFileModel не найден" });
+
+                // Сценарий А: открываем папку, где лежит файл фильма.
+                // FilmFileName может быть:
+                //   "film.mp4"        → GetDirectoryName == ""  → открываем корень D:\site-video
+                //   "sub/film.mp4"    → GetDirectoryName == "sub" → открываем D:\site-video\sub
+                // "." — маркер «сам корень» для FolderOpener (он пропускает full == baseFolder).
+                baseFolderName = "films";                       // ключ реестра → DataConfig.MovieFoldersPath
+
+                var relativeDir = Path.GetDirectoryName(film.FilmFileName);
+                folderName = string.IsNullOrEmpty(relativeDir) ? "." : relativeDir;
                 break;
 
             default:

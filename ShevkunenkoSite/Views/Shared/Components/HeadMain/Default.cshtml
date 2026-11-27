@@ -24,6 +24,10 @@
     {
         <meta name="yandex-verification" content="800b6b429689169b" />
     }
+    else if (Context.Request.Path.ToString().Contains("sergeyshef.site", StringComparison.OrdinalIgnoreCase))
+    {
+        <meta name="yandex-verification" content="b6052dbe1c5db3d2" />
+    }
     else
     {
         <meta name="google-site-verification" content="JaJ5pHXzt-lZczZWIHZZyCH-4mSDA1o5w8mytFI0uqQ" />
@@ -323,22 +327,27 @@
         @* Global site tag (gtag.js) - Google Analytics*@
         <script async src="https://www.googletagmanager.com/gtag/js?id=G-3WELF8XC9E"></script>
         <script>
-                    window.dataLayer = window.dataLayer || [];
-                    function gtag() { dataLayer.push(arguments); }
-                    gtag('js', new Date());
+            window.dataLayer = window.dataLayer || [];
+            function gtag() { dataLayer.push(arguments); }
+            gtag('js', new Date());
 
-                    gtag('config', 'G-3WELF8XC9E');
+            gtag('config', 'G-3WELF8XC9E');
         </script>
 
-        @* Yandex Autoplacement 1648952 - авторасстановка рекламы *@
-        <script>
-                    window.APBlackList = ['.no-ads-zone', '#cart-summary'];
-        </script>
-        <script src="https://yandex.ru/ads/system/context.js" async></script>
-        <script data-page-id="1648952" src="https://yandex.ru/ads/system/ap-loader.js" async></script>
+        @* --- Условие для домена sergeyshef.ru --- *@
+        @if (Context.Request.Host.ToString().Contains("sergeyshef.site", StringComparison.OrdinalIgnoreCase))
+        {
+            @* 1. Авторасстановка рекламы (ID 4971691) *@
+            <script>
+                window.APBlackList = ['.no-ads-zone', '#cart-summary'];
+            </script>
+            <script src="https://yandex.ru/ads/system/context.js" async></script>
+            <script data-page-id="4971691" src="https://yandex.ru/ads/system/ap-loader.js" async></script>
 
-        @* Yandex.RTB - статичные блоки рекламы *@
-        <script>window.yaContextCb = window.yaContextCb || []</script>
+            @* 2. Статичные блоки РСЯ (если вы используете отдельные блоки) *@
+            <script>window.yaContextCb = window.yaContextCb || []</script>
+            @* Сюда нужно будет вставить код загрузчика для статичных блоков, если он отличается *@
+        }
 
     </environment>
     @*-------------------------------------------------------------------------------------------------------------*@

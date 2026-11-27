@@ -1,5 +1,4 @@
 ﻿using Microsoft.AspNetCore.Mvc.Rendering;
-using Microsoft.IdentityModel.Tokens;
 
 namespace ShevkunenkoSite.Areas.Admin.Controllers;
 
@@ -279,11 +278,38 @@ public class PageInfoController(
 
             #endregion
 
-            #region  Ссылки на видео сайта по текстовому фильтру (VideoFilterOut)
+            #region Словарь списков фильмов (films) по текстовому фильтрам
+
+            if (!string.IsNullOrEmpty(pageItem.VideoFilterOut) && pageItem.VideoLinks == true)
+            {
+                string[] videoFilterOut = pageItem.VideoFilterOut.Split(
+                    ',',
+                    StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+
+                foreach (string filter in videoFilterOut)
+                {
+                    var listOfFilm = await filmContext.FilmFiles
+                        .Where(film => film.SearchFilterForFilm != null
+                                    && film.SearchFilterForFilm.Contains(filter + ','))
+                        .ToListAsync();
+
+                    if (listOfFilm.Count > 0)
+                    {
+                        pageItem.DictionaryOfFilms[filter] = [.. listOfFilm
+                            .Distinct()
+                            .OrderBy(film => film.FilmDatePublished)];
+                    }
+                }
+            }
+
+            #endregion
+
+
+            #region  Ссылки на видео (movie) сайта по текстовому фильтру (VideoFilterOut)
 
             pageItem.DictionaryOfLinksByVideoFilterOut = [];
 
-            if (pageItem.VideoFilterOut != null && pageItem.VideoFilterOut != string.Empty)
+            if (!string.IsNullOrEmpty(pageItem.VideoFilterOut))
             {
                 string[] videoFilterOut = pageItem.VideoFilterOut.Split(',', StringSplitOptions.RemoveEmptyEntries);
 
@@ -297,7 +323,7 @@ public class PageInfoController(
                             {
                                 HeadTitleForVideoLinks = videoFilterOut[i],
                                 IsImage = false,
-                                IconType = "webicon300",
+                                IconType = "webicon300AI",
                                 SearchFilter = videoFilterOut[i],
                                 MovieInMainList = true,
                                 IsPartsMoreOne = true

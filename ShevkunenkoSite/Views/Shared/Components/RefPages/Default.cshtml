@@ -77,34 +77,31 @@
 </div>
 
 @* Ссылки на связанные видео (films) *@
-<div data-ap-blacklist id="blockForRefFilms" class="mt-3 d-print-none">
+@if (Model.DictionaryOfFilms != null && Model.DictionaryOfFilms.Count > 0)
+{
+    <div data-ap-blacklist id="blockForRefFilms" class="mt-3 d-print-none">
 
-    @if (Model.DictionaryOfFilms.Count > 0)
-    {
-        <div id="refFilms" class="">
+        <div id="refFilms">
 
             @foreach (var (caption, listOfFilms) in Model.DictionaryOfFilms)
             {
-                if (listOfFilms.Count > 0)
-                {
-                    <partial name="_HeadingPartial"
-                             model='(caption, "H2")' />
+                <partial name="_HeadingPartial"
+                         model='(caption, "H2")' />
 
-                    <div class="row row-cols-3 row-cols-lg-4 row-cols-xxl-5 g-3 p-2 my-3 bg-primary-subtle justify-content-center block-shadow">
+                <div class="row row-cols-3 row-cols-lg-4 row-cols-xxl-5 g-3 p-2 my-3 bg-primary-subtle justify-content-center block-shadow">
 
-                        @foreach (var item in listOfFilms)
-                        {
-                            <partial name="_LinkToFilmPartial" model="item" />
-                        }
+                    @foreach (var item in listOfFilms)
+                    {
+                        <partial name="_LinkToFilmPartial" model="item" />
+                    }
 
-                    </div>
-                }
+                </div>
             }
 
         </div>
-    }
 
-</div>
+    </div>
+}
 
 @* Ссылки на связанные страницы по фильтру *@
 <div id="blockForRefPages" class="mt-3 d-print-none">

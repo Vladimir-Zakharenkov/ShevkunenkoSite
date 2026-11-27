@@ -6,13 +6,13 @@ public class ReklamaTop : ViewComponent
 {
     public IViewComponentResult Invoke()
     {
-        if (HttpContext.Request.Host.ToString().Contains("shevkunenko.site") || HttpContext.Request.Host.ToString().Contains("sergeyshef.ru"))
+        if (HttpContext.Request.Host.ToString().Contains("sergeyshef.site"))
         {
-            return View("ShevkunenkoSiteTop");
+            return View("SergeyshefSiteTop");
         }
         else
         {
-            return View("SergeyshefSiteTop");
+            return View();
         }
     }
 }
