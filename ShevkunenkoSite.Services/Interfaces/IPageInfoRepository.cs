@@ -26,7 +26,12 @@ public interface IPageInfoRepository
     /// Определяет страницу по HTTP-запросу (путь + query-строка).
     /// Оставлено для обратной совместимости — используется в middleware/контроллерах.
     /// </summary>
-    Task<PageInfoModel> GetPageInfoByPathAsync(HttpContext httpContext);
+    /// <exception cref="InvalidOperationException">
+    /// Бросается, если страница не найдена и в БД отсутствует error404-страница.
+    /// </exception>
+    Task<PageInfoModel> GetPageInfoByPathAsync(
+        HttpContext httpContext,
+        CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Определяет страницу по пути и строке запроса без зависимости от HttpContext.
