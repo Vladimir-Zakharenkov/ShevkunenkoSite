@@ -3,3 +3,16 @@
     --bs-btn-padding-x: 0.5rem;
     --bs-btn-font-size: 0.9rem;
 }
+
+/* Кнопка копирования в буфер обмена */
+.copy-btn {
+    opacity: 0.6;
+    transition: opacity 0.2s;
+    padding: 0.1rem 0.35rem;
+    font-size: 0.85rem;
+    line-height: 1;
+}
+
+    .copy-btn:hover {
+        opacity: 1;
+    }

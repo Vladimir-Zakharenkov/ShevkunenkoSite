@@ -317,7 +317,7 @@ public class PageInfoController(
                 {
                     for (int i = 0; i < videoFilterOut.Length; i++)
                     {
-                        if (await movieContext.MovieFiles.Where(p => p.SearchFilter.Contains(videoFilterOut[i].Trim())).AnyAsync())
+                        if (await movieContext.MovieFiles.Where(p => p.SearchFilter.Contains(videoFilterOut[i].Trim() + ',')).AnyAsync())
                         {
                             VideoLinksViewModel videoLinksViewModel = new()
                             {

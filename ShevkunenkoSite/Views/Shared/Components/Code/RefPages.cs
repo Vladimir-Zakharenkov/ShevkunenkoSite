@@ -137,7 +137,7 @@ public class RefPages(
                 {
                     for (int i = 0; i < videoFilterOut.Length; i++)
                     {
-                        if (await movieContext.MovieFiles.Where(p => p.SearchFilter.Contains(videoFilterOut[i])).AnyAsync())
+                        if (await movieContext.MovieFiles.Where(p => p.SearchFilter.Contains(videoFilterOut[i] + ',')).AnyAsync())
                         {
                             VideoLinksViewModel videoLinksViewModel = new()
                             {

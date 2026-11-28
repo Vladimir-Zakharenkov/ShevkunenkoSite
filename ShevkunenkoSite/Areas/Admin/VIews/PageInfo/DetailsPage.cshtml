@@ -26,6 +26,12 @@
         if (kv.Length == 2)
             routeData[Uri.UnescapeDataString(kv[0])] = Uri.UnescapeDataString(kv[1]);
     }
+
+    // JS-безопасное кодирование строк для атрибута onclick
+    static string JsEnc(string? value)
+    {
+        return System.Text.Encodings.Web.JavaScriptEncoder.Default.Encode(value ?? string.Empty);
+    }
 }
 
 <partial name="_HeadingPartial"
@@ -176,13 +182,20 @@
         }
 
         @* GUID *@
-        <div id="Guid" class="bg-body-secondary bg-opacity-10 block-shadow my-3 pt-2">
+        <div id="Guid" class="bg-body-secondary bg-opacity-10 block-shadow my-3 pt-2 px-2">
 
             <p>
 
                 <span class="fs-5 text_shadow">
                     @Model.PageInfoModelId
                 </span>
+
+                <button type="button"
+                        class="btn btn-outline-secondary copy-btn ms-2 align-baseline"
+                        title="копировать GUID"
+                        onclick="copyToClipboard('@Model.PageInfoModelId', this)">
+                    <i class="bi bi-clipboard"></i>
+                </button>
 
                 <br />
 
@@ -195,13 +208,23 @@
         </div>
 
         @* Тег « title » *@
-        <div id="tagTitle" class="bg-body-secondary bg-opacity-10 block-shadow my-3 pt-2">
+        <div id="tagTitle" class="bg-body-secondary bg-opacity-10 block-shadow my-3 pt-2 px-2">
 
             <p>
 
                 <span class="fs-5 text_shadow">
                     @Model.PageTitle
                 </span>
+
+                @if (!string.IsNullOrEmpty(Model.PageTitle))
+                {
+                    <button type="button"
+                            class="btn btn-outline-secondary copy-btn ms-2 align-baseline"
+                            title="копировать заголовок"
+                            onclick="copyToClipboard('@JsEnc(Model.PageTitle)', this)">
+                        <i class="bi bi-clipboard"></i>
+                    </button>
+                }
 
                 <br />
 
@@ -221,6 +244,16 @@
                 <span class="fs-5 text_shadow">
                     @Model.PageDescription
                 </span>
+
+                @if (!string.IsNullOrEmpty(Model.PageDescription))
+                {
+                    <button type="button"
+                            class="btn btn-outline-secondary copy-btn ms-2 align-baseline"
+                            title="копировать описание"
+                            onclick="copyToClipboard('@JsEnc(Model.PageDescription)', this)">
+                        <i class="bi bi-clipboard"></i>
+                    </button>
+                }
 
                 <br />
 
@@ -372,6 +405,12 @@
                                 <span class="text_shadow">
                                     RazorPage
                                 </span>
+                                <button type="button"
+                                        class="btn btn-outline-secondary copy-btn ms-2 align-baseline"
+                                        title="копировать тип страницы"
+                                        onclick="copyToClipboard('RazorPage', this)">
+                                    <i class="bi bi-clipboard"></i>
+                                </button>
                             </p>
 
                             <hr />
@@ -384,6 +423,15 @@
                                 <span class="text_shadow">
                                     «@Model.PageArea.TrimStart('/')»
                                 </span>
+                                @if (!string.IsNullOrEmpty(Model.PageArea))
+                                {
+                                    <button type="button"
+                                            class="btn btn-outline-secondary copy-btn ms-2 align-baseline"
+                                            title="копировать область"
+                                            onclick="copyToClipboard('@JsEnc(Model.PageArea)', this)">
+                                        <i class="bi bi-clipboard"></i>
+                                    </button>
+                                }
                             </p>
 
                             <hr />
@@ -396,6 +444,15 @@
                                 <span class="text_shadow">
                                     «@Model.PageLoc»
                                 </span>
+                                @if (!string.IsNullOrEmpty(Model.PageLoc))
+                                {
+                                    <button type="button"
+                                            class="btn btn-outline-secondary copy-btn ms-2 align-baseline"
+                                            title="копировать адрес"
+                                            onclick="copyToClipboard('@JsEnc(Model.PageLoc)', this)">
+                                        <i class="bi bi-clipboard"></i>
+                                    </button>
+                                }
                             </p>
 
                             <hr />
@@ -414,6 +471,12 @@
                                         @Model.PageArea@Model.PageLoc
                                     </a>
                                 </span>
+                                <button type="button"
+                                        class="btn btn-outline-secondary copy-btn ms-2 align-baseline"
+                                        title="копировать полный адрес"
+                                        onclick="copyToClipboard('@JsEnc(Model.PageArea + Model.PageLoc)', this)">
+                                    <i class="bi bi-clipboard"></i>
+                                </button>
                             </p>
                         }
                         else
@@ -426,6 +489,12 @@
                                 <span class="text_shadow">
                                     MVC
                                 </span>
+                                <button type="button"
+                                        class="btn btn-outline-secondary copy-btn ms-2 align-baseline"
+                                        title="копировать тип страницы"
+                                        onclick="copyToClipboard('MVC', this)">
+                                    <i class="bi bi-clipboard"></i>
+                                </button>
                             </p>
 
                             <hr />
@@ -440,12 +509,24 @@
                                     <span class="text_shadow">
                                         Root
                                     </span>
+                                    <button type="button"
+                                            class="btn btn-outline-secondary copy-btn ms-2 align-baseline"
+                                            title="копировать область"
+                                            onclick="copyToClipboard('Root', this)">
+                                        <i class="bi bi-clipboard"></i>
+                                    </button>
                                 }
                                 else
                                 {
                                     <span class="text_shadow">
                                         @Model.PageArea.TrimStart('/')
                                     </span>
+                                    <button type="button"
+                                            class="btn btn-outline-secondary copy-btn ms-2 align-baseline"
+                                            title="копировать область"
+                                            onclick="copyToClipboard('@JsEnc(Model.PageArea)', this)">
+                                        <i class="bi bi-clipboard"></i>
+                                    </button>
                                 }
                             </p>
 
@@ -459,6 +540,15 @@
                                 <span class="text_shadow">
                                     @Model.Controller.TrimStart('/')
                                 </span>
+                                @if (!string.IsNullOrEmpty(Model.Controller))
+                                {
+                                    <button type="button"
+                                            class="btn btn-outline-secondary copy-btn ms-2 align-baseline"
+                                            title="копировать контроллер"
+                                            onclick="copyToClipboard('@JsEnc(Model.Controller)', this)">
+                                        <i class="bi bi-clipboard"></i>
+                                    </button>
+                                }
                             </p>
 
                             <hr />
@@ -471,6 +561,15 @@
                                 <span class="text_shadow">
                                     @Model.Action.TrimStart('/')
                                 </span>
+                                @if (!string.IsNullOrEmpty(Model.Action))
+                                {
+                                    <button type="button"
+                                            class="btn btn-outline-secondary copy-btn ms-2 align-baseline"
+                                            title="копировать действие"
+                                            onclick="copyToClipboard('@JsEnc(Model.Action)', this)">
+                                        <i class="bi bi-clipboard"></i>
+                                    </button>
+                                }
                             </p>
 
                             <hr />
@@ -485,6 +584,12 @@
                                     <span class="text_shadow">
                                         @Model.RoutData
                                     </span>
+                                    <button type="button"
+                                            class="btn btn-outline-secondary copy-btn ms-2 align-baseline"
+                                            title="копировать данные"
+                                            onclick="copyToClipboard('@JsEnc(Model.RoutData)', this)">
+                                        <i class="bi bi-clipboard"></i>
+                                    </button>
                                 </p>
 
                                 <hr />
@@ -506,6 +611,12 @@
                                         @Model.PageArea@Model.Controller@Model.Action@rawQuery
                                     </a>
                                 </span>
+                                <button type="button"
+                                        class="btn btn-outline-secondary copy-btn ms-2 align-baseline"
+                                        title="копировать полный адрес"
+                                        onclick="copyToClipboard('@JsEnc(Model.PageArea + Model.Controller + Model.Action + rawQuery)', this)">
+                                    <i class="bi bi-clipboard"></i>
+                                </button>
                             </p>
 
                             @if (!string.IsNullOrEmpty(Model.PagePathNickName))
@@ -532,6 +643,12 @@
                                             @Uri.UnescapeDataString(Model.PagePathNickName)
                                         </a>
                                     </span>
+                                    <button type="button"
+                                            class="btn btn-outline-secondary copy-btn ms-2 align-baseline"
+                                            title="копировать псевдоним"
+                                            onclick="copyToClipboard('@JsEnc(Model.PagePathNickName)', this)">
+                                        <i class="bi bi-clipboard"></i>
+                                    </button>
                                 </p>
                             }
 
@@ -560,6 +677,12 @@
                                             @Uri.UnescapeDataString(Model.PagePathNickName2)
                                         </a>
                                     </span>
+                                    <button type="button"
+                                            class="btn btn-outline-secondary copy-btn ms-2 align-baseline"
+                                            title="копировать псевдоним"
+                                            onclick="copyToClipboard('@JsEnc(Model.PagePathNickName2)', this)">
+                                        <i class="bi bi-clipboard"></i>
+                                    </button>
                                 </p>
                             }
 
@@ -588,6 +711,12 @@
                                             @Uri.UnescapeDataString(Model.PagePathNickName3)
                                         </a>
                                     </span>
+                                    <button type="button"
+                                            class="btn btn-outline-secondary copy-btn ms-2 align-baseline"
+                                            title="копировать псевдоним"
+                                            onclick="copyToClipboard('@JsEnc(Model.PagePathNickName3)', this)">
+                                        <i class="bi bi-clipboard"></i>
+                                    </button>
                                 </p>
                             }
 
@@ -616,6 +745,12 @@
                                             @Uri.UnescapeDataString(Model.PagePathNickName4)
                                         </a>
                                     </span>
+                                    <button type="button"
+                                            class="btn btn-outline-secondary copy-btn ms-2 align-baseline"
+                                            title="копировать псевдоним"
+                                            onclick="copyToClipboard('@JsEnc(Model.PagePathNickName4)', this)">
+                                        <i class="bi bi-clipboard"></i>
+                                    </button>
                                 </p>
                             }
                         }
@@ -712,6 +847,12 @@
                             <p class="fordetails text-center fs-5 text_shadow">
                                 @Model.PageCardText
                             </p>
+                            <button type="button"
+                                    class="btn btn-outline-secondary copy-btn ms-2 align-baseline"
+                                    title="копировать текст карточки"
+                                    onclick="copyToClipboard('@JsEnc(Model.PageCardText)', this)">
+                                <i class="bi bi-clipboard"></i>
+                            </button>
                         }
 
                     </div>
@@ -755,6 +896,13 @@
                             <span class="fs-4 text-danger">
                                 @Model.SortOfPage
                             </span>
+
+                            <button type="button"
+                                    class="btn btn-outline-secondary copy-btn ms-2 align-baseline"
+                                    title="копировать индекс сортировки"
+                                    onclick="copyToClipboard('@Model.SortOfPage', this)">
+                                <i class="bi bi-clipboard"></i>
+                            </button>
 
                         </p>
 
@@ -1065,6 +1213,13 @@
                             {
                                 <p class="text-start text_shadow fluid-font-size border-bottom pb-2">
                                     # @pageKeyWords[kw]
+
+                                    <button type="button"
+                                            class="btn btn-outline-secondary copy-btn ms-2 align-baseline"
+                                            title="копировать ключевое слово"
+                                            onclick="copyToClipboard('@JsEnc(pageKeyWords[kw])', this)">
+                                        <i class="bi bi-clipboard"></i>
+                                    </button>
                                 </p>
                             }
                         }
@@ -1146,6 +1301,12 @@
                                             <h1 class="text_shadow fluid-font-size">
                                                 @Html.Raw(Model.PageHeading)
                                             </h1>
+                                            <button type="button"
+                                                    class="btn btn-outline-secondary copy-btn ms-2 align-baseline"
+                                                    title="копировать заголовок"
+                                                    onclick="copyToClipboard('@JsEnc(Model.PageHeading)', this)">
+                                                <i class="bi bi-clipboard"></i>
+                                            </button>
                                         }
                                         else
                                         {
@@ -1280,6 +1441,12 @@
                                                 @Html.Raw(Model.TextOfPage)
 
                                             </div>
+                                            <button type="button"
+                                                    class="btn btn-outline-secondary copy-btn ms-2 align-baseline"
+                                                    title="копировать текст страницы"
+                                                    onclick="copyToClipboard('@JsEnc(Model.TextOfPage)', this)">
+                                                <i class="bi bi-clipboard"></i>
+                                            </button>
                                         }
                                         else
                                         {
@@ -1341,6 +1508,12 @@
                             <span class="text_shadow">
                                 @Model.PageLastmod
                             </span>
+                            <button type="button"
+                                    class="btn btn-outline-secondary copy-btn ms-2 align-baseline"
+                                    title="копировать дату"
+                                    onclick="copyToClipboard('@Model.PageLastmod.ToString("yyyy-MM-dd")', this)">
+                                <i class="bi bi-clipboard"></i>
+                            </button>
                             <br />
                             <span class="fs-6 form-text text-success d-block text-center">
                                 тег «lastReviewed»
@@ -1360,6 +1533,15 @@
                             <span class="text_shadow">
                                 @Model.Changefreq
                             </span>
+                            @if (!string.IsNullOrEmpty(Model.Changefreq))
+                            {
+                                <button type="button"
+                                        class="btn btn-outline-secondary copy-btn ms-2 align-baseline"
+                                        title="копировать частоту"
+                                        onclick="copyToClipboard('@JsEnc(Model.Changefreq)', this)">
+                                    <i class="bi bi-clipboard"></i>
+                                </button>
+                            }
                             <br />
                             <span class="fs-6 form-text text-success d-block text-center">
                                 тег «changefreq»
@@ -1379,6 +1561,15 @@
                             <span class="text_shadow">
                                 @Model.Priority
                             </span>
+                            @if (!string.IsNullOrEmpty(Model.Priority))
+                            {
+                                <button type="button"
+                                        class="btn btn-outline-secondary copy-btn ms-2 align-baseline"
+                                        title="копировать приоритет"
+                                        onclick="copyToClipboard('@JsEnc(Model.Priority)', this)">
+                                    <i class="bi bi-clipboard"></i>
+                                </button>
+                            }
                             <br />
                             <span class="fs-6 form-text text-success d-block text-center">
                                 тег «priority»
@@ -1398,6 +1589,15 @@
                             <span class="text_shadow">
                                 @Model.OgType
                             </span>
+                            @if (!string.IsNullOrEmpty(Model.OgType))
+                            {
+                                <button type="button"
+                                        class="btn btn-outline-secondary copy-btn ms-2 align-baseline"
+                                        title="копировать og:type"
+                                        onclick="copyToClipboard('@JsEnc(Model.OgType)', this)">
+                                    <i class="bi bi-clipboard"></i>
+                                </button>
+                            }
                             <br />
                             <span class="fs-6 form-text text-success d-block text-center d-sm-none">
                                 «og:type»
@@ -1704,6 +1904,13 @@
                             {
                                 <p class="text-start text_shadow fluid-font-size border-bottom pb-2">
                                     # @pageFilterOut[sf]
+
+                                    <button type="button"
+                                            class="btn btn-outline-secondary copy-btn ms-2 align-baseline"
+                                            title="копировать фильтр"
+                                            onclick="copyToClipboard('@JsEnc(pageFilterOut[sf].Trim())', this)">
+                                        <i class="bi bi-clipboard"></i>
+                                    </button>
                                 </p>
                             }
 
@@ -1893,12 +2100,24 @@
                                             <p class="fs-4 mb-2 text_shadow">
                                                 <span>включено</span>
                                             </p>
+                                            <button type="button"
+                                                    class="btn btn-outline-secondary copy-btn ms-2 align-baseline"
+                                                    title="копировать значение"
+                                                    onclick="copyToClipboard('true', this)">
+                                                <i class="bi bi-clipboard"></i>
+                                            </button>
                                         }
                                         else
                                         {
                                             <p class="fs-4 mb-2 text_shadow">
                                                 <span>выключено</span>
                                             </p>
+                                            <button type="button"
+                                                    class="btn btn-outline-secondary copy-btn ms-2 align-baseline"
+                                                    title="копировать значение"
+                                                    onclick="copyToClipboard('false', this)">
+                                                <i class="bi bi-clipboard"></i>
+                                            </button>
                                         }
 
                                     </div>
@@ -1946,6 +2165,13 @@
                                                 {
                                                     <p class="text-start text_shadow fluid-font-size border-bottom pb-2">
                                                         # @pageFilterOut[sf]
+
+                                                        <button type="button"
+                                                                class="btn btn-outline-secondary copy-btn ms-2 align-baseline"
+                                                                title="копировать фильтр"
+                                                                onclick="copyToClipboard('@JsEnc(pageFilterOut[sf].Trim())', this)">
+                                                            <i class="bi bi-clipboard"></i>
+                                                        </button>
                                                     </p>
                                                 }
 
@@ -2135,6 +2361,12 @@
                                                 </span>
 
                                             </p>
+                                            <button type="button"
+                                                    class="btn btn-outline-secondary copy-btn ms-2 align-baseline"
+                                                    title="копировать значение"
+                                                    onclick="copyToClipboard('true', this)">
+                                                <i class="bi bi-clipboard"></i>
+                                            </button>
                                         }
                                         else
                                         {
@@ -2145,6 +2377,12 @@
                                                 </span>
                                             
                                             </p>
+                                            <button type="button"
+                                                    class="btn btn-outline-secondary copy-btn ms-2 align-baseline"
+                                                    title="копировать значение"
+                                                    onclick="copyToClipboard('false', this)">
+                                                <i class="bi bi-clipboard"></i>
+                                            </button>
                                         }
 
                                     </div>
@@ -2192,6 +2430,13 @@
                                                 <p class="text-start text_shadow fluid-font-size border-bottom pb-2">
 
                                                     # @videoFilterOut[sf]
+
+                                                    <button type="button"
+                                                            class="btn btn-outline-secondary copy-btn ms-2 align-baseline"
+                                                            title="копировать фильтр"
+                                                            onclick="copyToClipboard('@JsEnc(videoFilterOut[sf].Trim())', this)">
+                                                        <i class="bi bi-clipboard"></i>
+                                                    </button>
 
                                                 </p>
                                             }
@@ -2386,12 +2631,24 @@
                                             <p class="fs-4 mb-2 text_shadow">
                                                 <span>включено</span>
                                             </p>
+                                            <button type="button"
+                                                    class="btn btn-outline-secondary copy-btn ms-2 align-baseline"
+                                                    title="копировать значение"
+                                                    onclick="copyToClipboard('true', this)">
+                                                <i class="bi bi-clipboard"></i>
+                                            </button>
                                         }
                                         else
                                         {
                                             <p class="fs-4 mb-2 text_shadow">
                                                 <span>выключено</span>
                                             </p>
+                                            <button type="button"
+                                                    class="btn btn-outline-secondary copy-btn ms-2 align-baseline"
+                                                    title="копировать значение"
+                                                    onclick="copyToClipboard('false', this)">
+                                                <i class="bi bi-clipboard"></i>
+                                            </button>
                                         }
 
                                     </div>
@@ -2594,6 +2851,12 @@
                                                 </span>
 
                                             </p>
+                                            <button type="button"
+                                                    class="btn btn-outline-secondary copy-btn ms-2 align-baseline"
+                                                    title="копировать значение"
+                                                    onclick="copyToClipboard('true', this)">
+                                                <i class="bi bi-clipboard"></i>
+                                            </button>
                                         }
                                         else
                                         {
@@ -2604,6 +2867,12 @@
                                                 </span>
 
                                             </p>
+                                            <button type="button"
+                                                    class="btn btn-outline-secondary copy-btn ms-2 align-baseline"
+                                                    title="копировать значение"
+                                                    onclick="copyToClipboard('false', this)">
+                                                <i class="bi bi-clipboard"></i>
+                                            </button>
                                         }
 
                                     </div>
@@ -2809,6 +3078,12 @@
                                                 </span>
 
                                             </p>
+                                            <button type="button"
+                                                    class="btn btn-outline-secondary copy-btn ms-2 align-baseline"
+                                                    title="копировать значение"
+                                                    onclick="copyToClipboard('true', this)">
+                                                <i class="bi bi-clipboard"></i>
+                                            </button>
                                         }
                                         else
                                         {
@@ -2819,6 +3094,12 @@
                                                 </span>
 
                                             </p>
+                                            <button type="button"
+                                                    class="btn btn-outline-secondary copy-btn ms-2 align-baseline"
+                                                    title="копировать значение"
+                                                    onclick="copyToClipboard('false', this)">
+                                                <i class="bi bi-clipboard"></i>
+                                            </button>
                                         }
 
                                     </div>
@@ -2863,6 +3144,13 @@
                                                 <p class="text-start text_shadow fluid-font-size border-bottom pb-2">
 
                                                     # @photoFilterOut[sf]
+
+                                                    <button type="button"
+                                                            class="btn btn-outline-secondary copy-btn ms-2 align-baseline"
+                                                            title="копировать фильтр"
+                                                            onclick="copyToClipboard('@JsEnc(photoFilterOut[sf].Trim())', this)">
+                                                        <i class="bi bi-clipboard"></i>
+                                                    </button>
 
                                                 </p>
                                             }
@@ -3034,4 +3322,6 @@
 
 @section Scripts {
     <script src="~/js/folder-opener.js" asp-append-version="true"></script>
+
+    <script src="~/js/copy-to-clipboard.js" asp-append-version="true"></script>
 }

@@ -235,7 +235,8 @@ public class PageInfoImplementation(SiteDbContext siteContext) : IPageInfoReposi
 
         string pathWithIndex = pagePath + "/index";
 
-        List<PageInfoModel> candidates = await PagesInfoBaseNoTracking
+        // NoTracking, но с полным набором Include — навигационные свойства нужны шаблону.
+        List<PageInfoModel> candidates = await PagesInfoNoTracking
             .Where(p => p.PageFullPath == pagePath
                      || p.PageFullPath == pathWithIndex
                      || p.PagePathNickName == pagePath
@@ -294,11 +295,15 @@ public class PageInfoImplementation(SiteDbContext siteContext) : IPageInfoReposi
         return await GetPageOrThrowAsync(NotFoundPagePath, cancellationToken);
     }
 
+    /// <summary>
+    /// Возвращает страницу по полному пути или бросает InvalidOperationException.
+    /// Использует NoTracking + полный набор Include: результат идёт в UI.
+    /// </summary>
     private async Task<PageInfoModel> GetPageOrThrowAsync(
         string fullPath,
         CancellationToken cancellationToken = default)
     {
-        PageInfoModel? page = await PagesInfoBaseNoTracking.FirstOrDefaultAsync(
+        PageInfoModel? page = await PagesInfoNoTracking.FirstOrDefaultAsync(
             p => p.PageFullPath == fullPath,
             cancellationToken);
 
@@ -314,7 +319,7 @@ public class PageInfoImplementation(SiteDbContext siteContext) : IPageInfoReposi
         Guid pageId,
         CancellationToken cancellationToken = default)
     {
-        return await PagesInfo.FirstOrDefaultAsync(
+        return await PagesInfoNoTracking.FirstOrDefaultAsync(
             p => p.PageInfoModelId == pageId,
             cancellationToken);
     }

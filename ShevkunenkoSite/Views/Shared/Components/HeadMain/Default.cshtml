@@ -78,7 +78,7 @@
     <meta name="msapplication-config" content="/browserconfig" />
     <meta name="application-name" lang="ru" content="@Model.PageInfo.PageTitle" />
     <meta name="msapplication-tooltip" content="@Model.PageInfo.PageTitle" />
-    <meta name="msapplication-TileImage" content="/images/pageicons/@Model.PageInfo.IconType.PathToIcon.Trim('/')/ms-tile-144.webp" />
+    <meta name="msapplication-TileImage" content="/images/pageicons/@(Model.PageInfo.IconType?.PathToIcon?.Trim('/') ?? "default")/ms-tile-144.webp" />
     <meta name="msapplication-TileColor" content="#ffffff" />
     <meta name="theme-color" content="#fffffff" />
     @*-------------------------------------------------------------------------------------------------------------*@
@@ -307,17 +307,21 @@
 
 
     @*------------------------- Загрузка стилей ---------------------------------------*@
-    <link media="screen" rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css"
+    <link media="screen" rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css"
           asp-fallback-href="~/lib/bootstrap/css/bootstrap.min.css"
           asp-fallback-test-class="visually-hidden"
           asp-fallback-test-property="position"
           asp-fallback-test-value="absolute"
           integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB"
           crossorigin="anonymous" />
+    <link media="screen" rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
+          asp-fallback-href="~/lib/bootstrap-icons/font/bootstrap-icons.min.css"
+          asp-fallback-test-class="visually-hidden"
+          asp-fallback-test-property="position"
+          asp-fallback-test-value="absolute"
+          asp-append-version="true">
     <link media="all" rel="stylesheet" href="~/css/style.min.css" asp-append-version="true" />
     @*-------------------------------------------------------------------------------------------------------------*@
-
-
 
 
 
@@ -334,7 +338,7 @@
             gtag('config', 'G-3WELF8XC9E');
         </script>
 
-        @* --- Условие для домена sergeyshef.ru --- *@
+        @* --- Условие для домена sergeyshef.site --- *@
         @if (Context.Request.Host.ToString().Contains("sergeyshef.site", StringComparison.OrdinalIgnoreCase))
         {
             @* 1. Авторасстановка рекламы (ID 4971691) *@

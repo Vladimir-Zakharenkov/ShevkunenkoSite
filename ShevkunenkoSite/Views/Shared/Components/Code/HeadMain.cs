@@ -7,21 +7,32 @@ public class HeadMain(
 {
     public async Task<IViewComponentResult> InvokeAsync()
     {
-        HeadViewModel headModel = new();
+        HeadViewModel headModel = new()
+        {
+            // Инициализируем пустым списком, чтобы шаблон не падал на foreach,
+            // даже если у страницы нет иконок.
+            IconsForHead = []
+        };
 
         #region Определяем страницу по HttpContext
 
-        headModel.PageInfo = await pageInfoContext.GetPageInfoByPathAsync(HttpContext);
+        headModel.PageInfo = await pageInfoContext.GetPageInfoByPathAsync(
+            HttpContext, HttpContext.RequestAborted);
 
         #endregion
 
         #region Список иконок в теге <head>
 
-        if (await iconTypeContext.Icons
-                .Where(icon => icon.IconTypeModelId == headModel.PageInfo.IconTypeModelId).AnyAsync())
+        if (headModel.PageInfo.IconTypeModelId is Guid iconTypeId)
         {
-            headModel.IconsForHead = await iconTypeContext.Icons
-                    .Where(icon => icon.IconTypeModelId == headModel.PageInfo.IconTypeModelId).ToListAsync();
+            List<IconModel> icons = await iconTypeContext.Icons
+                .Where(icon => icon.IconTypeModelId == iconTypeId)
+                .ToListAsync();
+
+            if (icons.Count > 0)
+            {
+                headModel.IconsForHead = icons;
+            }
         }
 
         #endregion
@@ -33,10 +44,11 @@ public class HeadMain(
             string? articleGuid = HttpContext.Request.Query["articleid"];
 
             if (!string.IsNullOrEmpty(articleGuid)
-                    && Guid.TryParse(articleGuid, out Guid newGuid)
-                    && await bookContext.BooksAndArticles.Where(book => book.BooksAndArticlesModelId == newGuid).AnyAsync())
+                && Guid.TryParse(articleGuid, out Guid newGuid)
+                && await bookContext.BooksAndArticles.Where(book => book.BooksAndArticlesModelId == newGuid).AnyAsync())
             {
-                headModel.BookOrArticle = await bookContext.BooksAndArticles.FirstAsync(book => book.BooksAndArticlesModelId == newGuid);
+                headModel.BookOrArticle = await bookContext.BooksAndArticles
+                    .FirstAsync(book => book.BooksAndArticlesModelId == newGuid);
             }
         }
 
