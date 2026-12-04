@@ -1,9 +1,13 @@
 ﻿@{
-    Random randomBackground = new();
+    var backgroundLeft = Random.Shared.Next(100);
 
-    var backgroundLeft = randomBackground.Next(100);
+    var backgroundRight = backgroundLeft + 1;
 
-    var backgrounRight = backgroundLeft + 1;
+    var domain = Context.Request.Host.Host;
+
+    var showReklama =
+        domain.Equals("shevkunenko.ru", StringComparison.OrdinalIgnoreCase) ||
+        domain.Equals("www.shevkunenko.ru", StringComparison.OrdinalIgnoreCase);
 }
 
 <!DOCTYPE html>
@@ -18,7 +22,10 @@
     <div class="container-fluid container-fluid-1920">
 
         @* Реклама сверху *@
-        @* <vc:reklama-top /> *@
+        @if (showReklama)
+        {
+            <partial name="~/Views/Shared/Partials/Reklama/_ReklamaTopPartial.cshtml" />
+        }
 
         @* Меню вверху сайта *@
         <vc:menu />
@@ -46,7 +53,7 @@
             </main>
 
             @* Фотопленка справа *@
-            <vc:background-foto background=@backgrounRight />
+            <vc:background-foto background=@backgroundRight />
 
         </div>
 
@@ -57,7 +64,10 @@
         </footer>
 
         @* Реклама снизу *@
-        @* <vc:reklama-bottom /> *@
+        @if (showReklama)
+        {
+            <partial name="~/Views/Shared/Partials/Reklama/_ReklamaBottomPartial.cshtml" />
+        }
 
     </div>
 

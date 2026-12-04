@@ -1,4 +1,6 @@
-﻿WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
+﻿using Microsoft.Extensions.FileProviders;
+
+WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 
 #region Configuration
 
@@ -215,6 +217,16 @@ if (!app.Environment.IsDevelopment())
 #endregion
 
 #region Работа со статическими файлами
+
+app.UseStaticFiles();
+
+app.UseStaticFiles(new StaticFileOptions
+{
+    FileProvider = new PhysicalFileProvider(
+        Path.Combine(environment.WebRootPath, "html-site")),
+
+    RequestPath = ""
+});
 
 app.MapStaticAssets();
 
