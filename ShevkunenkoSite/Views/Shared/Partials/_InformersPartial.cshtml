@@ -1,0 +1,21 @@
+﻿@{
+    var domain = Context.Request.Host.Host.ToLowerInvariant();
+
+    if (domain.StartsWith("www.", StringComparison.Ordinal))
+    {
+        domain = domain[4..];
+    }
+
+    var partialName = domain switch
+    {
+        "sergeyshef.site" => "_SergeyshefSite",
+        "shevkunenko.ru" => "_ShevkunenkoRu",
+        "shevkunenko.site" => "_ShevkunenkoSite",
+        "shevkunenko.space" => "_ShevkunenkoSpace",
+        "sergeyshef.ru" => "_SergeyshefRu",
+        "vladimirz.asuscomm.com" => "_AsuscommCom",
+        _ => "_Default"
+    };
+}
+
+<partial name="@($"~/Views/Shared/Partials/Informers/{partialName}.cshtml")" />
