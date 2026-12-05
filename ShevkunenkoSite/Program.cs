@@ -195,17 +195,54 @@ services.AddScoped<IFolderOpener, FolderOpener>();
 
 WebApplication app = builder.Build();
 
+#region Обработка ошибок
+
 if (app.Environment.IsDevelopment())
 {
     app.UseDeveloperExceptionPage();
 }
 else
 {
-    app.UseExceptionHandler("/Error");
+    app.UseExceptionHandler("/Shevkunenko/Error/500");
     app.UseHsts();
 }
 
-app.UseStatusCodePagesWithReExecute("/Shevkunenko/Error{0}");
+app.UseStatusCodePagesWithReExecute(
+    "/Shevkunenko/Error/{0}");
+
+#endregion
+
+#region Перенаправление на основной домен shevkunenko.ru
+
+if (!app.Environment.IsDevelopment())
+{
+    app.Use(async (context, next) =>
+    {
+        const string mainDomain = "shevkunenko.ru";
+
+        if (!string.Equals(
+            context.Request.Host.Host,
+            mainDomain,
+            StringComparison.OrdinalIgnoreCase))
+        {
+            var redirectUrl =
+                $"https://{mainDomain}" +
+                context.Request.PathBase.ToUriComponent() +
+                context.Request.Path.ToUriComponent() +
+                context.Request.QueryString.ToUriComponent();
+
+            context.Response.Redirect(
+                redirectUrl,
+                permanent: true);
+
+            return;
+        }
+
+        await next(context);
+    });
+}
+
+#endregion
 
 #region Принудительное перенаправление на HTTPS
 
@@ -218,13 +255,52 @@ if (!app.Environment.IsDevelopment())
 
 #region Работа со статическими файлами
 
+// Адреса /index и /index/ открывают
+// главную страницу ASP.NET Core
+app.Use(async (context, next) =>
+{
+    if (string.Equals(
+        context.Request.Path.Value?.TrimEnd('/'),
+        "/index",
+        StringComparison.OrdinalIgnoreCase))
+    {
+        context.Request.Path = "/";
+    }
+
+    await next(context);
+});
+
+// Статические файлы ASP.NET Core
 app.UseStaticFiles();
 
+// Старый HTML-сайт
+var oldSiteProvider = new PhysicalFileProvider(
+    Path.Combine(environment.WebRootPath, "html-site"));
+
+app.Lifetime.ApplicationStopped.Register(
+    oldSiteProvider.Dispose);
+
+// Индексные файлы старого сайта
+var defaultFilesOptions = new DefaultFilesOptions
+{
+    FileProvider = oldSiteProvider,
+    RequestPath = "",
+    RedirectToAppendTrailingSlash = true
+};
+
+defaultFilesOptions.DefaultFileNames.Clear();
+defaultFilesOptions.DefaultFileNames.Add("index.html");
+defaultFilesOptions.DefaultFileNames.Add("index.htm");
+
+// Главная страница остаётся за ASP.NET Core
+app.UseWhen(
+    context => context.Request.Path != "/",
+    branch => branch.UseDefaultFiles(defaultFilesOptions));
+
+// Старые HTML-страницы и ресурсы
 app.UseStaticFiles(new StaticFileOptions
 {
-    FileProvider = new PhysicalFileProvider(
-        Path.Combine(environment.WebRootPath, "html-site")),
-
+    FileProvider = oldSiteProvider,
     RequestPath = ""
 });
 
