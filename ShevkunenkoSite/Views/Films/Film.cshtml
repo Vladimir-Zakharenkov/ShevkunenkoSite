@@ -6,7 +6,12 @@
     // Адаптивный экран Video-JS
     string screenFormat = ((int)(((double)Model.FilmHeight / (double)Model.FilmWidth) * 100)).ToString() + "%";
 
-    string posterForVideo = string.Empty;
+    string posterForVideo = Model.FilmPoster is not null
+            ? new ViewImageViewModel
+            {
+                ImageItem = Model.FilmPoster,
+                IconType = "webimage"
+            }.GetContentUrl() ?? string.Empty : string.Empty;
 }
 
 @* Заголовок страницы *@

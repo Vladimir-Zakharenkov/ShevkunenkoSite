@@ -91,7 +91,9 @@ public class RefPages(
                                         p.SearchFilter.Contains(photoFilterOut[i] + ','))
                                 .ToListAsync();
 
-                            _ = listOfFilterOut.Distinct().OrderBy(s => s.SortOfPicture);
+                            listOfFilterOut = [.. listOfFilterOut
+                                .DistinctBy(s => s.ImageFileModelId)
+                                .OrderBy(s => s.SortOfPicture)];
 
                             refsUnderPage.DictionaryOfPictures[photoFilterOut[i]] = listOfFilterOut;
                         }

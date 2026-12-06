@@ -1,8 +1,8 @@
 ﻿namespace ShevkunenkoSite.Views.Shared.Components.Code;
 
 public class MultipleCarousel(
-    IImageFileRepository imageContext, 
-    IPageInfoRepository pageInfoContext, 
+    IImageFileRepository imageContext,
+    IPageInfoRepository pageInfoContext,
     IMovieFileRepository movieContext
     ) : ViewComponent
 {
@@ -33,6 +33,8 @@ public class MultipleCarousel(
             pictures = await imageContext.ImageFiles
                 .Where(p => p.SearchFilter != null &&
                         p.SearchFilter.Contains("Криминальная звезда," ?? string.Empty))
+                .OrderBy(p => p.SortOfPicture)
+                .ThenBy(p => p.ImageFileModelId)
                 .ToArrayAsync();
         }
         else
@@ -40,7 +42,9 @@ public class MultipleCarousel(
             pictures = await imageContext.ImageFiles
             .Where(p => p.SearchFilter != null &&
                     p.SearchFilter.Contains($"{movieCarousel.MovieCaption}," ?? string.Empty))
-            .ToArrayAsync();
+            .OrderBy(p => p.SortOfPicture)
+                .ThenBy(p => p.ImageFileModelId)
+                .ToArrayAsync();
         }
 
         int numberOfPictures = pictures.Length;

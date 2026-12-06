@@ -52,6 +52,7 @@ services.AddRazorPages(options =>
     options.Conventions.AuthorizeAreaPage("Admin", "/Index");
     options.Conventions.AuthorizeAreaFolder("Admin", "/DBCRUD");
     options.Conventions.AddPageRoute("/Sitemap", "sitemap.xml");
+    options.Conventions.AddPageRoute("/SitemapImages", "sitemap-images.xml");
     options.Conventions.AddPageRoute("/Robots", "robots.txt");
     options.Conventions.AddPageRoute("/Browserconfig", "browserconfig.xml");
 });
@@ -189,6 +190,14 @@ services.AddScoped<IFolderOpener, FolderOpener>();
 
 #endregion
 
+#region Image Sitemap
+
+services.AddMemoryCache();
+
+services.AddScoped<ImageSitemapService>();
+
+#endregion
+
 #endregion
 
 #region Configure the HTTP request pipeline
@@ -270,8 +279,25 @@ app.Use(async (context, next) =>
     await next(context);
 });
 
+// Физическая папка www
+var webRootProvider = new PhysicalFileProvider(
+    environment.WebRootPath);
+
+app.Lifetime.ApplicationStopped.Register(
+    webRootProvider.Dispose);
+
 // Статические файлы ASP.NET Core
-app.UseStaticFiles();
+app.UseStaticFiles(new StaticFileOptions
+{
+    FileProvider = webRootProvider,
+    RequestPath = "",
+
+    OnPrepareResponse = context =>
+    {
+        context.Context.Response.Headers.CacheControl =
+            "public, max-age=86400";
+    }
+});
 
 // Старый HTML-сайт
 var oldSiteProvider = new PhysicalFileProvider(
@@ -280,7 +306,7 @@ var oldSiteProvider = new PhysicalFileProvider(
 app.Lifetime.ApplicationStopped.Register(
     oldSiteProvider.Dispose);
 
-// Индексные файлы старого сайта
+// Настройка индексных файлов старого сайта
 var defaultFilesOptions = new DefaultFilesOptions
 {
     FileProvider = oldSiteProvider,
@@ -297,13 +323,14 @@ app.UseWhen(
     context => context.Request.Path != "/",
     branch => branch.UseDefaultFiles(defaultFilesOptions));
 
-// Старые HTML-страницы и ресурсы
+// Старые HTML-страницы и статические ресурсы
 app.UseStaticFiles(new StaticFileOptions
 {
     FileProvider = oldSiteProvider,
     RequestPath = ""
 });
 
+// Оптимизация ресурсов, известных при публикации
 app.MapStaticAssets();
 
 #endregion

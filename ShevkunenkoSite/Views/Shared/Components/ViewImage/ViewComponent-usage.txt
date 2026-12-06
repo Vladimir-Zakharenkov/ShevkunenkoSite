@@ -1,0 +1,50 @@
+4. Как теперь использовать ViewComponent
+
+4.1. Обычное изображение
+
+Ваши существующие вызовы компонента менять не обязательно:
+
+<vc:view-image image-id="kortik-720.webp"
+               icon-type="webimage" />
+
+Атрибут sizes будет автоматически сформирован на основе фактической ширины основного изображения:
+
+sizes="(max-width: 720px) 100vw, 720px"
+
+Это значение по умолчанию предполагает, что изображение занимает ширину экрана на небольших устройствах и не превышает 720 px на больших.
+
+4.2. Изображение с явно заданным sizes
+
+<vc:view-image
+    image-id="kortik-720.webp"
+    icon-type="webimage"
+    sizes="(max-width: 576px) 100vw, 720px" />
+
+4.3. Главное изображение страницы
+
+<vc:view-image
+    image-id="kortik-720.webp"
+    icon-type="webimage"
+    sizes="(max-width: 576px) 100vw, 720px"
+    priority="true" />
+
+Для него будут сформированы:
+
+loading="eager"
+fetchpriority="high"
+
+4.4. Галерея изображений
+
+<vc:view-image
+    image-item="@image"
+    icon-type="webicon300"
+    sizes="(max-width: 576px) 50vw, 300px" />
+
+4.5. Изображение после обработки AI
+
+<vc:view-image
+    image-item="@image"
+    icon-type="webimageAI"
+    sizes="(max-width: 576px) 100vw, 720px" />
+
+Если в базе отсутствует AI-файл соответствующего размера, автоматически используется оригинальная версия WebP.

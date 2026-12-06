@@ -31,10 +31,9 @@ public class ImageFileModel
 
     #region Теги  «alt» и «title»
 
-    [MaxLength(60, ErrorMessage = "{0} не должно содержать больше {1} символов")]
-    [Display(Name = "Свойства «alt» и «title» :")]
+    [MaxLength(200, ErrorMessage = "{0} не должно содержать больше {1} символов")]
+    [Display(Name = "Альтернативное описание картинки (alt) :")]
     public string ImageAltTitle { get; set; } = string.Empty;
-
     #endregion
 
     #region Каталог картинки

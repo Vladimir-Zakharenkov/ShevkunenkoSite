@@ -1,40 +1,86 @@
-﻿@using ShevkunenkoSite.Views.Shared.Components.Code
+﻿@using Microsoft.AspNetCore.Mvc.ViewFeatures
 
 @model ViewImageViewModel
 
+@inject IFileVersionProvider FileVersionProvider
+
 @{
-    string sitePath = $"{Context.Request.Scheme}://{Context.Request.Host}";
+    const string sitePath = "https://shevkunenko.ru";
+
+    var image = Model.ImageItem;
+
     var data = Model.GetImageData();
+
     var contentUrl = Model.GetContentUrl();
+
     var thumbnailUrl = Model.GetThumbnailUrl();
+
+    var srcSet = Model.GetSrcSet(url =>
+        FileVersionProvider.AddFileVersionToPath(
+            Context.Request.PathBase,
+            url));
+
+    var sizes = srcSet is not null
+        ? Model.GetSizes()
+        : null;
 }
 
 <div class="d-flex justify-content-center align-items-center rounded"
-      itemscope itemtype="http://schema.org/ImageObject">
+     itemscope
+     itemtype="https://schema.org/ImageObject">
 
-    <meta itemprop="name" content="@Model.ImageItem.ImageCaption" />
-    <meta itemprop="caption" content="@Model.ImageItem.ImageCaption" />
-    <meta itemprop="description" content="@Model.ImageItem.ImageDescription" />
+    <meta itemprop="name"
+          content="@image.ImageCaption" />
+
+    <meta itemprop="caption"
+          content="@image.ImageCaption" />
+
+    @if (!string.IsNullOrWhiteSpace(image.ImageDescription))
+    {
+        <meta itemprop="description"
+              content="@image.ImageDescription" />
+    }
 
     @if (contentUrl is not null)
     {
-        <link itemprop="contentUrl" href="@sitePath@contentUrl" />
-        <link itemprop="thumbnailUrl" href="@sitePath@thumbnailUrl" />
-        <meta itemprop="width" content="@data.Width" />
-        <meta itemprop="height" content="@data.Height" />
+        <link itemprop="contentUrl"
+              href="@sitePath@contentUrl" />
+
+        @if (thumbnailUrl is not null)
+        {
+            <link itemprop="thumbnailUrl"
+                  href="@sitePath@thumbnailUrl" />
+        }
+
+        @if (data.Width is > 0)
+        {
+            <meta itemprop="width"
+                  content="@data.Width" />
+        }
+
+        @if (data.Height is > 0)
+        {
+            <meta itemprop="height"
+                  content="@data.Height" />
+        }
 
         <img class="text-indent-0 rounded-3 block-shadow @Model.CssClass"
              src="@contentUrl"
+             srcset="@srcSet"
+             sizes="@sizes"
              asp-append-version="true"
-             alt="@Model.ImageItem.ImageAltTitle"
-             title="@Model.ImageItem.ImageAltTitle"
-             itemprop="image"
-             loading="lazy"
+             width="@(data.Width is > 0 ? data.Width : null)"
+             height="@(data.Height is > 0 ? data.Height : null)"
+             alt="@Model.AltText"
+             title="@Model.TitleText"
+             loading="@Model.Loading"
+             fetchpriority="@Model.FetchPriority"
              decoding="async" />
     }
     else
     {
-        <partial name="_NoImagePartial" model="@Model.CssClass" />
+        <partial name="_NoImagePartial"
+                 model="@Model.CssClass" />
     }
 
 </div>
