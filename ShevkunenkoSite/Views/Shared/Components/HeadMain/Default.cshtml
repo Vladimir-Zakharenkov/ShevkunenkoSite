@@ -6,6 +6,19 @@
 
 <head>
 
+    @*---------------------------------- Google Аналитика ----------------------------------*@
+    <environment exclude="Development">
+
+        <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-TCM7TPLK"></script>
+        <script>
+            window.dataLayer = window.dataLayer || [];
+            function gtag() { dataLayer.push(arguments); }
+            gtag('js', new Date());
+        </script>
+
+    </environment>
+    @*---------------------------------------------------------------------------------------*@
+
     <meta charset="UTF-8">
     <title>@Model.PageInfo.PageTitle</title>
     <meta name="description" content="@Model.PageInfo.PageDescription" />
@@ -314,12 +327,14 @@
           asp-fallback-test-value="absolute"
           integrity="sha384-yEPZ7jP9S0QKiUQ0m3jjsO4ProIW7wvR9gXkI7JOGa2XVsw53Yke2bsdkBbjmmiX"
           crossorigin="anonymous" />
+
     <link media="screen" rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
           asp-fallback-href="~/lib/bootstrap-icons/font/bootstrap-icons.min.css"
           asp-fallback-test-class="visually-hidden"
           asp-fallback-test-property="position"
           asp-fallback-test-value="absolute"
           asp-append-version="true">
+
     <link media="all" rel="stylesheet" href="~/css/style.min.css" asp-append-version="true" />
     @*-------------------------------------------------------------------------------------------------------------*@
 
@@ -328,30 +343,17 @@
     @*------------------------- Включаем скрипты если рабочий сервер ---------------------------------------*@
     <environment exclude="Development">
 
-        @* Global site tag (gtag.js) - Google Analytics*@
-        <script async src="https://www.googletagmanager.com/gtag/js?id=G-3WELF8XC9E"></script>
-        <script>
-            window.dataLayer = window.dataLayer || [];
-            function gtag() { dataLayer.push(arguments); }
-            gtag('js', new Date());
-
-            gtag('config', 'G-3WELF8XC9E');
-        </script>
-
         @* --- Условие для домена shevkunenko.ru --- *@
-        @if (Context.Request.Host.ToString().Contains("shevkunenko.ru", StringComparison.OrdinalIgnoreCase))
-        {
-            @* 1. Авторасстановка рекламы (ID 2010454) *@
-            <script>
-                window.APBlackList = ['.no-ads-zone', '#cart-summary'];
-            </script>
-            <script src="https://yandex.ru/ads/system/context.js" async></script>
-            <script data-page-id="2010454" src="https://yandex.ru/ads/system/ap-loader.js" async></script>
+        @* 1. Авторасстановка рекламы (ID 2010454) *@
+        <script>
+            window.APBlackList = ['.no-ads-zone', '#cart-summary'];
+        </script>
+        <script src="https://yandex.ru/ads/system/context.js" async></script>
+        <script data-page-id="2010454" src="https://yandex.ru/ads/system/ap-loader.js" async></script>
 
-            @* 2. Статичные блоки РСЯ (если вы используете отдельные блоки) *@
-            <script>window.yaContextCb = window.yaContextCb || []</script>
-            @* Сюда нужно будет вставить код загрузчика для статичных блоков, если он отличается *@
-        }
+        @* 2. Статичные блоки РСЯ (если вы используете отдельные блоки) *@
+        <script>window.yaContextCb = window.yaContextCb || []</script>
+        @* Сюда нужно будет вставить код загрузчика для статичных блоков, если он отличается *@
 
     </environment>
     @*-------------------------------------------------------------------------------------------------------------*@

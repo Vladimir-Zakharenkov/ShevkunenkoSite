@@ -2,12 +2,6 @@
     var backgroundLeft = Random.Shared.Next(100);
 
     var backgroundRight = backgroundLeft + 1;
-
-    var domain = Context.Request.Host.Host;
-
-    var showReklama =
-        domain.Equals("shevkunenko.ru", StringComparison.OrdinalIgnoreCase) ||
-        domain.Equals("www.shevkunenko.ru", StringComparison.OrdinalIgnoreCase);
 }
 
 <!DOCTYPE html>
@@ -19,13 +13,10 @@
 
 <body>
 
-    <div class="container-fluid container-fluid-1920">
+    @* Реклама сверху *@
+    <partial name="~/Views/Shared/Partials/Reklama/_ReklamaTopPartial.cshtml" />
 
-        @* Реклама сверху *@
-        @if (showReklama)
-        {
-            <partial name="~/Views/Shared/Partials/Reklama/_ReklamaTopPartial.cshtml" />
-        }
+    <div class="container-fluid container-fluid-1920">
 
         @* Меню вверху сайта *@
         <vc:menu />
@@ -40,14 +31,14 @@
 
                 <div class="container-fluid px-0">
 
-                    @* заголовок и картинка в шапке страницы *@
+                    @* Заголовок и картинка в шапке страницы *@
                     <vc:page-heading />
 
                     @RenderBody()
 
                 </div>
 
-                @* ссылки на связанные по теме страници, книги, фильмы *@
+                @* Ссылки на связанные по теме  фильмы, книги, страници *@
                 <vc:ref-pages />
 
             </main>
@@ -63,17 +54,14 @@
 
         </footer>
 
-        @* Реклама снизу *@
-        @if (showReklama)
-        {
-            <partial name="~/Views/Shared/Partials/Reklama/_ReklamaBottomPartial.cshtml" />
-        }
-
     </div>
 
     <partial name="_FooterScriptsPartial" />
 
     @await RenderSectionAsync("Scripts", required: false)
+
+    @* Реклама снизу *@
+    <partial name="~/Views/Shared/Partials/Reklama/_ReklamaBottomPartial.cshtml" />
 
 </body>
 

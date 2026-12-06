@@ -1,0 +1,134 @@
+ImageSitemapService.cs — руководство разработчика
+
+Версия 6.0 | ShevkunenkoSite | ASP.NET Core / .NET 11 Основа: фактический файл stage6/ImageSitemapService.cs, 1254 строки. Номера строк относятся к этой версии. Исходный код не изменяется.
+
+1. Назначение и архитектура
+
+Сервис строит XML-карту изображений: каждому публичному URL страницы соответствует множество URL изображений. Это не поисковый робот и не генератор обычного sitemap.xml. Он читает БД и отдельные HTML-файлы книг и статей, проверяет наличие файлов в WebRoot, формирует XML и кэширует его. Старый HTML-сайт целиком не сканируется (этап 5 исключён). Сервис не изменяет БД или изображения. В Program.cs сервис зарегистрирован AddScoped(), а кэш — AddMemoryCache(). Razor Page SitemapImages вызывает GetXmlAsync(HttpContext.RequestAborted) и возвращает XML. Scoped означает экземпляр на область запроса, а не глобальный DbContext. ILogger предоставляется стандартным DI. Контрольный тест пользователя: 5569 страниц, 14588 записей изображений (не обязательно уникальных файлов), 2948 URL с imageid, 2,81 МиБ; первый запрос 10757,74 мс, повторный 96,41 мс. Это локальные измерения, не гарантия времени на IIS.
+
+2. Импорты и синтаксис
+
+AngleSharp.Html.Parser — HtmlParser для разбора HTML; System.Text — Encoding.UTF8; System.Threading — SemaphoreSlim и CancellationToken; System.Diagnostics — Stopwatch; Microsoft.Extensions.Logging — ILogger; System.Xml.Linq — XDocument, XElement, XNamespace, XAttribute; Microsoft.AspNetCore.Routing — LinkGenerator; Microsoft.Extensions.Caching.Memory — IMemoryCache. Типы моделей, репозиториев и EF Core доступны через глобальные using проекта. namespace ShevkunenkoSite.Services — пространство имён. Параметры после имени класса образуют первичный конструктор C#. private ограничивает доступ классом; public открывает его вызывающему коду; static принадлежит типу; readonly запрещает замену ссылки после инициализации, но не изменение содержимого словаря; const — константа времени компиляции. var выводит тип из выражения. string? допускает null; ! подавляет предупреждение nullable, но не проверяет значение. async/await позволяет асинхронно ждать I/O; Task возвращает строку после завершения, Task — завершение без значения. #region группирует код в редакторе, не влияет на выполнение.
+
+3. Зависимости первичного конструктора (строки 12–21)
+
+imageContext: IImageFileRepository — ImageFiles, записи изображений, GUID, SearchFilter, SortOfPicture. pageContext: IPageInfoRepository — PagesInfoBaseNoTracking, страницы и связи с изображениями. filmContext: IFilmFileRepository — FilmFiles, фильмы и FullFilm. textContext: ITextInfoRepository — Texts, HTML-страницы книг и связь с книгой. movieContext: IMovieFileRepository — MovieFiles, видеоматериалы, постеры, серии, фильтры. environment: IWebHostEnvironment — WebRootPath (физический корень) и WebRootFileProvider (проверка файла). links: LinkGenerator — формирует путь по имени маршрута или контроллеру/action; не выполняет HTTP-запрос. cache: IMemoryCache — хранит готовый XML в памяти процесса. logger: ILogger — журнал времени, количества записей и размера.
+
+4. Константы и поля (25–59)
+
+SiteUrl = https://shevkunenko.ru — базовый адрес без конечного слеша; SiteHost = shevkunenko.ru — разрешённый хост. При смене домена менять оба и настройки сайта. CacheKey = ImageSitemap.Xml.v6.0 — ключ готового XML; менять при несовместимых изменениях. MaxUrls = 50000 — при превышении исключение, а не автоматическое разбиение. MaxImagesPerUrl = 1000 — максимум записей на страницу; лишние отбрасываются после сортировки URL. MaxXmlSize = 50 * 1024 * 1024 — предел UTF-8 в байтах (50 МиБ). CacheDuration = TimeSpan.FromHours(1) — абсолютный срок хранения после записи, чтение его не продлевает. Ns — пространство имён sitemap 0.9; ImgNs — пространство имён расширения image 1.1. Это идентификаторы XML, не адреса для скачивания. BuildGate = new SemaphoreSlim(1,1) — один построитель XML на процесс. CacheSync — объект короткой синхронной блокировки для согласования поколения и записи/удаления кэша. cacheGeneration — счётчик инвалидирования; не номер версии сервиса. imageUrlCache — словарь (GUID изображения, строка iconType) -> URL или null. staticUrlCache — абсолютный URI -> проверенный URL или null. Оба живут в экземпляре сервиса и очищаются после построения; null тоже кэшируется. Ordinal — точное регистрозависимое сравнение строк.
+
+5. Общие параметры и коллекции
+
+entries: Dictionary<string, HashSet> — ключ URL страницы, значение множество URL изображений; передаётся по ссылке на один объект, поэтому методы пополняют общий результат. excluded: HashSet — запрещённые идентификаторы. cancellationToken — сигнал отмены запроса; ThrowIfCancellationRequested выбрасывает исключение, а не возвращает частичный XML. movies: List — общая материализованная выборка для трёх методов. pageUrl — абсолютный адрес страницы; imageUrl — абсолютный адрес изображения; path — исходный путь. iconType — ключ варианта изображения для ViewImageViewModel, а не расширение файла. AsNoTracking отключает отслеживание EF Core; Include/ThenInclude загружают связанные сущности; Where фильтрует, Select проецирует, Distinct удаляет повторы, OrderBy/ThenBy сортируют, ToListAsync выполняет запрос. AnyAsync проверяет наличие. До материализации выражения выполняются провайдером БД; после неё LINQ работает в памяти. SQL Contains и сравнения C# могут различаться из-за collation. Chunk делит список на группы заданного размера. continue пропускает текущую итерацию, return завершает метод.
+
+6. Методы — по порядку исходника
+
+GetXmlAsync (63–99), public Task
+
+Вход: cancellationToken (необязательный). cached — результат TryGetValue. При попадании в кэш немедленно возвращает строку. Иначе ждёт BuildGate.WaitAsync; внутри try повторно проверяет кэш под lock(CacheSync), сохраняет generation = cacheGeneration. timer = Stopwatch.StartNew измеряет построение; xml — результат BuildXmlAsync. logger пишет ElapsedMs. finally очищает два локальных словаря и освобождает семафор даже при исключении. Ожидание семафора находится до try: если оно отменено, освобождать незахваченный семафор нельзя. Не переносите await внутрь lock. Быстрый путь чтения кэша не блокируется; уже начавшийся запрос может вернуть прежний XML.
+
+BuildXmlAsync (101–193), private Task
+
+Вход generation — снимок поколения кэша, cancellationToken. Создаёт excluded и entries. Последовательно вызывает AddAlbumImagesAsync, AddPageImagesAsync, AddFilmImagesAsync, AddBookImagesAsync; загружает movies с ImageForHeadSeries, TextInfoModel, MoviePoster, ImageFileModel; вызывает AddMovieImagesAsync, AddAlbumGalleryImagesAsync, AddRefPagesImagesAsync, AddVideoCardImagesAsync, AddMovieGalleryImagesAsync. Последовательность важна: общий scoped DbContext нельзя использовать параллельно через Task.WhenAll. Проверяет entries.Count, строит xml через BuildXml, проверяет UTF-8 размер. После проверки отмены под lock сохраняет XML только при generation == cacheGeneration. Логирует Pages, Images (с учётом лимита на страницу), Bytes. Возвращает XML даже если поколение изменилось, но не кэширует его. Ошибка прерывает построение; резервного устаревшего XML нет.
+
+AddAlbumImagesAsync (199–260), private Task
+
+images — все записи с SearchFilter != null. image — текущая запись; пропускаются excluded и пустые фильтры. imageUrl = GetImageUrl(image, “webimageAI”); при null пропуск. filters — массив частей SearchFilter через запятую с удалением пустых и обрезкой пробелов; filter — текущая часть. Для каждой вызывается AddAlbumEntry с #album# и #film-album#. Добавляет страницы отдельных фотографий, не страницы пагинации.
+
+AddAlbumEntry (264–315), private void
+
+image — модель; imageUrl — уже проверенный адрес; filter — часть фильтра; marker — маркер альбома; isFilm — выбор маршрута. index = позиция маркера без учёта регистра; <=0 означает отсутствие маркера или названия. caption = подстрока до маркера, Trim. path — GetPathByName(“album_photo_film”, filmCaption, imageId) или “album_photo” с albumCaption. pageUrl проверяется GetPageUrl; AddEntry добавляет пару. Не проверяет фактический ответ контроллера.
+
+AddPageImagesAsync (321–360), private Task
+
+pages — PagesInfoBaseNoTracking с ImageFileModel и ImagePageHeading. page — текущая страница; pageUrl из PageFullPathWithData. Для обеих навигаций AddPageImage с webimage. Если обе ведут к одному URL, множество убирает повтор. Не обходит все псевдонимы страницы.
+
+AddFilmImagesAsync (366–390), private Task
+
+films — фильмы с FullFilm.FilmImage и FullFilm.FilmPoster; film — текущий фильм. При пустом FilmCaption, отсутствии маршрута film или FullFilm пропуск. Добавляет именно изображение полной версии (webicon100) и её постер (webicon300AI). Не добавляет автоматически все поля FilmFileModel.
+
+AddBookImagesAsync (392–441), private Task
+
+texts — записи с BooksAndArticlesModelId и SequenceNumber, Include книги. parser — HtmlParser. root — полный WebRootPath; rootPrefix — корень с конечным разделителем; comparison — OrdinalIgnoreCase на Windows, Ordinal иначе. text — запись; book — связанная книга; number — номер страницы, max — NumberOfPages если задан. Пропускаются отсутствующая книга, отрицательный номер, номер выше max, пустые название или имя HTML. filePath = полный путь root + DataConfig.TextsFolderPath + FolderForText + HtmlFileName (конкатенация повторяет контроллер, важны разделители). Проверка префикса и File.Exists. pageUrl — маршрут pages_of_book, bookCaption с заменой пробелов дефисами, pageNumber. html — прочитанный текст; document — DOM; img — каждый img[src]; src — атрибут. Пустые и ~/ пропускаются. Uri.TryCreate разрешает относительный адрес относительно pageUrl; uri проверяется IsValidSiteUri. clean — UriBuilder без Query; imageUrl — GetStaticImageUrl(clean.Uri); AddEntry при успехе. HTML не исполняется. Проверка пути лексическая, не защита от всех символических ссылок; нет обработки base, srcset, CSS и JS. GUID-исключения здесь не применяются, только проверка пути.
+
+AddMovieImagesAsync (447–514), private Task
+
+movies передан из BuildXmlAsync. group — группа по непустому SeriesSearchFilter; first — первая по MoviePart; routeMovie — первая с MovieTotalParts > 1. pageUrl — AllVideo.Movie с area=““, movieId, pageOfSeries=true. Добавляет first.ImageForHeadSeries в webimage. Вторая часть обрабатывает HTML блока «Пресса»: parser, root, prefix, comparison имеют смысл как в книгах; movie — текущая запись; TextInfoModel.HtmlFileName обязателен. filePath = root + TextsFolderPath + HtmlFileName (без FolderForText). pageUrl — AllVideo.Movie с movieId. html, document, img, src, uri, clean, imageUrl работают как в AddBookImagesAsync. Не путать пути книг и видео.
+
+AddAlbumGalleryImagesAsync (521–586), private Task
+
+pageSize — PhotoAlbumViewModel.ItemsPerPage; <=0 вызывает исключение. filters — уникальные строки SearchFilter из БД. isFilm — два прохода false/true; marker — соответствующий маркер; captions — множество названий без учёта регистра. filter — строка, part — её часть, index — позиция маркера. caption — очередное название, key = caption + marker. query — базовая выборка; ordered — фильтрация и сортировка: фильмы ToLower().Contains и SortOfPicture + GUID, книги Contains и только SortOfPicture. images — материализованный список. pageNumber начинается с 0 и увеличивается перед каждой группой batch из Chunk(pageSize). path — album_paging_film или album_paging; pageUrl проверяется. image — элемент группы, добавляется webicon300AI. Исключения применяются после разбиения, чтобы не сдвигать границы страниц. При одинаковом SortOfPicture у книг порядок не гарантирован; менять сортировку согласованно с контроллером.
+
+AddRefPagesImagesAsync (592–663), private Task
+
+pages — записи с PhotoLinks или VideoLinks. photoCache и movieCache — локальные словари фильтр -> список моделей, включая пустые списки. pageUrl из PageFullPathWithData. В ветке PhotoLinks: PhotoFilterOut делится по запятым без TrimEntries; filter — часть, key = filter + ‘,’; images — кэшированная SQL-выборка SearchFilter.Contains(key); image — элемент, webicon100. В ветке VideoLinks: VideoFilterOut делится с TrimEntries; key с запятой; exists — AnyAsync по key; movies — при exists основной список MovieInMainList с Contains(filter) уже без запятой, Include постера и изображения; иначе пустой список. isImage = хотя бы один MoviePosterId == null; тогда весь список использует ImageFileModel, иначе MoviePoster. movie — элемент, webicon300. Не охватывает все ветки RefPages (например карточки страниц).
+
+AddVideoCardImagesAsync (669–730), private Task
+
+pageSize = DataConfig.NumberOfItemsPerPage, проверка >0. mainList — отдельный SQL-запрос основного списка с MoviePoster, сортировка MovieDatePublished; это дополнительный запрос, несмотря на общую выборку movies. pageNumber и batch — пагинация; pageUrl по маршруту pagination; movie.MoviePoster добавляется webicon300. group и routeMovie — серии по SeriesSearchFilter и MoviePart, как выше; добавляются ImageFileModel всех частей webicon300. byId — словарь GUID -> MovieFileModel; movie.FullMovieID проверяется через pattern Guid id; full — найденная полная версия. На страницу movie добавляется full.ImageFileModel webicon300. При одинаковой дате публикации порядок списка может быть нестабилен.
+
+AddMovieGalleryImagesAsync (736–847), private Task
+
+imageCache — фильтр -> список кадров; relatedCache — (фильтр, all) -> список видео. Три локальных async-метода описаны ниже. movie — очередное видео; пустой MovieCaption пропускается. movieUrl — AllVideo.Movie. AddRelatedAsync вызывается для SearchFilter1/2, AllMoviesFromDB1/2, IsImage1/2; первый использует IconType1 ?? webicon300, второй webicon300. interview — содержит ли MovieCaption строку «Интервью» (регистрозависимо в C#). frameFilter — «Пропавшая экспедиция - альбом,» для частей 1/2; «Криминальная звезда,» для интервью; иначе MovieCaption без запятой. frames — найденные кадры; framePages — словарь GUID -> модель, TryAdd убирает повтор. Если Carousel, carousel — выборка по названию с запятой или специальному фильтру интервью; count = 18 при >=18, 12 при >=12, иначе все. Первые count добавляются на movieUrl как webicon300 и в framePages. related3 — выборка SearchFilter3 целиком, если непустой и IsImage3 не null; иначе пустая. Для каждого frame из framePages.Values проверяется excluded; mainImage — webimage; pageUrl — AllVideo.Movie с movieId и imageId. AddEntry добавляет кадр; related — связанное видео из related3, выбирается ImageFileModel при IsImage3 true, иначе MoviePoster, webicon300. Поэтому отдельная страница может содержать 11 изображений, а не только одно. Случайные MovieFrames и повторяющиеся миниатюры намеренно не включены; наличие маршрута не доказывает доступность и наличие входящих ссылок. FindImagesAsync(filter): result — кэшированный список либо SQL SearchFilter.Contains(filter), SortOfPicture и GUID; сохраняет в imageCache и возвращает. FindMoviesAsync(filter, all): key = (filter, all); result — кэш или SQL с Include постера и изображения, условие (all || MovieInMainList) && SearchFilter.Contains(filter). all=true разрешает все видео, false только основной список. AddRelatedAsync(pageUrl, filters, all, isImage, iconType, split): isImage nullable bool; null означает ветку без VideoCard, пропускается. keys — при split=true части с Trim и добавленной запятой, Distinct Ordinal; иначе исходный фильтр целиком. key — текущий фильтр, related — найденное видео; AddPageImage выбирает обычное изображение или постер. Локальные функции используют внешние entries, excluded и cancellationToken.
+
+AddPageImage (853–879), private void
+
+image — nullable модель, iconType по умолчанию webimage. Проверяет null и excluded, вызывает GetImageUrl; imageUrl null означает пропуск; иначе AddEntry. Это основной безопасный путь добавления модели изображения.
+
+AddEntry (885–902), private static void
+
+entries, pageUrl, imageUrl. imageUrls — существующий HashSet или новый с Ordinal; добавляет страницу в словарь при первом изображении, затем URL в множество. Не валидирует адреса самостоятельно. Повтор URL на другой странице разрешён. Не удаляет семантически эквивалентные URL с разными query или регистром.
+
+GetPageUrl (908–995), private static string?
+
+path — nullable корневой путь. Trim, требует /, запрещает // и обратный слеш. uri — результат Uri.TryCreate(SiteUrl + path). IsValidSiteUri проверяет домен и прочее. decodedPath — декодированный AbsolutePath; normalizedPath — без конечного слеша; segments — непустые сегменты. Исключает сегмент admin в любом регистре, префикс /shevkunenko/error, служебные sitemap, sitemap.xml, sitemapimages, sitemap-images.xml, robots, robots.txt, browserconfig, browserconfig.xml. Без query нормализует пустой путь, /index, /shevkunenko, /shevkunenko/index в SiteUrl + /. Иначе возвращает uri.AbsoluteUri. Не проверяет HTTP-статус, rel=canonical, robots или перенаправления; не нормализует все псевдонимы.
+
+GetImageUrl (1001–1012), private string?
+
+image, iconType по умолчанию webimageAI. key — (ImageFileModelId, iconType); result — найденный URL или null. При промахе ResolveImageUrl и запись в imageUrlCache. Важно: default отличается от AddPageImage.
+
+ResolveImageUrl (1014–1047), private string?
+
+model — ViewImageViewModel с ImageItem и IconType; path = model.GetContentUrl(). Проверяет корневой путь как GetPageUrl, uri из SiteUrl + path, IsValidSiteUri и отсутствие Query. Возвращает GetStaticImageUrl(uri). Выбор формата, размеров и fallback делегирован ViewImageViewModel; сервис не создаёт новые изображения.
+
+GetStaticImageUrl (1049–1059), private string?
+
+uri — адрес файла. Проверяет IsValidSiteUri. key = uri.AbsoluteUri; result — кэшированный URL или null; при промахе ResolveStaticImageUrl и сохранение. Не удаляет query сам; вызывающие HTML-методы делают это до вызова.
+
+ResolveStaticImageUrl (1061–1104), private string?
+
+relativePath — декодированный AbsolutePath без начального /; IsExcludedImagePath исключает служебные папки. extension = Path.GetExtension(…).ToLowerInvariant(); разрешены .webp, .png, .jpg, .jpeg, .gif, .avif, .svg, .bmp. file — IFileInfo от environment.WebRootFileProvider.GetFileInfo(relativePath); проверяет Exists и !IsDirectory. Возвращает uri.AbsoluteUri. Не проверяет MIME, размер, содержимое файла или доступность по HTTP. Не использует отдельный PhysicalFileProvider старого сайта.
+
+IsValidSiteUri (1110–1120), private static bool
+
+uri — абсолютный URI, передаваемый вызывающим кодом. Требует Host == SiteHost без учёта регистра, Scheme https, IsDefaultPort, пустые UserInfo и Fragment. Query не запрещается этим методом. Внешние домены и http исключаются.
+
+IsExcludedImagePath (1126–1148), private static bool
+
+relativePath — путь без начального /. Проверяет префиксы без учёта регистра: images/admin/, images/backgrounds/, images/browserconfig/, images/manifest/, images/pageicons/. Добавлять новые исключения через ||. Не исключает произвольные иконки по имени.
+
+GetExcludedImageIds (1154–1181), private static HashSet
+
+Возвращает новое множество: Guid.Empty, DataConfig.NoImage, ImageForFilm, YoutubeImage, VkVideoImage, MailRuVideoImage, OkVideoImage, AsusVideoImage, YandexDiskImage, DownloadFilmImage, KinoTeatrImage, KinopoiskImage, ImdbImage, WordImage, TxtImage, Mp3Image, PdfImage, AudioImage, PrintImage. Это заглушки и служебные значки. Значения поступают из DataConfig. Коллекционное выражение […] создаёт HashSet. HTML-ветки не знают GUID файла и не используют этот список напрямую.
+
+BuildXml (1187–1238), private static string
+
+root — XElement urlset в Ns с xmlns:image=ImgNs. entry — пара страницы и множества, отсортированная по Key Ordinal; пустые множества пропускаются. url — XElement url с loc=entry.Key. imageUrl — каждый URL из отсортированного множества, Take(MaxImagesPerUrl); u — параметр лямбды сортировки. В url добавляется image:image с image:loc. root.Add(url). document — XDocument с декларацией 1.0 UTF-8. Возвращает декларацию, перевод строки и XML без форматирования. LINQ to XML экранирует &, < и другие символы; не экранируйте вручную. Строка XML не содержит lastmod, caption или title. Сортировка делает результат стабильным для одинакового набора записей, но не исправляет нестабильность SQL-пагинации.
+
+InvalidateCache (1244–1251), public void
+
+Без параметров и результата. Под lock(CacheSync) увеличивает cacheGeneration и удаляет CacheKey. Следующий запрос построит XML заново. Если построение уже идёт, оно не запишет результат старого поколения в кэш. Метод не запускает генерацию сам и не отменяет текущий запрос. Не является HTTP endpoint. Вызывать после успешного сохранения изменений, если нужно обновление раньше часа; в нескольких процессах очистка локальна.
+
+7. Практическое сопровождение
+
+Добавление нового типа страниц: создайте private async Task AddNewImagesAsync(entries, excluded, cancellationToken), выберите нужные модели AsNoTracking, сформируйте путь LinkGenerator, проверьте GetPageUrl, добавьте модели AddPageImage с фактическим iconType из представления. Вызовите метод в BuildXmlAsync до проверки лимитов. Не добавляйте изображения, которых нет на странице. Для статического HTML используйте существующий подход AddBookImagesAsync. Не возвращайте этап 5 без отдельного решения о фоновой или однократной генерации. Пример фрагмента (адаптировать к реальной модели и маршруту): string? pageUrl = GetPageUrl(path); if (pageUrl is not null) AddPageImage(entries, excluded, pageUrl, image, “webicon300”); Изменение срока кэша: CacheDuration = TimeSpan.FromMinutes(30); это увеличит частоту холодных построений. Не меняйте Scoped на Singleton: зависимости БД scoped. Не запускайте несколько запросов EF параллельно на одном контексте. При добавлении нового варианта изображения сначала проверьте ViewImageViewModel и соответствующий ViewComponent. webimage — основной WebP-вариант, webimageAI — основной AI-вариант, webicon100/300 и webicon300AI — варианты миниатюр; фактический файл и fallback определяются моделью представления. При переносе старых страниц сохраняйте URL или настройте 301; проверьте, что статический middleware не перехватывает новый маршрут. Сервис автоматически добавит перенесённые материалы только если они попадают под реализованные выборки. При превышении лимитов нужен sitemap index и отдельные файлы, а не увеличение констант. При превышении 1000 изображений на страницу текущий код молча оставляет первые 1000 по URL; если это станет проблемой, определите осмысленный приоритет.
+
+8. Проверка и диагностика
+
+После изменений сохраните резервную копию, соберите проект, перезапустите приложение. В PowerShell: $url = ‘https://localhost:7000/sitemap-images.xml’ $t = Measure-Command { $r = Invoke-WebRequest -Uri $url -UseBasicParsing -TimeoutSec 300 -ErrorAction Stop }
+    [xml]$xml = $r.Content $xml.SelectNodes(“//[local-name()=‘url’]”).Count $xml.SelectNodes(”//[local-name()=‘image’]”).Count $t.TotalMilliseconds $t2 = Measure-Command { $r2 = Invoke-WebRequest -Uri $url -UseBasicParsing -ErrorAction Stop } $t2.TotalMilliseconds $r.Content -ceq $r2.Content Замените порт при необходимости. Для сравнения версий сохраняйте XML обеих версий и сравнивайте пары URL страницы/изображения, а не только количество. Проверяйте HTTP GET страниц и HEAD/GET изображений, Content-Type, конечный URL после редиректа, canonical и наличие изображения в HTML. Проверяйте также одновременные холодные запросы и инвалидирование. Журнал ILogger показывает время генерации без передачи ответа по сети. Если изображение отсутствует: проверьте фильтр БД, GUID исключений, iconType, GetContentUrl, расширение, папку, наличие файла в WebRoot и соответствие маршрута. Если XML не обновился — срок кэша, InvalidateCache или перезапуск. Если генерация медленная — измерьте отдельные этапы Stopwatch и SQL-логи; не меняйте Contains на сравнение в памяти без проверки семантики. Если ошибка чтения HTML или SQL — изучите исключение в журнале; текущий код не изолирует ошибки отдельных файлов.
+
+9. Границы документации и текущей реализации
+
+Руководство описывает именно версию 6.0, а не обещает полную индексацию сайта. Исходники контроллеров и ViewImageViewModel здесь не изменялись. Полная проверка canonical, всех файлов и конкурентных запросов не проведена; выборочная проверка 10 страниц и первых изображений успешна. Нет автоматического разбиения XML, фонового обновления, распределённого кэша, полного анализа HTML или сканирования старого сайта. Время холодного построения версии 4.1 неизвестно. Число 2948 относится к URL с imageid, включая фотоальбомы фильмов, а не только AllVideo.Movie.

@@ -1,7 +1,11 @@
 ﻿using AngleSharp.Html.Parser;
-using Microsoft.Extensions.Caching.Memory;
 using System.Text;
+using System.Threading;
+using System.Diagnostics;
+using Microsoft.Extensions.Logging;
 using System.Xml.Linq;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.Caching.Memory;
 
 namespace ShevkunenkoSite.Services;
 
@@ -13,7 +17,8 @@ public class ImageSitemapService(
     IMovieFileRepository movieContext,
     IWebHostEnvironment environment,
     LinkGenerator links,
-    IMemoryCache cache)
+    IMemoryCache cache,
+    ILogger<ImageSitemapService> logger)
 {
     #region Константы
 
@@ -24,7 +29,7 @@ public class ImageSitemapService(
         "shevkunenko.ru";
 
     private const string CacheKey =
-        "ImageSitemap.Xml.v4.1";
+        "ImageSitemap.Xml.v6.0";
 
     private const int MaxUrls = 50_000;
 
@@ -44,6 +49,15 @@ public class ImageSitemapService(
 
     #endregion
 
+    // Один генератор на процесс; DbContext остаётся scoped.
+    private static readonly SemaphoreSlim BuildGate = new(1, 1);
+    private static readonly object CacheSync = new();
+    private static long cacheGeneration;
+
+    // Кэши только на время одного построения XML.
+    private readonly Dictionary<(Guid, string), string?> imageUrlCache = new();
+    private readonly Dictionary<string, string?> staticUrlCache = new(StringComparer.Ordinal);
+
     #region Формирование Image Sitemap
 
     public async Task<string> GetXmlAsync(
@@ -60,6 +74,32 @@ public class ImageSitemapService(
 
         #endregion
 
+        await BuildGate.WaitAsync(cancellationToken);
+        try
+        {
+            long generation;
+            lock (CacheSync)
+            {
+                if (cache.TryGetValue<string>(CacheKey, out cached) && cached is not null)
+                    return cached;
+                generation = cacheGeneration;
+            }
+
+            var timer = Stopwatch.StartNew();
+            string xml = await BuildXmlAsync(generation, cancellationToken);
+            logger.LogInformation("Image Sitemap 6.0 generated in {ElapsedMs} ms", timer.ElapsedMilliseconds);
+            return xml;
+        }
+        finally
+        {
+            imageUrlCache.Clear();
+            staticUrlCache.Clear();
+            BuildGate.Release();
+        }
+    }
+
+    private async Task<string> BuildXmlAsync(long generation, CancellationToken cancellationToken)
+    {
         #region Инициализация
 
         var excluded = GetExcludedImageIds();
@@ -90,14 +130,21 @@ public class ImageSitemapService(
 
         await AddFilmImagesAsync(entries, excluded, cancellationToken);
         await AddBookImagesAsync(entries, cancellationToken);
-        await AddMovieImagesAsync(entries, excluded, cancellationToken);
+        // Общая выборка для трёх этапов обработки видео.
+        var movies = await movieContext.MovieFiles.AsNoTracking()
+            .Include(m => m.ImageForHeadSeries)
+            .Include(m => m.TextInfoModel)
+            .Include(m => m.MoviePoster)
+            .Include(m => m.ImageFileModel)
+            .ToListAsync(cancellationToken);
+        await AddMovieImagesAsync(entries, excluded, movies, cancellationToken);
 
         #region Этап 4. Галереи и связанные материалы
 
         await AddAlbumGalleryImagesAsync(entries, excluded, cancellationToken);
         await AddRefPagesImagesAsync(entries, excluded, cancellationToken);
-        await AddVideoCardImagesAsync(entries, excluded, cancellationToken);
-        await AddMovieGalleryImagesAsync(entries, excluded, cancellationToken);
+        await AddVideoCardImagesAsync(entries, excluded, movies, cancellationToken);
+        await AddMovieGalleryImagesAsync(entries, excluded, movies, cancellationToken);
 
         #endregion
 
@@ -130,10 +177,15 @@ public class ImageSitemapService(
 
         #region Сохранение XML в кэше
 
-        cache.Set(
-            CacheKey,
-            xml,
-            CacheDuration);
+        cancellationToken.ThrowIfCancellationRequested();
+        lock (CacheSync)
+        {
+            if (generation == cacheGeneration)
+                cache.Set(CacheKey, xml, CacheDuration);
+        }
+        logger.LogInformation("Image Sitemap: {Pages} pages, {Images} image entries, {Bytes} bytes",
+            entries.Count, entries.Values.Sum(v => Math.Min(v.Count, MaxImagesPerUrl)),
+            Encoding.UTF8.GetByteCount(xml));
 
         #endregion
 
@@ -395,12 +447,10 @@ public class ImageSitemapService(
     private async Task AddMovieImagesAsync(
         Dictionary<string, HashSet<string>> entries,
         HashSet<Guid> excluded,
+        List<MovieFileModel> movies,
         CancellationToken cancellationToken)
     {
-        var movies = await movieContext.MovieFiles.AsNoTracking()
-            .Include(m => m.ImageForHeadSeries)
-            .Include(m => m.TextInfoModel)
-            .ToListAsync(cancellationToken);
+
 
         // Series.cshtml: заголовок берётся из первой серии.
         foreach (var group in movies.Where(m =>
@@ -619,12 +669,10 @@ public class ImageSitemapService(
     private async Task AddVideoCardImagesAsync(
         Dictionary<string, HashSet<string>> entries,
         HashSet<Guid> excluded,
+        List<MovieFileModel> movies,
         CancellationToken cancellationToken)
     {
-        var movies = await movieContext.MovieFiles.AsNoTracking()
-            .Include(m => m.MoviePoster)
-            .Include(m => m.ImageFileModel)
-            .ToListAsync(cancellationToken);
+
 
         int pageSize = DataConfig.NumberOfItemsPerPage;
         if (pageSize <= 0)
@@ -688,10 +736,10 @@ public class ImageSitemapService(
     private async Task AddMovieGalleryImagesAsync(
         Dictionary<string, HashSet<string>> entries,
         HashSet<Guid> excluded,
+        List<MovieFileModel> movies,
         CancellationToken cancellationToken)
     {
-        var movies = await movieContext.MovieFiles.AsNoTracking()
-            .ToListAsync(cancellationToken);
+
         var imageCache = new Dictionary<string, List<ImageFileModel>>(StringComparer.Ordinal);
         var relatedCache = new Dictionary<(string, bool), List<MovieFileModel>>();
 
@@ -954,6 +1002,17 @@ public class ImageSitemapService(
         ImageFileModel image,
         string iconType = "webimageAI")
     {
+        var key = (image.ImageFileModelId, iconType);
+        if (!imageUrlCache.TryGetValue(key, out var result))
+        {
+            result = ResolveImageUrl(image, iconType);
+            imageUrlCache.Add(key, result);
+        }
+        return result;
+    }
+
+    private string? ResolveImageUrl(ImageFileModel image, string iconType)
+    {
         ViewImageViewModel model = new()
         {
             ImageItem = image,
@@ -990,6 +1049,17 @@ public class ImageSitemapService(
     private string? GetStaticImageUrl(Uri uri)
     {
         if (!IsValidSiteUri(uri)) return null;
+        string key = uri.AbsoluteUri;
+        if (!staticUrlCache.TryGetValue(key, out var result))
+        {
+            result = ResolveStaticImageUrl(uri);
+            staticUrlCache.Add(key, result);
+        }
+        return result;
+    }
+
+    private string? ResolveStaticImageUrl(Uri uri)
+    {
         string relativePath =
             Uri.UnescapeDataString(
                 uri.AbsolutePath).TrimStart('/');
@@ -1173,7 +1243,11 @@ public class ImageSitemapService(
 
     public void InvalidateCache()
     {
-        cache.Remove(CacheKey);
+        lock (CacheSync)
+        {
+            cacheGeneration++;
+            cache.Remove(CacheKey);
+        }
     }
 
     #endregion
