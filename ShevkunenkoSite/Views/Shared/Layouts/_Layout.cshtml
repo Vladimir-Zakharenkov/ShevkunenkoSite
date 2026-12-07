@@ -56,8 +56,10 @@
 
     </div>
 
+    @* Скрипты для каждой страницы *@
     <partial name="_FooterScriptsPartial" />
 
+    @* Скрипты для отдельной страницы в Section "Scripts" *@
     @await RenderSectionAsync("Scripts", required: false)
 
     @* Реклама снизу *@

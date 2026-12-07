@@ -33,7 +33,7 @@
                 data-bs-target="#siteNav"
                 aria-controls="siteNav"
                 aria-expanded="false"
-                aria-label="Toggle navigation">
+                aria-label="Переключить меню">
 
             <span class="navbar-toggler-icon"></span>
 
@@ -43,12 +43,10 @@
         <div id="siteNav" class="collapse navbar-collapse">
 
             @* Картинки - Фильмы - Страницы - Иконки страниц - Пресса*@
-            <ul class="navbar-nav" itemscope itemtype="http://schema.org/BreadcrumbList">
+            <ul class="navbar-nav">
 
                 @* Картинки *@
-                <li class="@liNavItemClass"
-                    itemprop="itemListElement"
-                    itemscope itemtype="http://schema.org/ListItem">
+                <li class="@liNavItemClass">
 
                     <a id="Images"
                        class="@refNavItemClass"
@@ -56,76 +54,58 @@
                        role="button"
                        data-bs-toggle="dropdown"
                        aria-expanded="false"
-                       title="картинки сайта"
-                       itemprop="item">
+                       title="картинки сайта">
 
-                        <span class="px-2" itemprop="name">Картинки</span>
+                        <span class="px-2">Картинки</span>
 
                     </a>
 
-                    <meta itemprop="position" content="0">
-
-                    <ul class="@ulDropdownMenuClass" aria-labelledby="Images" itemscope itemtype="http://schema.org/BreadcrumbList">
+                    <ul class="@ulDropdownMenuClass" aria-labelledby="Images">
 
                         @* Добавить картинку *@
                         <li class="@liDropdownClass"
-                            title="добавить картинку"
-                            itemprop="itemListElement"
-                            itemscope itemtype="http://schema.org/ListItem">
+                            title="добавить картинку">
 
                             <a class="@refDropdownClass"
                                asp-area="Admin"
                                asp-controller="ImageInfo"
-                               asp-action="AddImage"
-                               itemprop="item">
+                               asp-action="AddImage">
 
-                                <span itemprop="name">Добавить</span>
+                                <span>Добавить</span>
 
                             </a>
-
-                            <meta itemprop="position" content="0">
 
                         </li>
 
                         @* Список картинок *@
                         <li class="@liDropdownClass"
-                            title="список картинок"
-                            itemprop="itemListElement"
-                            itemscope itemtype="http://schema.org/ListItem">
+                            title="список картинок">
 
                             <a class="@refDropdownClass"
                                asp-area="Admin"
                                asp-controller="ImageInfo"
                                asp-action="Index"
-                               asp-route-pageCard="false"
-                               itemprop="item">
+                               asp-route-pageCard="false">
 
-                                <span itemprop="name">Список</span>
+                                <span>Список</span>
 
                             </a>
-
-                            <meta itemprop="position" content="1">
 
                         </li>
 
                         @* Иконки картинок *@
                         <li class="@liDropdownClass"
-                            title="иконки картинок"
-                            itemprop="itemListElement"
-                            itemscope itemtype="http://schema.org/ListItem">
+                            title="иконки картинок">
 
                             <a class="@refDropdownClass"
                                asp-area="Admin"
                                asp-controller="ImageInfo"
                                asp-action="Index"
-                               asp-route-pageCard="true"
-                               itemprop="item">
+                               asp-route-pageCard="true">
 
-                                <span itemprop="name">Иконки</span>
+                                <span>Иконки</span>
 
                             </a>
-
-                            <meta itemprop="position" content="2">
 
                         </li>
 
@@ -134,9 +114,7 @@
                 </li>
 
                 @* Фильмы *@
-                <li class="@liNavItemClass"
-                    itemprop="itemListElement"
-                    itemscope itemtype="http://schema.org/ListItem">
+                <li class="@liNavItemClass">
 
                     <a id="Movies"
                        class="@refNavItemClass"
@@ -144,134 +122,101 @@
                        role="button"
                        data-bs-toggle="dropdown"
                        aria-expanded="false"
-                       title="фильмы сайта"
-                       itemprop="item">
+                       title="фильмы сайта">
 
-                        <span class="px-2" itemprop="name">Фильмы</span>
+                        <span class="px-2">Фильмы</span>
 
                     </a>
 
-                    <meta itemprop="position" content="1">
-
-                    <ul class="@ulDropdownMenuClass" aria-labelledby="Movies" itemscope itemtype="http://schema.org/BreadcrumbList">
+                    <ul class="@ulDropdownMenuClass" aria-labelledby="Movies">
 
                         @* Список фильмов (movie) *@
                         <li class="@liDropdownClass"
-                            title="список фильмов"
-                            itemprop="itemListElement"
-                            itemscope itemtype="http://schema.org/ListItem">
+                            title="список фильмов">
 
                             <a class="@refDropdownClass"
                                asp-area="Admin"
                                asp-controller="MovieInfo"
-                               asp-action="Index"
-                               itemprop="item">
+                               asp-action="Index">
 
-                                <span itemprop="name">Список (moves)</span>
+                                <span>Список (movies)</span>
 
                             </a>
-
-                            <meta itemprop="position" content="0">
 
                         </li>
 
                         @* Список фильмов (film) *@
                         <li class="@liDropdownClass"
-                            title="список фильмов"
-                            itemprop="itemListElement"
-                            itemscope itemtype="http://schema.org/ListItem">
+                            title="список фильмов">
 
                             <a class="@refDropdownClass"
                                asp-area="Admin"
                                asp-controller="Films"
-                               asp-action="Index"
-                               itemprop="item">
+                               asp-action="Index">
 
-                                <span itemprop="name">Список (films)</span>
+                                <span>Список (films)</span>
 
                             </a>
-
-                            <meta itemprop="position" content="1">
 
                         </li>
 
                         @* Добавить фильм (film) *@
                         <li class="@liDropdownClass"
-                            title="добавить фильм"
-                            itemprop="itemListElement"
-                            itemscope itemtype="http://schema.org/ListItem">
+                            title="добавить фильм">
 
                             <a class="@refDropdownClass"
                                asp-area="Admin"
                                asp-controller="Films"
-                               asp-action="AddFilm"
-                               itemprop="item">
+                               asp-action="AddFilm">
 
-                                <span itemprop="name">Добавить (Film)</span>
+                                <span>Добавить (Film)</span>
 
                             </a>
-
-                            <meta itemprop="position" content="2">
 
                         </li>
 
                         @* Добавить фильм (movie) *@
                         <li class="@liDropdownClass"
-                            title="добавить фильм"
-                            itemprop="itemListElement"
-                            itemscope itemtype="http://schema.org/ListItem">
+                            title="добавить фильм">
 
                             <a class="@refDropdownClass"
                                asp-area="Admin"
                                asp-controller="MovieInfo"
-                               asp-action="AddMovie"
-                               itemprop="item">
+                               asp-action="AddMovie">
 
-                                <span itemprop="name">Добавить (Movie)</span>
+                                <span>Добавить (Movie)</span>
 
                             </a>
-
-                            <meta itemprop="position" content="3">
 
                         </li>
 
                         @* Темы видео *@
                         <li class="@liDropdownClass"
-                            title="темы видео"
-                            itemprop="itemListElement"
-                            itemscope itemtype="http://schema.org/ListItem">
+                            title="темы видео">
 
                             <a class="@refDropdownClass"
                                asp-area="Admin"
                                asp-controller="TopicMovie"
-                               asp-action="Index"
-                               itemprop="item">
+                               asp-action="Index">
 
-                                <span itemprop="name">Темы видео</span>
+                                <span>Темы видео</span>
 
                             </a>
-
-                            <meta itemprop="position" content="4">
 
                         </li>
 
                         @* Добавить тему видео *@
                         <li class="@liDropdownClass"
-                            title="добавить тему видео"
-                            itemprop="itemListElement"
-                            itemscope itemtype="http://schema.org/ListItem">
+                            title="добавить тему видео">
 
                             <a class="@refDropdownClass"
                                asp-area="Admin"
                                asp-controller="TopicMovie"
-                               asp-action="AddTopicMovie"
-                               itemprop="item">
+                               asp-action="AddTopicMovie">
 
-                                <span itemprop="name">Добавить тему</span>
+                                <span>Добавить тему</span>
 
                             </a>
-
-                            <meta itemprop="position" content="5">
 
                         </li>
 
@@ -280,9 +225,7 @@
                 </li>
 
                 @* Страницы *@
-                <li class="@liNavItemClass"
-                    itemprop="itemListElement"
-                    itemscope itemtype="http://schema.org/ListItem">
+                <li class="@liNavItemClass">
 
                     <a id="Pages"
                        class="@refNavItemClass"
@@ -290,39 +233,30 @@
                        role="button"
                        data-bs-toggle="dropdown"
                        aria-expanded="false"
-                       title="страницы сайта"
-                       itemprop="item">
+                       title="страницы сайта">
 
-                        <span class="px-2" itemprop="name">Страницы</span>
+                        <span class="px-2">Страницы</span>
 
                     </a>
 
-                    <meta itemprop="position" content="2">
-
-                    <ul class="@ulDropdownMenuClass" aria-labelledby="Pages" itemscope itemtype="http://schema.org/BreadcrumbList">
+                    <ul class="@ulDropdownMenuClass" aria-labelledby="Pages">
 
                         <li class="@liDropdownClass"
-                            title="добавить страницу"
-                            itemprop="itemListElement"
-                            itemscope itemtype="http://schema.org/ListItem">
+                            title="добавить страницу">
 
                             <a class="@refDropdownClass"
                                asp-area="Admin"
                                asp-controller="PageInfo"
                                asp-action="AddPage">
 
-                                <span itemprop="name">Добавить</span>
+                                <span>Добавить</span>
 
                             </a>
-
-                            <meta itemprop="position" content="0">
 
                         </li>
 
                         <li class="@liDropdownClass"
-                            title="список страниц сайта"
-                            itemprop="itemListElement"
-                            itemscope itemtype="http://schema.org/ListItem">
+                            title="список страниц сайта">
 
                             <a class="@refDropdownClass"
                                asp-area="Admin"
@@ -330,18 +264,14 @@
                                asp-action="Index"
                                asp-route-pageCard="false">
 
-                                <span itemprop="name">Список</span>
+                                <span>Список</span>
 
                             </a>
-
-                            <meta itemprop="position" content="1">
 
                         </li>
 
                         <li class="@liDropdownClass"
-                            title="иконки страниц сайта"
-                            itemprop="itemListElement"
-                            itemscope itemtype="http://schema.org/ListItem">
+                            title="иконки страниц сайта">
 
                             <a class="@refDropdownClass"
                                asp-area="Admin"
@@ -349,11 +279,9 @@
                                asp-action="Index"
                                asp-route-pageCard="true">
 
-                                <span itemprop="name">Иконки</span>
+                                <span>Иконки</span>
 
                             </a>
-
-                            <meta itemprop="position" content="2">
 
                         </li>
 
@@ -362,9 +290,7 @@
                 </li>
 
                 @* Иконки страниц *@
-                <li class="@liNavItemClass"
-                    itemprop="itemListElement"
-                    itemscope itemtype="http://schema.org/ListItem">
+                <li class="@liNavItemClass">
 
                     <a id="Icons"
                        class="@refNavItemClass"
@@ -372,54 +298,41 @@
                        role="button"
                        data-bs-toggle="dropdown"
                        aria-expanded="false"
-                       title="иконки для страниц"
-                       itemprop="item">
+                       title="иконки для страниц">
 
-                        <span class="px-2" itemprop="name">Иконки</span>
+                        <span class="px-2">Иконки</span>
 
                     </a>
 
-                    <meta itemprop="position" content="3">
-
-                    <ul class="@ulDropdownMenuClass" aria-labelledby="Icons" itemscope itemtype="http://schema.org/BreadcrumbList">
+                    <ul class="@ulDropdownMenuClass" aria-labelledby="Icons">
 
                         @* Список иконок *@
                         <li class="@liDropdownClass"
-                            title="список иконок для страниц"
-                            itemprop="itemListElement"
-                            itemscope itemtype="http://schema.org/ListItem">
+                            title="список иконок для страниц">
 
                             <a class="@refDropdownClass"
                                asp-area="Admin"
                                asp-controller="IconType"
-                               asp-action="Index"
-                               temprop="item">
+                               asp-action="Index">
 
-                                <span itemprop="name">Типы иконок</span>
+                                <span>Типы иконок</span>
 
                             </a>
-
-                            <meta itemprop="position" content="0">
 
                         </li>
 
                         @* Добавить иконку *@
                         <li class="@liDropdownClass"
-                            title="добавить иконки для страниц"
-                            itemprop="itemListElement"
-                            itemscope itemtype="http://schema.org/ListItem">
+                            title="добавить иконки для страниц">
 
                             <a class="@refDropdownClass"
                                asp-area="Admin"
                                asp-controller="IconType"
-                               asp-action="AddIconType"
-                               itemprop="item">
+                               asp-action="AddIconType">
 
-                                <span itemprop="name">Добавить</span>
+                                <span>Добавить</span>
 
                             </a>
-
-                            <meta itemprop="position" content="1">
 
                         </li>
 
@@ -428,9 +341,7 @@
                 </li>
 
                 @* Пресса *@
-                <li class="@liNavItemClass"
-                    itemprop="itemListElement"
-                    itemscope itemtype="http://schema.org/ListItem">
+                <li class="@liNavItemClass">
 
                     <a id="Books"
                        class="@refNavItemClass"
@@ -438,135 +349,101 @@
                        role="button"
                        data-bs-toggle="dropdown"
                        aria-expanded="false"
-                       title="книги"
-                       itemprop="item">
+                       title="книги">
 
-                        <span class="px-2" itemprop="name">Пресса</span>
+                        <span class="px-2">Пресса</span>
 
                     </a>
 
-                    <meta itemprop="position" content="5">
-
                     @* Книги - Аудиокниги *@
                     <ul class="@ulDropdownMenuClass"
-                        aria-labelledby="Books"
-                        itemscope itemtype="http://schema.org/BreadcrumbList">
+                        aria-labelledby="Books">
 
                         @* Книги и статьи *@
                         <li class="@liDropdownClass"
-                            title="книги и статьи"
-                            itemprop="itemListElement"
-                            itemscope itemtype="http://schema.org/ListItem">
+                            title="книги и статьи">
 
                             <a class="@refDropdownClass"
-                               href="#"
-                               itemprop="item">
+                               href="#">
 
-                                <span itemprop="name">Книги и статьи »</span>
+                                <span>Книги и статьи »</span>
 
                             </a>
 
-                            <meta itemprop="position" content="2">
-
                             @* Список книг - Добавить книгу - Тексты*@
-                            <ul class="@ulDropdownSubMenuClass" itemscope itemtype="http://schema.org/BreadcrumbList">
+                            <ul class="@ulDropdownSubMenuClass">
 
                                 @* Список книг и статей *@
                                 <li class="@liDropdownClass"
-                                    title="список книг (статей)"
-                                    itemprop="itemListElement"
-                                    itemscope itemtype="http://schema.org/ListItem">
+                                    title="список книг (статей)">
 
                                     <a class="@refDropdownClass"
                                        asp-area="Admin"
                                        asp-controller="BooksAndArticles"
-                                       asp-action="Index"
-                                       temprop="item">
+                                       asp-action="Index">
 
-                                        <span itemprop="name">Список</span>
+                                        <span>Список</span>
 
                                     </a>
-
-                                    <meta itemprop="position" content="0">
 
                                 </li>
 
                                 @* Добавить книгу или статью *@
                                 <li class="@liDropdownClass"
-                                    title="добавить книгу (статью)"
-                                    itemprop="itemListElement"
-                                    itemscope itemtype="http://schema.org/ListItem">
+                                    title="добавить книгу (статью)">
 
                                     <a class="@refDropdownClass"
                                        asp-area="Admin"
                                        asp-controller="BooksAndArticles"
-                                       asp-action="AddBook"
-                                       itemprop="item">
+                                       asp-action="AddBook">
 
-                                        <span itemprop="name">Добавить</span>
+                                        <span>Добавить</span>
 
                                     </a>
-
-                                    <meta itemprop="position" content="1">
 
                                 </li>
 
                                 @* Тексты *@
                                 <li class="@liDropdownClass"
-                                    title="тексты"
-                                    itemprop="itemListElement"
-                                    itemscope itemtype="http://schema.org/ListItem">
+                                    title="тексты">
 
                                     <a class="@refDropdownClass"
-                                       href="#"
-                                       itemprop="item">
+                                       href="#">
 
-                                        <span itemprop="name">Тексты »</span>
+                                        <span>Тексты »</span>
 
                                     </a>
 
-                                    <meta itemprop="position" content="4">
-
                                     @* Список текстов - Добавить текст*@
-                                    <ul class="@ulDropdownSubMenuClass" itemscope itemtype="http://schema.org/BreadcrumbList">
+                                    <ul class="@ulDropdownSubMenuClass">
 
                                         @* Список текстов книг и статей *@
                                         <li class="@liDropdownClass"
-                                            title="список текстов"
-                                            itemprop="itemListElement"
-                                            itemscope itemtype="http://schema.org/ListItem">
+                                            title="список текстов">
 
                                             <a class="@refDropdownClass"
                                                asp-area="Admin"
                                                asp-controller="TextInfo"
-                                               asp-action="Index"
-                                               temprop="item">
+                                               asp-action="Index">
 
-                                                <span itemprop="name">Список</span>
+                                                <span>Список</span>
 
                                             </a>
-
-                                            <meta itemprop="position" content="0">
 
                                         </li>
 
                                         @* Добавить текст *@
                                         <li class="@liDropdownClass"
-                                            title="добавить текст"
-                                            itemprop="itemListElement"
-                                            itemscope itemtype="http://schema.org/ListItem">
+                                            title="добавить текст">
 
                                             <a class="@refDropdownClass"
                                                asp-area="Admin"
                                                asp-controller="TextInfo"
-                                               asp-action="AddText"
-                                               itemprop="item">
+                                               asp-action="AddText">
 
-                                                <span itemprop="name">Добавить</span>
+                                                <span>Добавить</span>
 
                                             </a>
-
-                                            <meta itemprop="position" content="1">
 
                                         </li>
 
@@ -580,119 +457,89 @@
 
                         @* Аудиокниги *@
                         <li class="@liDropdownClass"
-                            title="аудиокниги"
-                            itemprop="itemListElement"
-                            itemscope itemtype="http://schema.org/ListItem">
+                            title="аудиокниги">
 
                             <a class="@refDropdownClass"
-                               href="#"
-                               itemprop="item">
+                               href="#">
 
-                                <span itemprop="name">Аудиокниги »</span>
+                                <span>Аудиокниги »</span>
 
                             </a>
 
-                            <meta itemprop="position" content="2">
-
                             @* Список аудиокниг - Добавить аудиокнигу - Аудиофайлы*@
-                            <ul class="@ulDropdownSubMenuClass" itemscope itemtype="http://schema.org/BreadcrumbList">
+                            <ul class="@ulDropdownSubMenuClass">
 
                                 @* Список аудиокниг *@
                                 <li class="@liDropdownClass"
-                                    title="список аудиокниг"
-                                    itemprop="itemListElement"
-                                    itemscope itemtype="http://schema.org/ListItem">
+                                    title="список аудиокниг">
 
                                     <a class="@refDropdownClass"
                                        asp-area="Admin"
                                        asp-controller="AudioBook"
-                                       asp-action="Index"
-                                       temprop="item">
+                                       asp-action="Index">
 
-                                        <span itemprop="name">Список</span>
+                                        <span>Список</span>
 
                                     </a>
-
-                                    <meta itemprop="position" content="0">
 
                                 </li>
 
                                 @* Добавить аудиокнигу *@
                                 <li class="@liDropdownClass"
-                                    title="добавить аудиокнигу"
-                                    itemprop="itemListElement"
-                                    itemscope itemtype="http://schema.org/ListItem">
+                                    title="добавить аудиокнигу">
 
                                     <a class="@refDropdownClass"
                                        asp-area="Admin"
                                        asp-controller="AudioBook"
-                                       asp-action="AddAudioBook"
-                                       itemprop="item">
+                                       asp-action="AddAudioBook">
 
-                                        <span itemprop="name">Добавить</span>
+                                        <span>Добавить</span>
 
                                     </a>
-
-                                    <meta itemprop="position" content="1">
 
                                 </li>
 
                                 @* Аудиофайлы *@
                                 <li class="@liDropdownClass"
-                                    title="аудиофайлы"
-                                    itemprop="itemListElement"
-                                    itemscope itemtype="http://schema.org/ListItem">
+                                    title="аудиофайлы">
 
                                     <a class="@refDropdownClass"
-                                       href="#"
-                                       itemprop="item">
+                                       href="#">
 
-                                        <span itemprop="name">Аудиофайлы »</span>
+                                        <span>Аудиофайлы »</span>
 
                                     </a>
 
-                                    <meta itemprop="position" content="4">
-
                                     @* Список аудиофайлов - Добавить аудиофайл*@
-                                    <ul class="@ulDropdownSubMenuClass" itemscope itemtype="http://schema.org/BreadcrumbList">
+                                    <ul class="@ulDropdownSubMenuClass">
 
                                         @* Список аудиофайлов *@
                                         <li class="@liDropdownClass"
-                                            title="список аудиофайлов"
-                                            itemprop="itemListElement"
-                                            itemscope itemtype="http://schema.org/ListItem">
+                                            title="список аудиофайлов">
 
                                             <a class="@refDropdownClass"
                                                asp-area="Admin"
                                                asp-controller="AudioInfo"
-                                               asp-action="Index"
-                                               itemprop="item">
+                                               asp-action="Index">
 
-                                                <span itemprop="name">Список</span>
+                                                <span>Список</span>
 
                                             </a>
-
-                                            <meta itemprop="position" content="0">
 
                                         </li>
 
                                         @* Добавить аудиофайл *@
                                         <li class="@liDropdownClass"
-                                            title="добавить аудиофайл"
-                                            itemprop="itemListElement"
-                                            itemscope itemtype="http://schema.org/ListItem">
+                                            title="добавить аудиофайл">
 
                                             <a class="@refDropdownClass"
                                                asp-area="Admin"
                                                asp-controller="AudioInfo"
-                                               asp-action="AddAudioFIle"
-                                               itemprop="item">
+                                               asp-action="AddAudioFIle">
 
-                                                <span itemprop="name">Добавить</span>
+                                                <span>Добавить</span>
 
                                             </a>
-
-                                            <meta itemprop="position" content="1">
 
                                         </li>
 
@@ -709,22 +556,17 @@
                 </li>
 
                 @* Тест *@
-                <li class="@liNavItemClass"
-                    itemprop="itemListElement"
-                    itemscope itemtype="http://schema.org/ListItem">
+                <li class="@liNavItemClass">
 
                     <a class="nav-link text-black p-0"
                        asp-area=""
                        asp-controller="Films"
                        asp-action="Index"
-                       asp-route-pageNumber="1"
-                       itemprop="item">
+                       asp-route-pageNumber="1">
 
-                        <span itemprop="name">Тест</span>
+                        <span>Тест</span>
 
                     </a>
-
-                    <meta itemprop="position" content="6">
 
                 </li>
 

@@ -5,13 +5,10 @@ public class Menu : ViewComponent
 {
     public IViewComponentResult Invoke()
     {
-        if (HttpContext.Request.Path.ToString().Contains("admin", StringComparison.CurrentCultureIgnoreCase))
-        {
-            return View("Admin");
-        }
-        else
-        {
-            return View();
-        }
+        return HttpContext.Request.Path.StartsWithSegments(
+            "/admin",
+            StringComparison.OrdinalIgnoreCase)
+            ? View("Admin")
+            : View("Default");
     }
 }

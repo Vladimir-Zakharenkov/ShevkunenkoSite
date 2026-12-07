@@ -14,7 +14,7 @@
         @* Помощь сайту *@
         <a class="navbar-brand donate mb-2 d-inline-block float-start"
            href="https://www.donationalerts.com/r/sergey1965"
-           onclick="this.target='_blank'">
+           target="_blank" rel="noopener">
 
             <img src="~/images/admin/coffee.webp"
                  class="border border-2 rounded-1 block-shadow"
@@ -47,7 +47,7 @@
                 data-bs-target="#siteNav"
                 aria-controls="siteNav"
                 aria-expanded="false"
-                aria-label="Toggle navigation">
+                aria-label="Переключить меню">
 
             <span class="navbar-toggler-icon"></span>
 
@@ -56,12 +56,10 @@
         @* Кнопки по темам*@
         <div id="siteNav" class="collapse navbar-collapse">
 
-            <ul class="navbar-nav" itemscope itemtype="https://schema.org/BreadcrumbList">
+            <ul class="navbar-nav">
 
                 @* Разделы сайта *@
-                <li class="@liNavItemClass"
-                    itemprop="itemListElement"
-                    itemscope itemtype="http://schema.org/ListItem">
+                <li class="@liNavItemClass">
 
                     <a id="Parts"
                        class="@refNavItemClass"
@@ -69,74 +67,56 @@
                        role="button"
                        data-bs-toggle="dropdown"
                        aria-expanded="false"
-                       title="разделы сайта"
-                       itemprop="item">
+                       title="разделы сайта">
 
-                        <span class="px-2" itemprop="name">Разделы</span>
+                        <span class="px-2">Разделы</span>
 
                     </a>
 
-                    <meta itemprop="position" content="0">
-
-                    <ul class="@ulDropdownMenuClass" aria-labelledby="Parts" itemscope itemtype="http://schema.org/BreadcrumbList">
+                    <ul class="@ulDropdownMenuClass" aria-labelledby="Parts">
 
                         @* Биография *@
                         <li class="@liDropdownClass"
-                            title="биография Сергея Шевкуненко"
-                            itemprop="itemListElement"
-                            itemscope itemtype="https://schema.org/ListItem">
+                            title="биография Сергея Шевкуненко">
 
                             <a class="@refDropdownClass"
                                asp-area=""
                                asp-controller="Shevkunenko"
-                               asp-action="Biography"
-                               itemprop="item">
+                               asp-action="Biography">
 
-                                <span itemprop="name">Биография</span>
+                                <span>Биография</span>
 
                             </a>
-
-                            <meta itemprop="position" content="0">
 
                         </li>
 
                         @* Фотоальбом *@
                         <li class="@liDropdownClass"
-                            title="фото из фильмов"
-                            itemprop="itemListElement"
-                            itemscope itemtype="https://schema.org/ListItem">
+                            title="фото из фильмов">
 
                             <a class="@refDropdownClass"
                                asp-area=""
                                asp-controller="Films"
                                asp-action="FilmPhotoAlbum"
                                asp-route-filmCaption="Программы--о--Сергее--Шевкуненко"
-                               asp-route-pagenumber="1"
-                               itemprop="item">
+                               asp-route-pagenumber="1">
 
-                                <span itemprop="name">Фотоальбом</span>
+                                <span>Фотоальбом</span>
 
                             </a>
-
-                            <meta itemprop="position" content="1">
 
                         </li>
 
                         @* Разное по теме сайта *@
                         <li class="@liDropdownClass"
-                            title="разное по теме сайта"
-                            itemprop="itemListElement"
-                            itemscope itemtype="http://schema.org/ListItem">
+                            title="разное по теме сайта">
 
                             <a class="@refDropdownClass"
-                               href="https://shevkunenko.ru/raznoe.htm"
-                               itemprop="item">
+                               href="https://shevkunenko.ru/raznoe.htm">
 
-                                <span itemprop="name">Разное</span>
+                                <span>Разное</span>
 
                             </a>
-
-                            <meta itemprop="position" content="3">
 
                         </li>
 
@@ -145,9 +125,7 @@
                 </li>
 
                 @* Пресса *@
-                <li class="@liNavItemClass"
-                    itemprop="itemListElement"
-                    itemscope itemtype="http://schema.org/ListItem">
+                <li class="@liNavItemClass">
 
                     <a id="Pressa"
                        class="@refNavItemClass"
@@ -155,54 +133,41 @@
                        role="button"
                        data-bs-toggle="dropdown"
                        aria-expanded="false"
-                       title="статьи и книги"
-                       itemprop="item">
+                       title="статьи и книги">
 
-                        <span class="px-2" itemprop="name">Пресса</span>
+                        <span class="px-2">Пресса</span>
 
                     </a>
 
-                    <meta itemprop="position" content="1">
-
-                    <ul class="@ulDropdownMenuClass" aria-labelledby="Pressa" itemscope itemtype="http://schema.org/BreadcrumbList">
+                    <ul class="@ulDropdownMenuClass" aria-labelledby="Pressa">
 
                         @* Статьи *@
                         <li class="@liDropdownClass"
-                            title="статьи о Сергее Шевкуненко"
-                            itemprop="itemListElement"
-                            itemscope itemtype="http://schema.org/ListItem">
+                            title="статьи о Сергее Шевкуненко">
 
                             <a class="@refDropdownClass"
                                asp-area=""
                                asp-controller="Articles"
-                               asp-action="Index"
-                               itemprop="item">
+                               asp-action="Index">
 
-                                <span itemprop="name">Статьи</span>
+                                <span>Статьи</span>
 
                             </a>
-
-                            <meta itemprop="position" content="0">
 
                         </li>
 
                         @* Книги *@
                         <li class="@liDropdownClass"
-                            title="книги о Сергее Шевкуненко"
-                            itemprop="itemListElement"
-                            itemscope itemtype="http://schema.org/ListItem">
+                            title="книги о Сергее Шевкуненко">
 
                             <a class="@refDropdownClass"
                                asp-area=""
                                asp-controller="Books"
-                               asp-action="Index"
-                               itemprop="item">
+                               asp-action="Index">
 
-                                <span itemprop="name">Книги</span>
+                                <span>Книги</span>
 
                             </a>
-
-                            <meta itemprop="position" content="1">
 
                         </li>
 
@@ -211,9 +176,7 @@
                 </li>
 
                 @* Видео на сайте *@
-                <li class="@liNavItemClass"
-                    itemprop="itemListElement"
-                    itemscope itemtype="http://schema.org/ListItem">
+                <li class="@liNavItemClass">
 
                     <a id="Movies"
                        class="@refNavItemClass"
@@ -221,204 +184,156 @@
                        role="button"
                        data-bs-toggle="dropdown"
                        aria-expanded="false"
-                       title="фильмы на сайте"
-                       itemprop="item">
+                       title="фильмы на сайте">
 
-                        <span class="px-2" itemprop="name">
+                        <span class="px-2">
                             Фильмы
                         </span>
 
                     </a>
 
-                    <meta itemprop="position" content="2">
-
                     <ul class="@ulDropdownMenuClass"
-                        aria-labelledby="Movies"
-                        itemscope itemtype="http://schema.org/BreadcrumbList">
+                        aria-labelledby="Movies">
 
                         @* Знакомые о Сергее *@
                         <li class="@liDropdownClass"
-                            title="видео знакомых Сергея Шевкуненко"
-                            itemprop="itemListElement"
-                            itemscope itemtype="http://schema.org/ListItem">
+                            title="видео знакомых Сергея Шевкуненко">
 
                             <a class="@refDropdownClass"
                                asp-area=""
                                asp-controller="AllVideo"
                                asp-action="Index"
-                               asp-route-topicId="3b94e8b2-b9fe-419d-1dd0-08dccddadf10"
-                               itemprop="item">
+                               asp-route-topicId="3b94e8b2-b9fe-419d-1dd0-08dccddadf10">
 
-                                <span itemprop="name">Знакомые о Сергее</span>
+                                <span>Знакомые о Сергее</span>
 
                             </a>
-
-                            <meta itemprop="position" content="0">
 
                         </li>
 
                         @* Телепрограммы о Сергее *@
                         <li class="@liDropdownClass"
-                            title="телепрограммы о Сергее Шевкуненко"
-                            itemprop="itemListElement"
-                            itemscope itemtype="http://schema.org/ListItem">
+                            title="телепрограммы о Сергее Шевкуненко">
 
                             <a class="@refDropdownClass"
                                asp-area=""
                                asp-controller="AllVideo"
-                               asp-action="Programmy-o-Sergee-Shevkunenko"
-                               itemprop="item">
+                               asp-action="Programmy-o-Sergee-Shevkunenko">
 
-                                <span itemprop="name">Телепрограммы</span>
+                                <span>Телепрограммы</span>
 
                             </a>
-
-                            <meta itemprop="position" content="1">
 
                         </li>
 
                         @* Роли в кино *@
                         <li class="@liDropdownClass"
-                            title="роли в кино Сергея Шевкуненко"
-                            itemprop="itemListElement"
-                            itemscope itemtype="http://schema.org/ListItem">
+                            title="роли в кино Сергея Шевкуненко">
 
                             <a class="@refDropdownClass"
                                asp-area=""
                                asp-controller="AllVideo"
                                asp-action="Index"
-                               asp-route-topicId="59019054-7df0-42b7-7fa5-08dca3df7399"
-                               itemprop="item">
+                               asp-route-topicId="59019054-7df0-42b7-7fa5-08dca3df7399">
 
-                                <span itemprop="name">Роли в кино »</span>
+                                <span>Роли в кино »</span>
 
                             </a>
 
-                            <meta itemprop="position" content="2">
-
-                            <ul class="@ulDropdownSubMenuClass" itemscope itemtype="http://schema.org/BreadcrumbList">
+                            <ul class="@ulDropdownSubMenuClass">
 
                                 @* Сестра музыканта *@
                                 <li class="@liDropdownClass"
-                                    title="фильм «Сестра музыканта» (видео не найдено)"
-                                    itemprop="itemListElement"
-                                    itemscope itemtype="http://schema.org/ListItem">
+                                    title="фильм «Сестра музыканта» (видео не найдено)">
 
                                     <a class="@refDropdownClass"
-                                       onClick="this.target='_blank'"
-                                       href="https://www.kino-teatr.ru/kino/movie/sov/10394/forum/#s4037101"
-                                       itemprop="item">
+                                       href="https://www.kino-teatr.ru/kino/movie/sov/10394/forum/#s4037101">
+                                        target="_blank"
+                                        rel="noopener"
 
-                                        <span itemprop="name">« Сестра музыканта »</span>
+                                        <span>« Сестра музыканта »</span>
 
                                     </a>
-
-                                    <meta itemprop="position" content="0">
 
                                 </li>
 
                                 @* 50 на 50 *@
                                 <li class="@liDropdownClass"
-                                    title="фильм «50 на 50»"
-                                    itemprop="itemListElement"
-                                    itemscope itemtype="http://schema.org/ListItem">
+                                    title="фильм «50 на 50»">
 
                                     <a class="@refDropdownClass"
                                        asp-area=""
                                        asp-controller="AllVideo"
                                        asp-action="Movie"
-                                       asp-route-movieid="8b8085f1-f824-4bae-c2e0-08db17233947"
-                                       itemprop="item">
+                                       asp-route-movieid="8b8085f1-f824-4bae-c2e0-08db17233947">
 
-                                        <span itemprop="name">« 50 на 50 »</span>
+                                        <span>« 50 на 50 »</span>
 
                                     </a>
-
-                                    <meta itemprop="position" content="1">
 
                                 </li>
 
                                 @* Кортик *@
                                 <li class="@liDropdownClass"
-                                    title="фильм «Кортик»"
-                                    itemprop="itemListElement"
-                                    itemscope itemtype="http://schema.org/ListItem">
+                                    title="фильм «Кортик»">
 
                                     <a class="@refDropdownClass"
                                        asp-area=""
                                        asp-controller="AllVideo"
                                        asp-action="MoviePage"
-                                       asp-route-moviepageid="6d727655-b263-406d-7865-08db0178b531"
-                                       itemprop="item">
+                                       asp-route-moviepageid="6d727655-b263-406d-7865-08db0178b531">
 
-                                        <span itemprop="name">« Кортик »</span>
+                                        <span>« Кортик »</span>
 
                                     </a>
 
-                                    <meta itemprop="position" content="4">
-
-                                    <ul class="@ulDropdownSubMenuClass" itemscope itemtype="http://schema.org/BreadcrumbList">
+                                    <ul class="@ulDropdownSubMenuClass">
 
                                         @* Кортик - 1 серия *@
                                         <li class="@liDropdownClass"
-                                            title="фильм «Кортик» 1 серия"
-                                            itemprop="itemListElement"
-                                            itemscope itemtype="http://schema.org/ListItem">
+                                            title="фильм «Кортик» 1 серия">
 
                                             <a class="@refDropdownClass"
                                                asp-area=""
                                                asp-controller="AllVideo"
                                                asp-action="Movie"
-                                               asp-route-movieid="F6D6A6CF-68A1-412F-B477-08DB06EBE160"
-                                               itemprop="item">
+                                               asp-route-movieid="F6D6A6CF-68A1-412F-B477-08DB06EBE160">
 
-                                                <span itemprop="name">« 1 серия »</span>
+                                                <span>« 1 серия »</span>
 
                                             </a>
-
-                                            <meta itemprop="position" content="0">
 
                                         </li>
 
                                         @* Кортик - 2 серия *@
                                         <li class="@liDropdownClass"
-                                            title="фильм «Кортик» 2 серия"
-                                            itemprop="itemListElement"
-                                            itemscope itemtype="http://schema.org/ListItem">
+                                            title="фильм «Кортик» 2 серия">
 
                                             <a class="@refDropdownClass"
                                                asp-area=""
                                                asp-controller="AllVideo"
                                                asp-action="Movie"
-                                               asp-route-movieid="FEC30DAE-221B-4AEE-AD5B-08DB0F8CC7DA"
-                                               itemprop="item">
+                                               asp-route-movieid="FEC30DAE-221B-4AEE-AD5B-08DB0F8CC7DA">
 
-                                                <span itemprop="name">« 2 серия »</span>
+                                                <span>« 2 серия »</span>
 
                                             </a>
-
-                                            <meta itemprop="position" content="1">
 
                                         </li>
 
                                         @* Кортик - 3 серия *@
                                         <li class="@liDropdownClass"
-                                            title="фильм «Кортик» 3 серия"
-                                            itemprop="itemListElement"
-                                            itemscope itemtype="http://schema.org/ListItem">
+                                            title="фильм «Кортик» 3 серия">
 
                                             <a class="@refDropdownClass"
                                                asp-area=""
                                                asp-controller="AllVideo"
                                                asp-action="Movie"
-                                               asp-route-movieid="76EF1B9F-ECEC-45BB-3990-08DB1107518A"
-                                               itemprop="item">
+                                               asp-route-movieid="76EF1B9F-ECEC-45BB-3990-08DB1107518A">
 
-                                                <span itemprop="name">« 3 серия »</span>
+                                                <span>« 3 серия »</span>
 
                                             </a>
-
-                                            <meta itemprop="position" content="2">
 
                                         </li>
 
@@ -428,85 +343,65 @@
 
                                 @* Бронзовая птица *@
                                 <li class="@liDropdownClass"
-                                    title="фильм «Бронзовая птица»"
-                                    itemprop="itemListElement"
-                                    itemscope itemtype="http://schema.org/ListItem">
+                                    title="фильм «Бронзовая птица»">
 
                                     <a class="@refDropdownClass"
                                        asp-area=""
                                        asp-controller="AllVideo"
                                        asp-action="MoviePage"
-                                       asp-route-moviepageid="164d4f6b-e825-4976-aafd-08db11e703e8"
-                                       itemprop="item">
+                                       asp-route-moviepageid="164d4f6b-e825-4976-aafd-08db11e703e8">
 
-                                        <span itemprop="name">« Бронзовая птица »</span>
+                                        <span>« Бронзовая птица »</span>
 
                                     </a>
 
-                                    <meta itemprop="position" content="3">
-
-                                    <ul class="@ulDropdownSubMenuClass" itemscope itemtype="http://schema.org/BreadcrumbList">
+                                    <ul class="@ulDropdownSubMenuClass">
 
                                         @* Бронзовая птица - 1 серия *@
                                         <li class="@liDropdownClass"
-                                            title="фильм «Бронзовая птица» 1 серия"
-                                            itemprop="itemListElement"
-                                            itemscope itemtype="http://schema.org/ListItem">
+                                            title="фильм «Бронзовая птица» 1 серия">
 
                                             <a class="@refDropdownClass"
                                                asp-area=""
                                                asp-controller="AllVideo"
                                                asp-action="Movie"
-                                               asp-route-movieid="43244ced-4beb-420a-9333-08db1201ac22"
-                                               itemprop="item">
+                                               asp-route-movieid="43244ced-4beb-420a-9333-08db1201ac22">
 
-                                                <span itemprop="name">« 1 серия »</span>
+                                                <span>« 1 серия »</span>
 
                                             </a>
-
-                                            <meta itemprop="position" content="0">
 
                                         </li>
 
                                         @* Бронзовая птица - 2 серия *@
                                         <li class="@liDropdownClass"
-                                            title="фильм «Бронзовая птица» 2 серия"
-                                            itemprop="itemListElement"
-                                            itemscope itemtype="http://schema.org/ListItem">
+                                            title="фильм «Бронзовая птица» 2 серия">
 
                                             <a class="@refDropdownClass"
                                                asp-area=""
                                                asp-controller="AllVideo"
                                                asp-action="Movie"
-                                               asp-route-movieid="8105c488-8c2c-43ad-5ba2-08db124e22cd"
-                                               itemprop="item">
+                                               asp-route-movieid="8105c488-8c2c-43ad-5ba2-08db124e22cd">
 
-                                                <span itemprop="name">« 2 серия »</span>
+                                                <span>« 2 серия »</span>
 
                                             </a>
-
-                                            <meta itemprop="position" content="1">
 
                                         </li>
 
                                         @* Бронзовая птица - 3 серия *@
                                         <li class="@liDropdownClass"
-                                            title="фильм «Бронзовая птица» 3 серия"
-                                            itemprop="itemListElement"
-                                            itemscope itemtype="http://schema.org/ListItem">
+                                            title="фильм «Бронзовая птица» 3 серия">
 
                                             <a class="@refDropdownClass"
                                                asp-area=""
                                                asp-controller="AllVideo"
                                                asp-action="Movie"
-                                               asp-route-movieid="829549e8-488c-4811-96f5-08db131f68f0"
-                                               itemprop="item">
+                                               asp-route-movieid="829549e8-488c-4811-96f5-08db131f68f0">
 
-                                                <span itemprop="name">« 3 серия »</span>
+                                                <span>« 3 серия »</span>
 
                                             </a>
-
-                                            <meta itemprop="position" content="2">
 
                                         </li>
 
@@ -516,85 +411,65 @@
 
                                 @* Пропавшая экспедиция *@
                                 <li class="@liDropdownClass"
-                                    title="фильм «Пропавшая экспедиция»"
-                                    itemprop="itemListElement"
-                                    itemscope itemtype="http://schema.org/ListItem">
+                                    title="фильм «Пропавшая экспедиция»">
 
                                     <a class="@refDropdownClass"
                                        asp-area=""
                                        asp-controller="AllVideo"
                                        asp-action="MoviePage"
-                                       asp-route-moviepageid="b1297a98-b600-4ef0-c0bb-08db17064631"
-                                       itemprop="item">
+                                       asp-route-moviepageid="b1297a98-b600-4ef0-c0bb-08db17064631">
 
-                                        <span itemprop="name">« Пропавшая экспедиция »</span>
+                                        <span>« Пропавшая экспедиция »</span>
 
                                     </a>
 
-                                    <meta itemprop="position" content="2">
-
-                                    <ul class="@ulDropdownSubMenuClass" itemscope itemtype="http://schema.org/BreadcrumbList">
+                                    <ul class="@ulDropdownSubMenuClass">
 
                                         @* Пропавшая экспедиция - 1 серия *@
                                         <li class="@liDropdownClass"
-                                            title="фильм «Пропавшая экспедиция» 1 серия"
-                                            itemprop="itemListElement"
-                                            itemscope itemtype="http://schema.org/ListItem">
+                                            title="фильм «Пропавшая экспедиция» 1 серия">
 
                                             <a class="@refDropdownClass"
                                                asp-area=""
                                                asp-controller="AllVideo"
                                                asp-action="Movie"
-                                               asp-route-movieid="93bf150c-139e-458c-53a5-08db16998382"
-                                               itemprop="item">
+                                               asp-route-movieid="93bf150c-139e-458c-53a5-08db16998382">
 
-                                                <span itemprop="name">« 1 серия »</span>
+                                                <span>« 1 серия »</span>
 
                                             </a>
-
-                                            <meta itemprop="position" content="0">
 
                                         </li>
 
                                         @* Пропавшая экспедиция - 2 серия *@
                                         <li class="@liDropdownClass"
-                                            title="фильм «Пропавшая экспедиция» 2 серия"
-                                            itemprop="itemListElement"
-                                            itemscope itemtype="http://schema.org/ListItem">
+                                            title="фильм «Пропавшая экспедиция» 2 серия">
 
                                             <a class="@refDropdownClass"
                                                asp-area=""
                                                asp-controller="AllVideo"
                                                asp-action="Movie"
-                                               asp-route-movieid="5961e512-3fda-49b9-53a6-08db16998382"
-                                               itemprop="item">
+                                               asp-route-movieid="5961e512-3fda-49b9-53a6-08db16998382">
 
-                                                <span itemprop="name">« 2 серия »</span>
+                                                <span>« 2 серия »</span>
 
                                             </a>
-
-                                            <meta itemprop="position" content="1">
 
                                         </li>
 
                                         @* Золотая речка *@
                                         <li class="@liDropdownClass"
-                                            title="фильм «Золотая речка»"
-                                            itemprop="itemListElement"
-                                            itemscope itemtype="http://schema.org/ListItem">
+                                            title="фильм «Золотая речка»">
 
                                             <a class="@refDropdownClass"
                                                asp-area=""
                                                asp-controller="AllVideo"
                                                asp-action="Movie"
-                                               asp-route-movieid="ed96bdd3-ed97-461a-e0a4-08db1a7f2842"
-                                               itemprop="item">
+                                               asp-route-movieid="ed96bdd3-ed97-461a-e0a4-08db1a7f2842">
 
-                                                <span itemprop="name">« Золотая речка »</span>
+                                                <span>« Золотая речка »</span>
 
                                             </a>
-
-                                            <meta itemprop="position" content="0">
 
                                         </li>
 
@@ -608,150 +483,116 @@
 
                         @* Видео админа *@
                         <li class="@liDropdownClass"
-                            title="видео админа сайта"
-                            itemprop="itemListElement"
-                            itemscope itemtype="http://schema.org/ListItem">
+                            title="видео админа сайта">
 
-                            <span class="@refDropdownClass" itemprop="item name">
+                            <span class="@refDropdownClass">
                                 Админ »
                             </span>
 
-                            <meta itemprop="position" content="3">
-
-                            <ul class="dropdown-menu dropdown-submenu bg-transparent border-0 mt-1" itemscope itemtype="http://schema.org/BreadcrumbList">
+                            <ul class="dropdown-menu dropdown-submenu bg-transparent border-0 mt-1">
 
                                 @* Фильмы на сайте *@
                                 <li class="bg-light p-0 mb-1 rounded-1 maxwidthcontent"
-                                    title="экранизации Анатолия Рыбакова"
-                                    itemprop="itemListElement"
-                                    itemscope itemtype="http://schema.org/ListItem">
+                                    title="экранизации Анатолия Рыбакова">
 
                                     <a class="@refDropdownClass"
                                        asp-area=""
                                        asp-controller="Films"
                                        asp-action="Index"
-                                       asp-route-pageNumber="1"
-                                       itemprop="item">
+                                       asp-route-pageNumber="1">
 
-                                        <span itemprop="name">
+                                        <span>
                                             Фильмы на сайте
                                         </span>
 
                                     </a>
 
-                                    <meta itemprop="position" content="0">
-
                                 </li>
 
                                 @* Экранизации Анатолия Рыбакова *@
                                 <li class="bg-light p-0 mb-2 rounded-1 maxwidthcontent"
-                                    title="экранизации Анатолия Рыбакова"
-                                    itemprop="itemListElement"
-                                    itemscope itemtype="http://schema.org/ListItem">
+                                    title="экранизации Анатолия Рыбакова">
 
                                     <a class="@refDropdownClass"
                                        asp-area=""
                                        asp-controller="AllVideo"
                                        asp-action="MoviePage"
-                                       asp-route-moviepageid="636173bd-733f-41c4-0d34-08dd2a5f6cbc"
-                                       itemprop="item">
+                                       asp-route-moviepageid="636173bd-733f-41c4-0d34-08dd2a5f6cbc">
 
-                                        <span itemprop="name">
+                                        <span>
                                             Экранизации Анатолия Рыбакова
                                         </span>
 
                                     </a>
 
-                                    <meta itemprop="position" content="1">
-
                                 </li>
 
                                 @* BBC-TOP-100-US-MOVIES *@
                                 <li class="bg-light p-0 mb-2 rounded-1 maxwidthcontent"
-                                    title="BBC-TOP-100-US-MOVIES"
-                                    itemprop="itemListElement"
-                                    itemscope itemtype="http://schema.org/ListItem">
+                                    title="BBC-TOP-100-US-MOVIES">
 
                                     <a class="@refDropdownClass"
                                        asp-area=""
                                        asp-controller="AllVideo"
-                                       asp-action="bbc-top-100-us-movies"
-                                       itemprop="item">
+                                       asp-action="bbc-top-100-us-movies">
 
-                                        <span itemprop="name">
+                                        <span>
                                             « BBC-TOP-100-US-MOVIES »
                                         </span>
 
                                     </a>
 
-                                    <meta itemprop="position" content="2">
-
                                 </li>
 
                                 @* режиссёр Владимир Мотыль *@
                                 <li class="bg-light p-0 mb-2 rounded-1 maxwidthcontent"
-                                    title="фильмы режиссера Владимира Мотыля"
-                                    itemprop="itemListElement"
-                                    itemscope itemtype="http://schema.org/ListItem">
+                                    title="фильмы режиссера Владимира Мотыля">
 
                                     <a class="@refDropdownClass"
                                        asp-area="Movies"
-                                       asp-page="/Vladimir-Motyl"
-                                       itemprop="item">
+                                       asp-page="/Vladimir-Motyl">
 
-                                        <span itemprop="name">
+                                        <span>
                                             режиссёр Владимир Мотыль
                                         </span>
 
                                     </a>
 
-                                    <meta itemprop="position" content="3">
-
                                 </li>
 
                                 @* Мой серебряный шар*@
                                 <li class="bg-light p-0 mb-2 rounded-1 maxwidthcontent"
-                                    title="программа Виталия Вульфа"
-                                    itemprop="itemListElement"
-                                    itemscope itemtype="http://schema.org/ListItem">
+                                    title="программа Виталия Вульфа">
 
                                     <a class="@refDropdownClass"
                                        asp-area=""
                                        asp-controller="AllVideo"
                                        asp-action="Index"
-                                       asp-route-topicId="dc48fa89-0370-4530-84e1-413fa28a3e19"
-                                       itemprop="item">
+                                       asp-route-topicId="dc48fa89-0370-4530-84e1-413fa28a3e19">
 
-                                        <span itemprop="name">
+                                        <span>
                                             «Мой серебряный шар»
                                         </span>
 
                                     </a>
 
-                                    <meta itemprop="position" content="4">
-
                                 </li>
 
                                 @* Композитор - Эннио Морриконе *@
                                 <li class="bg-light p-0 rounded-1 maxwidthcontent"
-                                    title="композитор Эннио Морриконе"
-                                    itemprop="itemListElement"
-                                    itemscope itemtype="http://schema.org/ListItem">
+                                    title="композитор Эннио Морриконе">
 
                                     <a class="@refDropdownClass"
                                        asp-area=""
                                        asp-controller="Films"
                                        asp-action="Index"
-                                       asp-route-searchString="Композитор - Эннио Морриконе"
-                                       itemprop="item">
+                                       asp-route-searchString="Композитор - Эннио Морриконе">
 
-                                        <span itemprop="name">
+                                        <span>
                                             Композитор - Эннио Морриконе
                                         </span>
 
                                     </a>
-
-                                    <meta itemprop="position" content="5">
 
                                 </li>
 
@@ -764,16 +605,10 @@
                 </li>
 
                 @* Соц сети *@
-                <li class="@liNavItemClass"
-                    itemprop="itemListElement"
-                    itemscope itemtype="http://schema.org/ListItem">
-
-                    <meta itemprop="name" content="Соц сети" />
-                    <meta itemprop="position" content="3" />
+                <li class="@liNavItemClass">
 
                     <div class="ya-share2"
                          title="поделиться в соц сетях"
-                         itemprop="item"
                          data-curtain data-size="m"
                          data-limit="0"
                          data-more-button-type="long"
@@ -783,38 +618,34 @@
                 </li>
 
                 @* Меню админа *@
-                <li class="@(Context.Request.Host.ToString().Contains("localhost") ? @liNavItemClass : "d-none")"
-                    itemprop="itemListElement"
-                    itemscope itemtype="http://schema.org/ListItem">
+                @if (Context.Request.Host.ToString().Contains("localhost"))
+                {
+                    <li class="@liNavItemClass">
 
-                    <a class="nav-link text-black p-0"
-                       asp-area="Admin"
-                       asp-controller="ManageWebsite"
-                       asp-action="Index"
-                       role="button"
-                       title="база данных сайта"
-                       itemprop="item">
+                        <a class="nav-link text-black p-0"
+                           asp-area="Admin"
+                           asp-controller="ManageWebsite"
+                           asp-action="Index"
+                           role="button"
+                           title="база данных сайта">
 
-                        <span class="px-2" itemprop="name">&nbsp;DB</span>
-                        <meta itemprop="position" content="4">
+                            <span class="px-2">&nbsp;DB</span>
+                        </a>
 
-                    </a>
-
-                </li>
+                    </li>
+                }
 
                 @* Поиск от Yandex *@
                 <li id="yandex-search"
-                    class="nav-item block-shadow mb-2 maxwidthcontent search-button pb-md-0"
-                    itemprop="itemListElement"
-                    itemscope itemtype="http://schema.org/ListItem">
-
-                    <meta itemprop="name" content="Поиск на сайте" />
-                    <meta itemprop="position" content="5" />
+                    class="nav-item block-shadow mb-2 maxwidthcontent search-button pb-md-0">
 
                     <div class="ya-site-form ya-site-form_inited_no"
-                         data-bem="{&quot;action&quot;:&quot;https://yandex.ru/search/site/&quot;,&quot;arrow&quot;:false,&quot;bg&quot;:&quot;transparent&quot;,&quot;fontsize&quot;:14,&quot;fg&quot;:&quot;#000000&quot;,&quot;language&quot;:&quot;ru&quot;,&quot;logo&quot;:&quot;rb&quot;,&quot;publicname&quot;:&quot;Поиск по shevkunenko.site&quot;,&quot;suggest&quot;:true,&quot;target&quot;:&quot;_blank&quot;,&quot;tld&quot;:&quot;ru&quot;,&quot;type&quot;:3,&quot;usebigdictionary&quot;:true,&quot;searchid&quot;:10605639,&quot;input_fg&quot;:&quot;#000000&quot;,&quot;input_bg&quot;:&quot;#ffffff&quot;,&quot;input_fontStyle&quot;:&quot;normal&quot;,&quot;input_fontWeight&quot;:&quot;normal&quot;,&quot;input_placeholder&quot;:null,&quot;input_placeholderColor&quot;:&quot;#000000&quot;,&quot;input_borderColor&quot;:&quot;#cc0000&quot;}">
+                         data-bem="{&quot;action&quot;:&quot;https://yandex.ru/search/site/&quot;,&quot;arrow&quot;:false,&quot;bg&quot;:&quot;transparent&quot;,&quot;fontsize&quot;:14,&quot;fg&quot;:&quot;#000000&quot;,&quot;language&quot;:&quot;ru&quot;,&quot;logo&quot;:&quot;rb&quot;,&quot;publicname&quot;:&quot;Поиск по shevkunenko.ru&quot;,&quot;suggest&quot;:true,&quot;target&quot;:&quot;_blank&quot;,&quot;tld&quot;:&quot;ru&quot;,&quot;type&quot;:3,&quot;usebigdictionary&quot;:true,&quot;searchid&quot;:10605639,&quot;input_fg&quot;:&quot;#000000&quot;,&quot;input_bg&quot;:&quot;#ffffff&quot;,&quot;input_fontStyle&quot;:&quot;normal&quot;,&quot;input_fontWeight&quot;:&quot;normal&quot;,&quot;input_placeholder&quot;:null,&quot;input_placeholderColor&quot;:&quot;#000000&quot;,&quot;input_borderColor&quot;:&quot;#cc0000&quot;}">
 
-                        <form action="https://yandex.ru/search/site/" method="get" target="_blank" accept-charset="utf-8">
+                        <form action="https://yandex.ru/search/site/"
+                              method="get"
+                              target="_blank"
+                              accept-charset="utf-8">
 
                             <input type="hidden" name="searchid" value="10605639" />
                             <input type="hidden" name="l10n" value="ru" />
@@ -827,13 +658,13 @@
                     </div>
 
                     <style type="text/css">
-                                            .ya-page_js_yes .ya-site-form_inited_no {
-                                                display: none;
-                                            }
+                        .ya-page_js_yes .ya-site-form_inited_no {
+                            display: none;
+                        }
                     </style>
 
                     <script type="text/javascript">
-                                            (function (w, d, c) { var s = d.createElement('script'), h = d.getElementsByTagName('script')[0], e = d.documentElement; if ((' ' + e.className + ' ').indexOf(' ya-page_js_yes ') === -1) { e.className += ' ya-page_js_yes'; } s.type = 'text/javascript'; s.async = true; s.charset = 'utf-8'; s.src = (d.location.protocol === 'https:' ? 'https:' : 'http:') + '//site.yandex.net/v2.0/js/all.js'; h.parentNode.insertBefore(s, h); (w[c] || (w[c] = [])).push(function () { Ya.Site.Form.init() }) })(window, document, 'yandex_site_callbacks');
+                        (function(w, d, c) { var s = d.createElement('script'), h = d.getElementsByTagName('script')[0], e = d.documentElement; if ((' ' + e.className + ' ').indexOf(' ya-page_js_yes ') === -1) { e.className += ' ya-page_js_yes'; } s.type = 'text/javascript'; s.async = true; s.charset = 'utf-8'; s.src = (d.location.protocol === 'https:' ? 'https:' : 'http:') + '//site.yandex.net/v2.0/js/all.js'; h.parentNode.insertBefore(s, h); (w[c] || (w[c] = [])).push(function() { Ya.Site.Form.init() }) })(window, document, 'yandex_site_callbacks');
                     </script>
 
                 </li>
