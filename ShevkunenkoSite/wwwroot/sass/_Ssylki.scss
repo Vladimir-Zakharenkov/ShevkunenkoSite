@@ -40,6 +40,7 @@
     .donate:hover, .donate a span:hover {
         color: darkred;
         border-color: darkred !important;
+        letter-spacing: 0.1rem;
     }
 
 // Ссылка на номер страницы в содержании книги
@@ -77,3 +78,14 @@
         background-image: url(/images/admin/audio-r.webp);
     }
 //--------------------------------------------------------
+
+// Увеличить ширину ссылки при наведении
+
+.focus-wide {
+    position: relative;
+    font-size: 1.5rem;
+}
+
+    .focus-wide:hover {
+        letter-spacing: 0.1rem;
+    }

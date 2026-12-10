@@ -12414,6 +12414,7 @@ a:active, .dropdown:active {
 .donate:hover, .donate a span:hover {
   color: darkred;
   border-color: darkred !important;
+  letter-spacing: 0.1rem;
 }
 
 .ref-to-page {
@@ -12446,6 +12447,15 @@ a:active, .dropdown:active {
 
 .ref-to-audio:hover {
   background-image: url(/images/admin/audio-r.webp);
+}
+
+.focus-wide {
+  position: relative;
+  font-size: 1.5rem;
+}
+
+.focus-wide:hover {
+  letter-spacing: 0.1rem;
 }
 
 .cardborder a, .borderforitem {
