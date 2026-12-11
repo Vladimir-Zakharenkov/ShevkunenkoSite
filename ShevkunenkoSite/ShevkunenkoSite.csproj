@@ -61,4 +61,8 @@
 		<Folder Include="wwwroot\js\ckeditor5\sample\img\" />
 	</ItemGroup>
 
+	<ItemGroup>
+    	<Watch Remove="wwwroot/images/**/*" />
+	</ItemGroup>
+
 </Project>

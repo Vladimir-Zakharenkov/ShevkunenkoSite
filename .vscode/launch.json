@@ -1,0 +1,27 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "ShevkunenkoSite HTTPS - Firefox Developer",
+            "type": "coreclr",
+            "request": "launch",
+            "program": "${workspaceFolder}/ShevkunenkoSite/bin/Debug/net11.0/ShevkunenkoSite.dll",
+            "args": [],
+            "cwd": "${workspaceFolder}/ShevkunenkoSite",
+            "stopAtEntry": false,
+            "console": "internalConsole",
+            "launchSettingsProfile": "https",
+            "launchBrowser": {
+                "enabled": true,
+                "args": "${auto-detect-url}",
+                "windows": {
+                    "command": "C:\\Program Files\\Firefox Developer Edition\\firefox.exe"
+                }
+            },
+            "env": {
+                "ASPNETCORE_ENVIRONMENT": "Development",
+                "ASPNETCORE_URLS": "https://localhost:7228"
+            }
+        }
+    ]
+}
