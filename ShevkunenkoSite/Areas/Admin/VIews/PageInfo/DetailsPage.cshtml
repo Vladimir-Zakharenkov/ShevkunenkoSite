@@ -1497,8 +1497,7 @@
                                 </p>
                             }
 
-                            <div
-                                class="row row-cols-2 row-cols-lg-3 row-cols-xxl-4 g-sm-1 g-md-2 g-lg-3 gy-2 justify-content-center mt-2">
+                            <div class="row row-cols-2 row-cols-lg-3 row-cols-xxl-4 g-sm-1 g-md-2 g-lg-3 gy-2 justify-content-center mt-2">
 
                                 @foreach (var item in Model.LinksFromPagesByGuid)
                                 {
@@ -1516,1536 +1515,1521 @@
 
                                                 @if (!string.IsNullOrEmpty(@item.PageCardText))
                                                 {
-                                                    <div
-                                                        class="d-none d-sm-block card-body rounded-2 p-0 mt-1 mt-md-2 block-shadow cardBodyBg">
+                                                    <div class="d-none d-sm-block card-body rounded-2 p-0 mt-1 mt-md-2 block-shadow cardBodyBg">
 
                                                         <p class="card-title p-0 mb-0 fw-medium fontadaptive text-center">
-                                                            @item.PageCardText</p>
-
-                                                        </div>
-                                                    }
-
-                                                </a>
-
-                                            </div>
-
-                                        </div>
-                                    }
-
-                                </div>
-                            }
-                        else
-                            {
-                                <p class="fs-6 form-text text-success text-center">
-                                    нет ссылок по GUID1
-                                </p>
-                            }
-
-                        </div>
-
-                    </div>
-
-                </div>
-
-                @* Ссылки на текущую страницу по GUID2 *@
-                <div id="refByGuid2AccordionItem" class="accordion-item mb-3 block-shadow">
-
-                    @* Заголовок группы «ссылки на страницу по GUID (2)» *@
-                    <h2 id="headingLinkToCurrentPage2" class="accordion-header block-shadow">
-
-                        <button class="accordion-button collapsed py-0 stranicy" type="button" data-bs-toggle="collapse"
-                                data-bs-target="#LinkToCurrentPage2" aria-expanded="true" aria-controls="LinkToCurrentPage2">
-
-                            <span class="@textForAccordionBtn">
-                                <span class="d-sm-none">
-                                    Ref-In GUID2
-                                </span>
-                                <span class="d-none d-sm-inline">
-                                    Ссылки на страницу по GUID2
-                                </span> :
-                            </span>
-
-                        </button>
-
-                    </h2>
-
-                    <div id="LinkToCurrentPage2" class="accordion-collapse collapse"
-                         aria-labelledby="headingLinkToCurrentPage2" data-bs-parent="#accordionDetailsPage">
-
-                        <div id="refByGuid2AccordionBody" class="accordion-body text-indent-0 text-start">
-
-                            @if (Model.LinksFromPagesByGuid2 != null && Model.LinksFromPagesByGuid2.Count > 0)
-                            {
-                                @foreach (var item in Model.LinksFromPagesByGuid2)
-                                {
-                                    if (i == 0)
-                                    {
-                                        i = 1;
-                                    }
-                                    else
-                                    {
-                                        i++;
-                                    }
-
-                                    <p class="fs-5 border-bottom py-2 fluid-font-size">
-
-                                        <span class="text-primary fw-bold fluid-font-size">
-                                            №@i
-                                        </span>
-                                        <br />
-                                        <span class="d-none d-sm-inline">
-                                            <span class="fw-bold fluid-font-size">
-                                                GUID -
-                                            </span>
-                                            <br class="d-xl-none" />
-                                            <span class="text_shadow fluid-font-size">
-                                                @item.PageInfoModelId
-                                            </span>
-                                        </span>
-                                        <br class="d-none d-sm-block" />
-                                        <span>
-                                            <span class="fw-bold fluid-font-size">
-                                                Title -
-                                            </span>
-                                            <br class="d-xl-none" />
-                                            <span class="text_shadow fluid-font-size">
-                                                @item.PageTitle
-                                            </span>
-                                        </span>
-
-                                    </p>
-                                }
-
-                                <div
-                                    class="row row-cols-2 row-cols-lg-3 row-cols-xxl-4 g-sm-1 g-md-2 g-lg-3 gy-2 justify-content-center mt-2">
-
-                                    @foreach (var item in Model.LinksFromPagesByGuid2)
-                                    {
-                                        <div class="col p-1 p-lg-2">
-
-                                            <div class="card block-shadow rounded-3 cardborder" title="@item.PageTitle">
-
-                                                <a asp-area="Admin" asp-controller="PageInfo" asp-action="DetailsPage"
-                                                   asp-route-pageid="@item.PageInfoModelId"
-                                                   class="rounded-3 p-0 p-md-1 block-shadow" onclick="this.target='_blank'"
-                                                   title="данные о странице">
-
-                                                    <vc:view-image image-id="@item.ImageFileModelId"
-                                                                   css-class="card-img-top block-shadow rounded-3" icon-type="webicon300" />
-
-                                                    @if (!string.IsNullOrEmpty(@item.PageCardText))
-                                                    {
-                                                        <div
-                                                            class="d-none d-sm-block card-body rounded-2 p-0 mt-1 mt-md-2 block-shadow cardBodyBg">
-
-                                                            <p class="card-title p-0 mb-0 fw-medium fontadaptive text-center">
-
-                                                                @item.PageCardText
-
-                                                            </p>
-
-                                                        </div>
-                                                    }
-
-                                                </a>
-
-                                            </div>
-
-                                        </div>
-                                    }
-
-                                </div>
-                            }
-                            else
-                            {
-                                <p class="fs-6 form-text text-success text-center">
-                                    нет ссылок по GUID2
-                                </p>
-                            }
-
-                        </div>
-
-                    </div>
-
-                </div>
-
-                @* Фильтры для поиска текущей страницы *@
-                <div id="textSearchForPageAccordionItem" class="accordion-item mb-3 block-shadow">
-
-                    @* Заголовок группы «фильтр поиска текущей страницы» *@
-                    <h2 id="headingPageFilter" class="accordion-header block-shadow">
-
-                        <button class="accordion-button collapsed py-0 stranicy" type="button" data-bs-toggle="collapse"
-                                data-bs-target="#PageFilter" aria-expanded="true" aria-controls="PageFilter">
-
-                            <span class="@textForAccordionBtn">
-                                <span>
-                                    Фильтры поиска
-                                </span>
-                                <span class="d-none d-lg-inline">
-                                    текущей страницы
-                                </span> :
-                            </span>
-
-                        </button>
-
-                    </h2>
-
-                    <div id="PageFilter" class="accordion-collapse collapse" aria-labelledby="headingPageFilter"
-                         data-bs-parent="#accordionDetailsPage">
-
-                        <div id="textSearchForPageAccordionBody" class="accordion-body text-indent-0">
-
-                            @if (!string.IsNullOrEmpty(Model.PageFilter))
-                            {
-                                string[] pageFilterOut = Model.PageFilter.Split(',', StringSplitOptions.RemoveEmptyEntries);
-
-                                @for (int sf = 0; sf < pageFilterOut.Count(); sf++)
-                                {
-                                    <p class="text-start text_shadow fluid-font-size border-bottom pb-2">
-                                        # @pageFilterOut[sf]
-
-                                        <button type="button" class="btn btn-outline-secondary copy-btn ms-2 align-baseline"
-                                                title="копировать фильтр"
-                                                onclick="copyToClipboard('@JsEnc(pageFilterOut[sf].Trim())', this)">
-                                            <i class="bi bi-clipboard"></i>
-                                        </button>
-                                    </p>
-                                }
-
-                                <p class="fs-6 form-text text-success text-center">
-
-                                    <span class="d-sm-none">
-                                        фильтры поиска
-                                    </span>
-                                    <span class="d-none d-sm-inline">
-                                        фильтры поиска страницы
-                                    </span>
-
-                                </p>
-
-                                <h2 class="text_shadow my-3 text-center fluid-font-size">
-                                    Страницы, ссылающиеся на текущую
-                                </h2>
-
-                                @if (Model.DictionaryOfOutPages != null && Model.DictionaryOfOutPages.Count > 0)
-                                {
-                                    <div id="accordionFiltersOfPage" class="accordion">
-
-                                        @foreach (var (caption, listOfPages) in Model.DictionaryOfOutPages)
-                                        {
-                                            if (listOfPages.Count > 0)
-                                            {
-                                                innerAccordion++;
-
-                                                <div class="accordion-item mb-2 block-shadow">
-
-                                                    <h2 class="accordion-header">
-
-                                                        <button class="accordion-button stranicy" type="button" data-bs-toggle="collapse"
-                                                                data-bs-target="#collapseOne_@innerAccordion" aria-expanded="true"
-                                                                aria-controls="collapseOne_@innerAccordion">
-
-                                                            <span class="fluid-font-size">
-                                                                # @caption
-                                                            </span>
-
-                                                        </button>
-
-                                                    </h2>
-
-                                                    <div id="collapseOne_@innerAccordion" class="accordion-collapse collapse"
-                                                         data-bs-parent="#accordionFiltersOfPage">
-
-                                                        <div class="accordion-body p-1">
-
-                                                            <div
-                                                                class="row mt-1 justify-content-center g-1
-                                                                @(listOfPages.Count < 4 ? "row-cols-3" : "")
-                                                                @((listOfPages.Count % 4 == 0 || listOfPages.Count == 7) ? "row-cols-4" : "")
-                                                                @((listOfPages.Count > 4 & listOfPages.Count % 4 != 0 & listOfPages.Count != 7) ? "row-cols-3 row-cols-lg-4 row-cols-xxl-5" : "")">
-
-                                                                @foreach (var item in listOfPages)
-                                                                {
-                                                                    <div class="col">
-
-                                                                        <a asp-area="Admin" asp-controller="PageInfo" asp-action="DetailsPage"
-                                                                           asp-route-pageid="@item.PageInfoModelId"
-                                                                           class="d-block rounded-3 p-1 imageref"
-                                                                           onclick="this.target='_blank'" title="данные о странице">
-
-                                                                            <div class="card p-0 rounded-3 block-shadow"
-                                                                                 title="@item.PageTitle">
-
-                                                                                <vc:view-image image-id="@item.ImageFileModelId"
-                                                                                               css-class="d-flex card-img-top rounded-3 p-0"
-                                                                                               icon-type="webicon300" />
-
-                                                                                <div
-                                                                                    class="d-none d-sm-flex card-body p-1 justify-content-center">
-
-                                                                                    @if (!string.IsNullOrEmpty(@item.PageCardText))
-                                                                                    {
-                                                                                        <p
-                                                                                            class="card-text px-2 text-indent-0 arial fontadaptive block-shadow">
-                                                                                            @item.PageCardText
-                                                                                        </p>
-                                                                                    }
-                                                                                    else
-                                                                                    {
-                                                                                        <p
-                                                                                            class="card-text px-2 text-indent-0 arial fontadaptive block-shadow">
-                                                                                            БЕЗ ТЕКСТА
-                                                                                        </p>
-                                                                                    }
-
-                                                                                </div>
-
-                                                                            </div>
-
-                                                                        </a>
-
-                                                                    </div>
-                                                                }
-
-                                                            </div>
-
-                                                        </div>
+                                                            @item.PageCardText
+                                                        </p>
 
                                                     </div>
+                                                }
 
-                                                </div>
-                                            }
-                                        }
+                                            </a>
+
+                                        </div>
 
                                     </div>
                                 }
-                            }
-                            else
-                            {
-                                <p class="fs-6 form-text text-success text-center">
-                                    фильтры поиска не заданы
-                                </p>
-                            }
-
-                        </div>
-
-                    </div>
-
-                </div>
-
-                @* Ссылки на страницы *@
-                <div id="refToPagesAccordionItem" class="accordion-item mb-3 block-shadow">
-
-                    @* Заголовок группы «ссылки на страницы» *@
-                    <h2 id="headingPageLinksByFilters" class="accordion-header block-shadow">
-
-                        <button class="accordion-button collapsed py-0 stranicy" type="button" data-bs-toggle="collapse"
-                                data-bs-target="#PageLinksByFilters" aria-expanded="true" aria-controls="PageLinksByFilters">
-
-                            <span class="@textForAccordionBtn">
-                                Ссылки на страницы :
-                            </span>
-
-                        </button>
-
-                    </h2>
-
-                    <div id="PageLinksByFilters" class="accordion-collapse collapse"
-                         aria-labelledby="headingPageLinksByFilters" data-bs-parent="#accordionDetailsPage">
-
-                        <div id="refToPagesAccordionBody" class="accordion-body text-indent-0 text-center">
-
-                            @* Ссылки на страницы (accordion)*@
-                            <div id="switchForPageLinks" class="accordion">
-
-                                @* Состояние (включено или выключено) *@
-                                <div id="onOffForRefToPagesAccordionItem" class="accordion-item mb-3 block-shadow">
-
-                                    @* Заголовок группы «состояние включено или выключено» *@
-                                    <h2 id="headingSwitchPageLinks" class="accordion-header block-shadow">
-
-                                        <button class="accordion-button collapsed py-0 stranicy" type="button"
-                                                data-bs-toggle="collapse" data-bs-target="#SwitchPage" aria-expanded="true"
-                                                aria-controls="SwitchPage">
-
-                                            <span class="@textForAccordionBtn">
-                                                Состояние :
-                                            </span>
-
-                                        </button>
-
-                                    </h2>
-
-                                    <div id="SwitchPage" class="accordion-collapse collapse"
-                                         aria-labelledby="headingSwitchPageLinks" data-bs-parent="#switchForPageLinks">
-
-                                        <div id="onOffForRefToPagesAccordionBody"
-                                             class="accordion-body text-indent-0 text-center">
-
-                                            @if (Model.PageLinksByFilters)
-                                            {
-                                                <p class="fs-4 mb-2 text_shadow">
-                                                    <span>включено</span>
-                                                </p>
-                                                <button type="button"
-                                                        class="btn btn-outline-secondary copy-btn ms-2 align-baseline"
-                                                        title="копировать значение" onclick="copyToClipboard('true', this)">
-                                                    <i class="bi bi-clipboard"></i>
-                                                </button>
-                                            }
-                                            else
-                                            {
-                                                <p class="fs-4 mb-2 text_shadow">
-                                                    <span>выключено</span>
-                                                </p>
-                                                <button type="button"
-                                                        class="btn btn-outline-secondary copy-btn ms-2 align-baseline"
-                                                        title="копировать значение" onclick="copyToClipboard('false', this)">
-                                                    <i class="bi bi-clipboard"></i>
-                                                </button>
-                                            }
-
-                                        </div>
-
-                                    </div>
-
-                                </div>
-
-                                @* Фильтры связанных страниц *@
-                                <div id="filtersForRefToPagesAccordionItem" class="accordion-item mb-3 block-shadow">
-
-                                    @* Заголовок группы «фильтры связанных страниц» *@
-                                    <h2 id="headingPageLinkFilters" class="accordion-header block-shadow">
-
-                                        <button class="accordion-button collapsed py-0 stranicy" type="button"
-                                                data-bs-toggle="collapse" data-bs-target="#PageLinkFilters" aria-expanded="true"
-                                                aria-controls="PageLinkFilters">
-
-                                            <span class="@textForAccordionBtn">
-                                                Фильтры выбора :
-                                            </span>
-
-                                        </button>
-
-                                    </h2>
-
-                                    <div id="PageLinkFilters" class="accordion-collapse collapse"
-                                         aria-labelledby="headingPageLinkFilters" data-bs-parent="#switchForPageLinks">
-
-                                        <div id="filtersForRefToPagesAccordionBody"
-                                             class="accordion-body text-indent-0 text-center">
-
-                                            @if (!string.IsNullOrEmpty(Model.PageFilterOut))
-                                            {
-                                                string[] pageFilterOut = Model.PageFilterOut.Split(',',
-                                            StringSplitOptions.RemoveEmptyEntries);
-
-                                                @* Список фильтров *@
-                                                <div>
-
-                                                    @for (int sf = 0; sf < pageFilterOut.Count(); sf++)
-                                                    {
-                                                        <p class="text-start text_shadow fluid-font-size border-bottom pb-2">
-                                                            # @pageFilterOut[sf]
-
-                                                            <button type="button"
-                                                                    class="btn btn-outline-secondary copy-btn ms-2 align-baseline"
-                                                                    title="копировать фильтр"
-                                                                    onclick="copyToClipboard('@JsEnc(pageFilterOut[sf].Trim())', this)">
-                                                                <i class="bi bi-clipboard"></i>
-                                                            </button>
-                                                        </p>
-                                                    }
-
-                                                    <p class="fs-6 form-text text-success text-center">
-                                                        <span class="d-sm-none">
-                                                            фильтры поиска
-                                                        </span>
-                                                        <span class="d-none d-sm-inline">
-                                                            фильтры поиска страниц
-                                                        </span>
-                                                    </p>
-
-                                                </div>
-
-                                                <h2 class="text_shadow my-3 text-center fluid-font-size">
-                                                    Страницы по фильтрам
-                                                </h2>
-
-                                                @if (Model.DictionaryOfLinksByPageFilterOut != null &&
-                                            Model.DictionaryOfLinksByPageFilterOut.Count > 0)
-                                                {
-                                                    <div id="accordionFiltersOfPage" class="accordion">
-
-                                                        @foreach (var (caption, modelForPageLinks) in
-                                                Model.DictionaryOfLinksByPageFilterOut)
-                                                        {
-                                                            innerAccordion++;
-
-                                                            <div class="accordion-item mb-3 block-shadow">
-
-                                                                @* Заголовок группы *@
-                                                                <h2 id="headingFiltersOfPage" class="accordion-header block-shadow">
-                                                                    <button class="accordion-button collapsed py-0 stranicy"
-                                                                            type="button" data-bs-toggle="collapse"
-                                                                            data-bs-target="#collapseOne_@innerAccordion"
-                                                                            aria-expanded="false"
-                                                                            aria-controls="collapseOne_@innerAccordion">
-                                                                        <span class="@textForAccordionBtn">@caption :</span>
-                                                                    </button>
-                                                                </h2>
-
-                                                                <div id="collapseOne_@innerAccordion"
-                                                                     class="accordion-collapse collapse"
-                                                                     aria-labelledby="headingFiltersOfPage"
-                                                                     data-bs-parent="#accordionFiltersOfPage">
-
-                                                                    <div class="accordion-body text-indent-0 text-center">
-
-                                                                        <div
-                                                                            class="row mt-1 justify-content-center g-1
-                                                                            @(modelForPageLinks.Count < 4 ? "row-cols-3" : "")
-                                                                            @((modelForPageLinks.Count % 4 == 0 || modelForPageLinks.Count == 7) ? "row-cols-4" : "")
-                                                                            @((modelForPageLinks.Count > 4 & modelForPageLinks.Count % 4 != 0 & modelForPageLinks.Count != 7) ? "row-cols-3 row-cols-lg-4 row-cols-xxl-5" : "")">
-
-                                                                            @foreach (var item in modelForPageLinks)
-                                                                            {
-                                                                                <div class="col">
-
-                                                                                    <a asp-area="Admin" asp-controller="PageInfo"
-                                                                                       asp-action="DetailsPage"
-                                                                                       asp-route-pageid="@item.PageInfoModelId"
-                                                                                       class="d-block rounded-3 p-1 imageref"
-                                                                                       onclick="this.target='_blank'"
-                                                                                       title="данные о странице">
-
-                                                                                        <div class="card p-0 rounded-3 block-shadow"
-                                                                                             title="@item.PageTitle">
-
-                                                                                            <vc:view-image image-id="@item.ImageFileModelId"
-                                                                                                           css-class="card-img-top rounded-3 p-0"
-                                                                                                           icon-type="webicon300" />
-
-
-                                                                                            <div
-                                                                                                class="d-none d-sm-flex card-body p-1 justify-content-center">
-
-                                                                                                @if
-                                                                                (!string.IsNullOrEmpty(@item.PageCardText))
-                                                                                                {
-                                                                                                    <p
-                                                                                                        class="card-text px-2 text-indent-0 arial fontadaptive block-shadow">
-                                                                                                        @item.PageCardText
-                                                                                                    </p>
-                                                                                                }
-                                                                                                else
-                                                                                                {
-                                                                                                    <p
-                                                                                                        class="card-text px-2 text-indent-0 arial fontadaptive block-shadow">
-                                                                                                        БЕЗ ТЕКСТА
-                                                                                                    </p>
-                                                                                                }
-
-                                                                                            </div>
-
-                                                                                        </div>
-
-                                                                                    </a>
-
-                                                                                </div>
-                                                                            }
-
-                                                                        </div>
-
-                                                                    </div>
-
-                                                                </div>
-
-                                                            </div>
-                                                        }
-
-                                                    </div>
-                                                }
-                                            }
-                                            else
-                                            {
-                                                <p class="fs-6 form-text text-success text-center">
-                                                    <span class="d-sm-none">
-                                                        фильтры не заданы
-                                                    </span>
-                                                    <span class="d-none d-sm-inline">
-                                                        фильтры поиска не заданы
-                                                    </span>
-                                                </p>
-                                            }
-
-                                        </div>
-
-                                    </div>
-
-                                </div>
 
                             </div>
-
-                        </div>
-
-                    </div>
-
-                </div>
-
-                @* Ссылки на видео *@
-                <div id="refToFilmsAccordionItem" class="accordion-item mb-3 block-shadow">
-
-                    @* Заголовок группы «ссылки на видео» *@
-                    <h2 id="headingVideoLinks" class="accordion-header block-shadow">
-
-                        <button class="accordion-button collapsed py-0 stranicy" type="button" data-bs-toggle="collapse"
-                                data-bs-target="#VideoLinks" aria-expanded="true" aria-controls="VideoLinks">
-
-                            <span class="@textForAccordionBtn">
-                                Ссылки на видео :
-                            </span>
-
-                        </button>
-
-                    </h2>
-
-                    <div id="VideoLinks" class="accordion-collapse collapse" aria-labelledby="headingVideoLinks"
-                         data-bs-parent="#accordionDetailsPage">
-
-                        <div id="refToFilmsAccordionBody" class="accordion-body text-indent-0 text-center">
-
-                            @* Ссылки на видео (accordion)*@
-                            <div id="switchForVideoLinks" class="accordion">
-
-                                @* Состояние (включено или выключено) *@
-                                <div id="onOffRefToFilmsAccordionItem" class="accordion-item mb-3 block-shadow">
-
-                                    @* Заголовок группы «включить-выключить ссылки на видео» *@
-                                    <h2 id="headingSwitchVideoLinks" class="accordion-header block-shadow">
-
-                                        <button class="accordion-button collapsed py-0 stranicy" type="button"
-                                                data-bs-toggle="collapse" data-bs-target="#SwitchVideo" aria-expanded="true"
-                                                aria-controls="SwitchVideo">
-
-                                            <span class="@textForAccordionBtn">
-                                                Состояние :
-                                            </span>
-
-                                        </button>
-
-                                    </h2>
-
-                                    <div id="SwitchVideo" class="accordion-collapse collapse"
-                                         aria-labelledby="headingSwitchVideoLinks" data-bs-parent="#switchForVideoLinks">
-
-                                        <div id="onOffRefToFilmsAccordionBody"
-                                             class="accordion-body text-indent-0 text-center">
-
-                                            @if (Model.VideoLinks)
-                                            {
-                                                <p class="fs-4 mb-2 text_shadow">
-
-                                                    <span>
-                                                        включено
-                                                    </span>
-
-                                                </p>
-                                                <button type="button"
-                                                        class="btn btn-outline-secondary copy-btn ms-2 align-baseline"
-                                                        title="копировать значение" onclick="copyToClipboard('true', this)">
-                                                    <i class="bi bi-clipboard"></i>
-                                                </button>
-                                            }
-                                            else
-                                            {
-                                                <p class="fs-4 mb-2 text_shadow">
-
-                                                    <span>
-                                                        выключено
-                                                    </span>
-                                            
-                                                </p>
-                                                <button type="button"
-                                                        class="btn btn-outline-secondary copy-btn ms-2 align-baseline"
-                                                        title="копировать значение" onclick="copyToClipboard('false', this)">
-                                                    <i class="bi bi-clipboard"></i>
-                                                </button>
-                                            }
-
-                                        </div>
-
-                                    </div>
-
-                                </div>
-
-                                @* Фильтры связанных видео *@
-                                <div id="filtersForRefToVideoAccordionItem" class="accordion-item mb-3 block-shadow">
-
-                                    @* Заголовок группы «фильтры связанных видео» *@
-                                    <h2 id="headingPageVideoFilters" class="accordion-header block-shadow">
-
-                                        <button class="accordion-button collapsed py-0 stranicy" type="button"
-                                                data-bs-toggle="collapse" data-bs-target="#PageVideoFilters"
-                                                aria-expanded="true" aria-controls="PageVideoFilters">
-
-                                            <span class="@textForAccordionBtn">
-                                                Фильтры для видео :
-                                            </span>
-
-                                        </button>
-
-                                    </h2>
-
-                                    <div id="PageVideoFilters" class="accordion-collapse collapse"
-                                         aria-labelledby="headingPageVideoFilters" data-bs-parent="#switchForVideoLinks">
-
-                                        <div id="filtersForRefToVideoAccordionBody"
-                                             class="accordion-body text-indent-0 text-center">
-
-                                            @if (!string.IsNullOrEmpty(Model.VideoFilterOut))
-                                            {
-                                                string[] videoFilterOut = Model.VideoFilterOut.Split(',',
-                                            StringSplitOptions.RemoveEmptyEntries);
-
-                                                @for (int sf = 0; sf < videoFilterOut.Count(); sf++)
-                                                {
-                                                    <p class="text-start text_shadow fluid-font-size border-bottom pb-2">
-
-                                                        # @videoFilterOut[sf]
-
-                                                        <button type="button"
-                                                                class="btn btn-outline-secondary copy-btn ms-2 align-baseline"
-                                                                title="копировать фильтр"
-                                                                onclick="copyToClipboard('@JsEnc(videoFilterOut[sf].Trim())', this)">
-                                                            <i class="bi bi-clipboard"></i>
-                                                        </button>
-
-                                                    </p>
-                                                }
-
-                                                <p class="fs-6 form-text text-success text-center">
-
-                                                    <span class="d-sm-none">
-                                                        фильтры поиска
-                                                    </span>
-
-                                                    <span class="d-none d-sm-inline">
-                                                        фильтры поиска видео
-                                                    </span>
-
-                                                </p>
-
-                                                <h2 class="text_shadow my-3 text-center fluid-font-size">
-
-                                                    Видео по фильтрам
-
-                                                </h2>
-
-                                                @* Ссылки на связанные видео (films) *@
-                                                @if (Model.DictionaryOfFilms != null && Model.DictionaryOfFilms.Count > 0)
-                                                {
-                                                    <div data-ap-blacklist id="blockForRefFilms" class="mt-3 d-print-none">
-
-                                                        <div id="refFilms">
-
-                                                            @foreach (var (caption, listOfFilms) in Model.DictionaryOfFilms)
-                                                            {
-                                                                <partial name="_HeadingPartial" model='(caption, "H2")' />
-
-                                                                <div
-                                                                    class="row row-cols-3 row-cols-lg-4 row-cols-xxl-5 g-3 p-2 my-3 bg-primary-subtle justify-content-center block-shadow">
-
-                                                                    @foreach (var item in listOfFilms)
-                                                                    {
-                                                                        <partial name="_LinkToFilmPartial" model="item" />
-                                                                    }
-
-                                                                </div>
-                                                            }
-
-                                                        </div>
-
-                                                    </div>
-                                                }
-
-
-
-
-
-
-                                                @if (Model.DictionaryOfLinksByVideoFilterOut != null &&
-                                            Model.DictionaryOfLinksByVideoFilterOut.Count > 0)
-                                                {
-                                                    <div id="accordionFiltersOfVideo" class="accordion">
-
-                                                        @foreach (var (caption, modelForVideoLinks) in
-                                                Model.DictionaryOfLinksByVideoFilterOut)
-                                                        {
-                                                            innerAccordion++;
-
-                                                            <div class="accordion-item mb-3 block-shadow">
-
-                                                                @* Заголовок группы *@
-                                                                <h2 id="headingFiltersOfVideo" class="accordion-header block-shadow">
-
-                                                                    <button class="accordion-button collapsed py-0 stranicy"
-                                                                            type="button" data-bs-toggle="collapse"
-                                                                            data-bs-target="#collapseOne_@innerAccordion"
-                                                                            aria-expanded="false"
-                                                                            aria-controls="collapseOne_@innerAccordion">
-
-                                                                        <span class="@textForAccordionBtn">
-                                                                            @caption :
-                                                                        </span>
-                                                                
-                                                                    </button>
-                                                            
-                                                                </h2>
-
-                                                                <div id="collapseOne_@innerAccordion"
-                                                                     class="accordion-collapse collapse"
-                                                                     aria-labelledby="headingFiltersOfVideo"
-                                                                     data-bs-parent="#accordionFiltersOfVideo">
-
-                                                                    <div class="accordion-body text-indent-0 text-center">
-
-                                                                        <vc:video-links movies-list="@modelForVideoLinks"
-                                                                                        link-to-info-about-movie="true" />
-
-                                                                    </div>
-
-                                                                </div>
-
-
-                                                            </div>
-                                                        }
-
-                                                    </div>
-                                                }
-                                            }
-                                            else
-                                            {
-                                                <p class="fs-6 form-text text-success text-center">
-                                                    <span class="d-sm-none">
-                                                        фильтры не заданы
-                                                    </span>
-                                                    <span class="d-none d-sm-inline">
-                                                        фильтры поиска не заданы
-                                                    </span>
-                                                </p>
-                                            }
-
-
-                                        </div>
-
-                                    </div>
-
-                                </div>
-
-                            </div>
-
-                        </div>
-
-                    </div>
-
-                </div>
-
-                @* Ссылки на страницы по GUID1 *@
-                <div id="refToPagesByGuid1AccordionItem" class="accordion-item mb-3 block-shadow">
-
-                    @* Заголовок группы «ссылки на страницы по GUID (1)» *@
-                    <h2 id="headingPageLinksByGuid1" class="accordion-header">
-
-                        <button class="accordion-button collapsed py-0 stranicy" type="button" data-bs-toggle="collapse"
-                                data-bs-target="#PageLinksByGuid1" aria-expanded="true" aria-controls="PageLinksByGuid1">
-
-                            <span class="@textForAccordionBtn">
-                                Ссылки по GUID1 :
-                            </span>
-
-                        </button>
-
-                    </h2>
-
-                    <div id="PageLinksByGuid1" class="accordion-collapse collapse" aria-labelledby="headingPageLinksByGuid1"
-                         data-bs-parent="#accordionDetailsPage">
-
-                        <div id="refToPagesByGuid1AccordionBody" class="accordion-body text-indent-0 text-center">
-
-                            @* Ссылки на страницы по GUID (1) (accordion) *@
-                            <div id="PageLinksByGuid1_accordion" class="accordion">
-
-                                @* Состояние (включено - выключено)*@
-                                <div id="onOffRefToPagesByGuid1AccordionItem" class="accordion-item mb-3 block-shadow">
-
-                                    @* Заголовок группы «включить-выключить ссылки по GUID (1)» *@
-                                    <h2 id="headingPageLinksByGuid1_accordion" class="accordion-header">
-
-                                        <button class="accordion-button collapsed py-0 stranicy" type="button"
-                                                data-bs-toggle="collapse" data-bs-target="#SwitchPageLinksByGUID1"
-                                                aria-expanded="true" aria-controls="SwitchPageLinksByGUID1">
-
-                                            <span class="@textForAccordionBtn">
-                                                Состояние :
-                                            </span>
-
-                                        </button>
-
-                                    </h2>
-
-                                    <div id="SwitchPageLinksByGUID1" class="accordion-collapse collapse"
-                                         aria-labelledby="headingPageLinksByGuid1_accordion"
-                                         data-bs-parent="#PageLinksByGuid1_accordion">
-
-                                        <div id="onOffRefToPagesByGuid1AccordionBody"
-                                             class="accordion-body text-indent-0 text-center">
-
-                                            @if (Model.PageLinks)
-                                            {
-                                                <p class="fs-4 mb-2 text_shadow">
-                                                    <span>включено</span>
-                                                </p>
-                                                <button type="button"
-                                                        class="btn btn-outline-secondary copy-btn ms-2 align-baseline"
-                                                        title="копировать значение" onclick="copyToClipboard('true', this)">
-                                                    <i class="bi bi-clipboard"></i>
-                                                </button>
-                                            }
-                                            else
-                                            {
-                                                <p class="fs-4 mb-2 text_shadow">
-                                                    <span>выключено</span>
-                                                </p>
-                                                <button type="button"
-                                                        class="btn btn-outline-secondary copy-btn ms-2 align-baseline"
-                                                        title="копировать значение" onclick="copyToClipboard('false', this)">
-                                                    <i class="bi bi-clipboard"></i>
-                                                </button>
-                                            }
-
-                                        </div>
-
-                                    </div>
-
-                                </div>
-
-                                @* Ссылки на страницы по GUID (1) *@
-                                <div id="onOffRefToPagesByGuid1AccordionItem" class="accordion-item mb-3 block-shadow">
-
-                                    @* Заголовок группы «ссылки на страницы по GUID (1)» *@
-                                    <h2 id="headingLinksGuid1" class="accordion-header">
-
-                                        <button class="accordion-button collapsed py-0 stranicy" type="button"
-                                                data-bs-toggle="collapse" data-bs-target="#RefPagesGuid1" aria-expanded="true"
-                                                aria-controls="RefPagesGuid1">
-
-                                            <span class="@textForAccordionBtn">
-                                                Страницы по GUID1 :
-                                            </span>
-
-                                        </button>
-
-                                    </h2>
-
-                                    <div id="RefPagesGuid1" class="accordion-collapse collapse"
-                                         aria-labelledby="headingLinksGuid1" data-bs-parent="#PageLinksByGuid1_accordion">
-
-                                        <div id="onOffRefToPagesByGuid1AccordionBody"
-                                             class="accordion-body text-indent-0 text-start">
-
-                                            @if (Model.LinksToPagesByGuid != null && Model.LinksToPagesByGuid.Count > 0)
-                                            {
-                                                @foreach (var item in Model.LinksToPagesByGuid)
-                                                {
-                                                    if (i == 0)
-                                                    {
-                                                        i = 1;
-                                                    }
-                                                    else
-                                                    {
-                                                        i++;
-                                                    }
-
-                                                    <p class="fs-5 border-bottom py-2 fluid-font-size">
-                                                        <span class="text-primary fw-bold fluid-font-size">
-                                                            №@i
-                                                        </span>
-                                                        <br />
-                                                        <span class="d-none d-sm-inline">
-                                                            <span class="fw-bold fluid-font-size">
-                                                                GUID -
-                                                            </span>
-                                                            <br class="d-xl-none" />
-                                                            <span class="text_shadow fluid-font-size">
-                                                                @item.PageInfoModelId
-                                                            </span>
-                                                        </span>
-                                                        <br class="d-none d-sm-block" />
-                                                        <span>
-                                                            <span class="fw-bold fluid-font-size">
-                                                                Title -
-                                                            </span>
-                                                            <br class="d-xl-none" />
-                                                            <span class="text_shadow fluid-font-size">
-                                                                @item.PageTitle
-                                                            </span>
-                                                        </span>
-                                                    </p>
-                                                }
-
-                                                <div
-                                                    class="row row-cols-2 row-cols-lg-3 row-cols-xxl-4 g-sm-1 g-md-2 g-lg-3 gy-2 justify-content-center mt-2">
-
-                                                    @foreach (var item in Model.LinksToPagesByGuid)
-                                                    {
-                                                        <div class="col p-1 p-lg-2">
-
-                                                            <div class="card block-shadow rounded-3 cardborder"
-                                                                 title="@item.PageTitle">
-
-                                                                <a asp-area="Admin" asp-controller="PageInfo"
-                                                                   asp-action="DetailsPage"
-                                                                   asp-route-pageid="@item.PageInfoModelId"
-                                                                   class="rounded-3 p-0 p-md-1 block-shadow"
-                                                                   onclick="this.target='_blank'" title="данные о странице">
-
-                                                                    <vc:view-image image-id="@item.ImageFileModelId"
-                                                                                   css-class="card-img-top block-shadow rounded-3"
-                                                                                   icon-type="webicon300" />
-
-                                                                    @if (!string.IsNullOrEmpty(@item.PageCardText))
-                                                                    {
-                                                                        <div
-                                                                            class="d-none d-sm-block card-body rounded-2 p-0 mt-1 mt-md-2 block-shadow cardBodyBg">
-
-                                                                            <p
-                                                                                class="card-title p-0 mb-0 fw-medium fontadaptive text-center">
-                                                                                @item.PageCardText</p>
-
-                                                                            </div>
-                                                                        }
-
-                                                                    </a>
-
-                                                                </div>
-
-                                                            </div>
-                                                        }
-
-                                                    </div>
-                                                }
-                                        else
-                                                {
-                                                    <p class="fs-6 form-text text-success text-center">
-                                                        нет ссылок по GUID1
-                                                    </p>
-                                                }
-
-
-                                            </div>
-
-                                        </div>
-
-                                    </div>
-
-                                </div>
-
-                            </div>
-
-                        </div>
-
-                    </div>
-
-                    @* Ссылки на страницы по GUID2 *@
-                    <div id="refToPagesByGuid2AccordionItem" class="accordion-item mb-3 block-shadow">
-
-                        @* Заголовок группы «ссылки на страницы по GUID (2)» *@
-                        <h2 id="headingPageLinksByGuid2" class="accordion-header">
-
-                            <button class="accordion-button collapsed py-0 stranicy" type="button" data-bs-toggle="collapse"
-                                    data-bs-target="#PageLinksByGuid2" aria-expanded="true" aria-controls="PageLinksByGuid2">
-
-                                <span class="@textForAccordionBtn">
-                                    Ссылки по GUID2 :
-                                </span>
-
-                            </button>
-
-                        </h2>
-
-                        <div id="PageLinksByGuid2" class="accordion-collapse collapse" aria-labelledby="headingPageLinksByGuid2"
-                             data-bs-parent="#accordionDetailsPage">
-
-                            <div id="refToPagesByGuid2AccordionBody" class="accordion-body text-indent-0 text-center">
-
-                                @* Ссылки на страницы по GUID (2) (accordion) *@
-                                <div id="PageLinksByGuid2_accordion" class="accordion">
-
-                                    @* Состояние (включено - выключено)*@
-                                    <div id="onOffRefToPagesByGuid2AccordionItem" class="accordion-item mb-3 block-shadow">
-
-                                        @* Заголовок группы «состояние (включено - выключено)» *@
-                                        <h2 id="headingPageLinksByGuid2_accordion" class="accordion-header">
-
-                                            <button class="accordion-button collapsed py-0 stranicy" type="button"
-                                                    data-bs-toggle="collapse" data-bs-target="#SwitchPageLinksByGUID2"
-                                                    aria-expanded="true" aria-controls="SwitchPageLinksByGUID2">
-
-                                                <span class="@textForAccordionBtn">
-                                                    Состояние :
-
-                                                </span>
-
-                                            </button>
-
-                                        </h2>
-
-                                        <div id="SwitchPageLinksByGUID2" class="accordion-collapse collapse"
-                                             aria-labelledby="headingPageLinksByGuid2_accordion"
-                                             data-bs-parent="#PageLinksByGuid2_accordion">
-
-                                            <div id="onOffRefToPagesByGuid2AccordionBody"
-                                                 class="accordion-body text-indent-0 text-center">
-
-                                                @if (Model.PageLinks2)
-                                                {
-                                                    <p class="fs-4 mb-2 text_shadow">
-
-                                                        <span>
-                                                            включено
-                                                        </span>
-
-                                                    </p>
-                                                    <button type="button"
-                                                            class="btn btn-outline-secondary copy-btn ms-2 align-baseline"
-                                                            title="копировать значение" onclick="copyToClipboard('true', this)">
-                                                        <i class="bi bi-clipboard"></i>
-                                                    </button>
-                                                }
-                                                else
-                                                {
-                                                    <p class="fs-4 mb-2 text_shadow">
-
-                                                        <span>
-                                                            выключено
-                                                        </span>
-
-                                                    </p>
-                                                    <button type="button"
-                                                            class="btn btn-outline-secondary copy-btn ms-2 align-baseline"
-                                                            title="копировать значение" onclick="copyToClipboard('false', this)">
-                                                        <i class="bi bi-clipboard"></i>
-                                                    </button>
-                                                }
-
-                                            </div>
-
-                                        </div>
-
-                                    </div>
-
-                                    @* Ссылки на страницы по GUID (2) *@
-                                    <div id="pagesForFiltersByGuid2AccordionItem" class="accordion-item mb-3 block-shadow">
-
-                                        @* Заголовок группы «ссылки на страницы по GUID (2)» *@
-                                        <h2 id="headingLinksGuid2" class="accordion-header">
-
-                                            <button class="accordion-button collapsed py-0 stranicy" type="button"
-                                                    data-bs-toggle="collapse" data-bs-target="#RefPagesGuid2" aria-expanded="true"
-                                                    aria-controls="RefPagesGuid2">
-
-                                                <span class="@textForAccordionBtn">
-                                                    Страницы по GUID1 :
-                                                </span>
-
-                                            </button>
-
-                                        </h2>
-
-                                        <div id="RefPagesGuid2" class="accordion-collapse collapse"
-                                             aria-labelledby="headingLinksGuid2" data-bs-parent="#PageLinksByGuid2_accordion">
-
-                                            <div id="pagesForFiltersByGuid2AccordionBody"
-                                                 class="accordion-body text-indent-0 text-start">
-
-                                                @if (Model.LinksToPagesByGuid2 != null && Model.LinksToPagesByGuid2.Count > 0)
-                                                {
-                                                    @foreach (var item in Model.LinksToPagesByGuid2)
-                                                    {
-                                                        if (i == 0)
-                                                        {
-                                                            i = 1;
-                                                        }
-                                                        else
-                                                        {
-                                                            i++;
-                                                        }
-
-                                                        <p class="fs-5 border-bottom py-2 fluid-font-size">
-
-                                                            <span class="text-primary fw-bold fluid-font-size">
-                                                                №@i
-                                                            </span>
-                                                            <br />
-                                                            <span class="d-none d-sm-inline">
-                                                                <span class="fw-bold fluid-font-size">
-                                                                    GUID -
-                                                                </span>
-                                                                <br class="d-xl-none" />
-                                                                <span class="text_shadow fluid-font-size">
-                                                                    @item.PageInfoModelId
-                                                                </span>
-                                                            </span>
-                                                            <br class="d-none d-sm-block" />
-                                                            <span>
-                                                                <span class="fw-bold fluid-font-size">
-                                                                    Title -
-                                                                </span>
-                                                                <br class="d-xl-none" />
-                                                                <span class="text_shadow fluid-font-size">
-                                                                    @item.PageTitle
-                                                                </span>
-                                                            </span>
-
-                                                        </p>
-                                                    }
-
-                                                    <div
-                                                        class="row row-cols-2 row-cols-lg-3 row-cols-xxl-4 g-sm-1 g-md-2 g-lg-3 gy-2 justify-content-center mt-2">
-
-                                                        @foreach (var item in Model.LinksToPagesByGuid2)
-                                                        {
-                                                            <div class="col p-1 p-lg-2">
-
-                                                                <div class="card block-shadow rounded-3 cardborder"
-                                                                     title="@item.PageTitle">
-
-                                                                    <a asp-area="Admin" asp-controller="PageInfo"
-                                                                       asp-action="DetailsPage"
-                                                                       asp-route-pageid="@item.PageInfoModelId"
-                                                                       class="rounded-3 p-0 p-md-1 block-shadow"
-                                                                       onclick="this.target='_blank'" title="данные о странице">
-
-                                                                        <vc:view-image image-id="@item.ImageFileModelId"
-                                                                                       css-class="card-img-top block-shadow rounded-3"
-                                                                                       icon-type="webicon300" />
-
-                                                                        @if (!string.IsNullOrEmpty(@item.PageCardText))
-                                                                        {
-                                                                            <div
-                                                                                class="d-none d-sm-block card-body rounded-2 p-0 mt-1 mt-md-2 block-shadow cardBodyBg">
-
-                                                                                <p
-                                                                                    class="card-title p-0 mb-0 fw-medium fontadaptive text-center">
-                                                                                    @item.PageCardText</p>
-
-                                                                                </div>
-                                                                            }
-
-                                                                        </a>
-
-                                                                    </div>
-
-                                                                </div>
-                                                            }
-
-                                                        </div>
-                                                    }
-                                        else
-                                                    {
-                                                        <p class="fs-6 form-text text-success text-center">
-
-                                                            нет ссылок по GUID2
-
-                                                        </p>
-                                                    }
-
-                                                </div>
-
-                                            </div>
-
-                                        </div>
-
-                                    </div>
-
-                                </div>
-
-                            </div>
-
-                        </div>
-
-                        @* Фотоальбом *@
-                        <div class="accordion-item mb-3 block-shadow">
-
-                            <h2 id="headingPictures" class="accordion-header">
-
-                                <button class="accordion-button collapsed py-0 stranicy" type="button" data-bs-toggle="collapse"
-                                        data-bs-target="#Pictures" aria-expanded="true" aria-controls="Pictures">
-
-                                    <span class="@textForAccordionBtn">
-                                        Картинки :
-                                    </span>
-
-                                </button>
-
-                            </h2>
-
-                            <div id="Pictures" class="accordion-collapse collapse" aria-labelledby="headingPictures"
-                                 data-bs-parent="#accordionDetailsPage">
-
-                                <div class="accordion-body text-indent-0 text-center">
-
-                                    @* (accordion)*@
-                                    <div id="Pictures_accordion" class="accordion">
-
-                                        @* Состояние (включено - выключено)*@
-                                        <div class="accordion-item mb-3 block-shadow">
-
-                                            <h2 id="headingPicturesCondition" class="accordion-header">
-
-                                                <button class="accordion-button collapsed py-0 stranicy" type="button"
-                                                        data-bs-toggle="collapse" data-bs-target="#PicturesCondition"
-                                                        aria-expanded="true" aria-controls="PicturesCondition">
-
-                                                    <span class="@textForAccordionBtn">
-                                                        Состояние :
-                                                    </span>
-
-                                                </button>
-
-                                            </h2>
-
-                                            <div id="PicturesCondition" class="accordion-collapse collapse"
-                                                 aria-labelledby="headingPicturesCondition" data-bs-parent="#Pictures_accordion">
-
-                                                <div class="accordion-body text-indent-0 text-center">
-
-                                                    @if (Model.PhotoLinks)
-                                                    {
-                                                        <p class="fs-4 mb-2 text_shadow">
-
-                                                            <span>
-                                                                включено
-                                                            </span>
-
-                                                        </p>
-                                                        <button type="button"
-                                                                class="btn btn-outline-secondary copy-btn ms-2 align-baseline"
-                                                                title="копировать значение" onclick="copyToClipboard('true', this)">
-                                                            <i class="bi bi-clipboard"></i>
-                                                        </button>
-                                                    }
-                                                    else
-                                                    {
-                                                        <p class="fs-4 mb-2 text_shadow">
-
-                                                            <span>
-                                                                выключено
-                                                            </span>
-
-                                                        </p>
-                                                        <button type="button"
-                                                                class="btn btn-outline-secondary copy-btn ms-2 align-baseline"
-                                                                title="копировать значение" onclick="copyToClipboard('false', this)">
-                                                            <i class="bi bi-clipboard"></i>
-                                                        </button>
-                                                    }
-
-                                                </div>
-
-                                            </div>
-
-                                        </div>
-
-                                        @* Картинки *@
-                                        <div class="accordion-item mb-3 block-shadow">
-
-                                            <h2 id="headingPicturesAlbum" class="accordion-header">
-
-                                                <button class="accordion-button collapsed py-0 stranicy" type="button"
-                                                        data-bs-toggle="collapse" data-bs-target="#PicturesAlbum" aria-expanded="true"
-                                                        aria-controls="PicturesAlbum">
-
-                                                    <span class="@textForAccordionBtn">
-                                                        Фотоальбом :
-                                                    </span>
-
-                                                </button>
-
-                                            </h2>
-
-                                            <div id="PicturesAlbum" class="accordion-collapse collapse"
-                                                 aria-labelledby="headingPicturesAlbum" data-bs-parent="#Pictures_accordion">
-
-                                                <div class="accordion-body text-indent-0 text-start">
-
-                                                    @if (!string.IsNullOrEmpty(Model.PhotoFilterOut))
-                                                    {
-                                                        string[] photoFilterOut = Model.PhotoFilterOut.Split(',',
-                                                    StringSplitOptions.RemoveEmptyEntries);
-
-                                                        @for (int sf = 0; sf < photoFilterOut.Count(); sf++)
-                                                        {
-                                                            <p class="text-start text_shadow fluid-font-size border-bottom pb-2">
-
-                                                                # @photoFilterOut[sf]
-
-                                                                <button type="button"
-                                                                        class="btn btn-outline-secondary copy-btn ms-2 align-baseline"
-                                                                        title="копировать фильтр"
-                                                                        onclick="copyToClipboard('@JsEnc(photoFilterOut[sf].Trim())', this)">
-                                                                    <i class="bi bi-clipboard"></i>
-                                                                </button>
-
-                                                            </p>
-                                                        }
-
-                                                        <p class="fs-6 form-text text-success text-center">
-
-                                                            <span class="d-sm-none">
-                                                                фильтры поиска
-                                                            </span>
-                                                            <span class="d-none d-sm-inline">
-                                                                фильтры поиска картинок
-                                                            </span>
-
-                                                        </p>
-                                                    }
-                                                    else
-                                                    {
-                                                        <p class="fs-6 form-text text-success text-center">
-
-                                                            нет фильтров картинок
-
-                                                        </p>
-                                                    }
-
-                                                </div>
-
-                                            </div>
-
-                                        </div>
-
-                                    </div>
-
-                                </div>
-
-                            </div>
-
-                        </div>
-
-                    </div>
-
-                    @* Управление страницей *@
-                    <div class="card-footer p-0 my-3 block-shadow">
-
-                        <a asp-area="Admin" asp-controller="PageInfo" asp-action="EditPage"
-                           asp-route-pageid="@Model.PageInfoModelId" class="@actionButton btn-outline-success"
-                           title="редактировать данные">
-
-                            Изменить
-
-                        </a>
-
-                        <a asp-area="Admin" asp-controller="PageInfo" asp-action="DeletePage"
-                           asp-route-pageid="@Model.PageInfoModelId" class="@actionButton btn-outline-danger"
-                           title="удалить страницу">
-
-                            Удалить
-
-                        </a>
-
-                        @if (Model.PageAsRazorPage == false)
-                        {
-                            <a asp-area="@Model.PageArea.Trim('/')" asp-controller="@Model.Controller.Trim('/')"
-                               asp-action="@Model.Action.Trim('/')" asp-all-route-data="@routeData"
-                               class="@actionButton btn-outline-primary" title="открыть в браузере">
-
-                                Открыть
-
-                            </a>
                         }
                         else
                         {
-                            <a asp-area="@Model.PageArea.Trim('/')" asp-page="@Model.PageLoc" asp-all-route-data="@routeData"
-                               class="@actionButton btn-outline-primary" title="открыть в браузере">
-
-                                Открыть
-
-                            </a>
-                        }
-
-                        <br />
-
-                        @if (!string.IsNullOrEmpty(Model.PagePathNickName))
-                        {
-                            <a href="@Url.Content(Model.PagePathNickName)" class="@actionButton btn-outline-info" title="просмотр">
-
-                                Псевдоним(1)
-
-                            </a>
-                        }
-
-                        @if (!string.IsNullOrEmpty(Model.PagePathNickName2))
-                        {
-                            <a href="@Url.Content(Model.PagePathNickName2)" class="@actionButton btn-outline-info" title="просмотр">
-
-                                Псевдоним(2)
-
-                            </a>
-                        }
-
-                        @if (!string.IsNullOrEmpty(Model.PagePathNickName3))
-                        {
-                            <a href="@Url.Content(Model.PagePathNickName3)" class="@actionButton btn-outline-info" title="просмотр">
-
-                                Псевдоним(3)
-
-                            </a>
-                        }
-
-                        @if (!string.IsNullOrEmpty(Model.PagePathNickName4))
-                        {
-                            <a href="@Url.Content(Model.PagePathNickName4)" class="@actionButton btn-outline-info" title="просмотр">
-
-                                Псевдоним(4)
-
-                            </a>
+                            <p class="fs-6 form-text text-success text-center">
+                                нет ссылок по GUID1
+                            </p>
                         }
 
                     </div>
-
-                </div>
-
-                @* кадры справа *@
-                <div class="col-2 mx-auto d-none d-lg-block overflow-y-auto overflow-x-hidden height850">
-
-                    @if (Model.FramesAroundMainContent != null && Model.FramesAroundMainContent.FramesOnTheRight != null)
-                    {
-                        @foreach (var item in Model.FramesAroundMainContent.FramesOnTheRight)
-                        {
-                            <a href="@item.ImagePath/@(string.IsNullOrEmpty(item.WebImageHDFileName) == false ? item.WebImageHDFileName : item.WebImageFileName)"
-                               class="" title="@item.ImageAltTitle" onclick="this.target='_blank'">
-
-                                <vc:view-image image-id="@item.ImageFileModelId" css-class="my-2 w-100 block-shadow imageref"
-                                               icon-type="webicon200AI" />
-
-                            </a>
-                        }
-                    }
-                    else
-                    {
-                        <div class="col-2 d-none d-lg-block"></div>
-                    }
 
                 </div>
 
             </div>
 
-            @section Scripts {
-                <script src="~/js/folder-opener.js" asp-append-version="true"></script>
+            @* Ссылки на текущую страницу по GUID2 *@
+            <div id="refByGuid2AccordionItem" class="accordion-item mb-3 block-shadow">
 
-                <script src="~/js/copy-to-clipboard.js" asp-append-version="true"></script>
+                @* Заголовок группы «ссылки на страницу по GUID (2)» *@
+                <h2 id="headingLinkToCurrentPage2" class="accordion-header block-shadow">
+
+                    <button class="accordion-button collapsed py-0 stranicy" type="button" data-bs-toggle="collapse"
+                            data-bs-target="#LinkToCurrentPage2" aria-expanded="true" aria-controls="LinkToCurrentPage2">
+
+                        <span class="@textForAccordionBtn">
+                            <span class="d-sm-none">
+                                Ref-In GUID2
+                            </span>
+                            <span class="d-none d-sm-inline">
+                                Ссылки на страницу по GUID2
+                            </span> :
+                        </span>
+
+                    </button>
+
+                </h2>
+
+                <div id="LinkToCurrentPage2" class="accordion-collapse collapse"
+                     aria-labelledby="headingLinkToCurrentPage2" data-bs-parent="#accordionDetailsPage">
+
+                    <div id="refByGuid2AccordionBody" class="accordion-body text-indent-0 text-start">
+
+                        @if (Model.LinksFromPagesByGuid2 != null && Model.LinksFromPagesByGuid2.Count > 0)
+                        {
+                            @foreach (var item in Model.LinksFromPagesByGuid2)
+                            {
+                                if (i == 0)
+                                {
+                                    i = 1;
+                                }
+                                else
+                                {
+                                    i++;
+                                }
+
+                                <p class="fs-5 border-bottom py-2 fluid-font-size">
+
+                                    <span class="text-primary fw-bold fluid-font-size">
+                                        №@i
+                                    </span>
+                                    <br />
+                                    <span class="d-none d-sm-inline">
+                                        <span class="fw-bold fluid-font-size">
+                                            GUID -
+                                        </span>
+                                        <br class="d-xl-none" />
+                                        <span class="text_shadow fluid-font-size">
+                                            @item.PageInfoModelId
+                                        </span>
+                                    </span>
+                                    <br class="d-none d-sm-block" />
+                                    <span>
+                                        <span class="fw-bold fluid-font-size">
+                                            Title -
+                                        </span>
+                                        <br class="d-xl-none" />
+                                        <span class="text_shadow fluid-font-size">
+                                            @item.PageTitle
+                                        </span>
+                                    </span>
+
+                                </p>
+                            }
+
+                            <div class="row row-cols-2 row-cols-lg-3 row-cols-xxl-4 g-sm-1 g-md-2 g-lg-3 gy-2 justify-content-center mt-2">
+
+                                @foreach (var item in Model.LinksFromPagesByGuid2)
+                                {
+                                    <div class="col p-1 p-lg-2">
+
+                                        <div class="card block-shadow rounded-3 cardborder" title="@item.PageTitle">
+
+                                            <a asp-area="Admin" asp-controller="PageInfo" asp-action="DetailsPage"
+                                               asp-route-pageid="@item.PageInfoModelId"
+                                               class="rounded-3 p-0 p-md-1 block-shadow" onclick="this.target='_blank'"
+                                               title="данные о странице">
+
+                                                <vc:view-image image-id="@item.ImageFileModelId"
+                                                               css-class="card-img-top block-shadow rounded-3" icon-type="webicon300" />
+
+                                                @if (!string.IsNullOrEmpty(@item.PageCardText))
+                                                {
+                                                    <div class="d-none d-sm-block card-body rounded-2 p-0 mt-1 mt-md-2 block-shadow cardBodyBg">
+
+                                                        <p class="card-title p-0 mb-0 fw-medium fontadaptive text-center">
+
+                                                            @item.PageCardText
+
+                                                        </p>
+
+                                                    </div>
+                                                }
+
+                                            </a>
+
+                                        </div>
+
+                                    </div>
+                                }
+
+                            </div>
+                        }
+                        else
+                        {
+                            <p class="fs-6 form-text text-success text-center">
+                                нет ссылок по GUID2
+                            </p>
+                        }
+
+                    </div>
+
+                </div>
+
+            </div>
+
+            @* Фильтры для поиска текущей страницы *@
+            <div id="textSearchForPageAccordionItem" class="accordion-item mb-3 block-shadow">
+
+                @* Заголовок группы «фильтр поиска текущей страницы» *@
+                <h2 id="headingPageFilter" class="accordion-header block-shadow">
+
+                    <button class="accordion-button collapsed py-0 stranicy" type="button" data-bs-toggle="collapse"
+                            data-bs-target="#PageFilter" aria-expanded="true" aria-controls="PageFilter">
+
+                        <span class="@textForAccordionBtn">
+                            <span>
+                                Фильтры поиска
+                            </span>
+                            <span class="d-none d-lg-inline">
+                                текущей страницы
+                            </span> :
+                        </span>
+
+                    </button>
+
+                </h2>
+
+                <div id="PageFilter" class="accordion-collapse collapse" aria-labelledby="headingPageFilter"
+                     data-bs-parent="#accordionDetailsPage">
+
+                    <div id="textSearchForPageAccordionBody" class="accordion-body text-indent-0">
+
+                        @if (!string.IsNullOrEmpty(Model.PageFilter))
+                        {
+                            string[] pageFilterOut = Model.PageFilter.Split(',', StringSplitOptions.RemoveEmptyEntries);
+
+                            @for (int sf = 0; sf < pageFilterOut.Count(); sf++)
+                            {
+                                <p class="text-start text_shadow fluid-font-size border-bottom pb-2">
+                                    # @pageFilterOut[sf]
+
+                                    <button type="button" class="btn btn-outline-secondary copy-btn ms-2 align-baseline"
+                                            title="копировать фильтр"
+                                            onclick="copyToClipboard('@JsEnc(pageFilterOut[sf].Trim())', this)">
+                                        <i class="bi bi-clipboard"></i>
+                                    </button>
+                                </p>
+                            }
+
+                            <p class="fs-6 form-text text-success text-center">
+
+                                <span class="d-sm-none">
+                                    фильтры поиска
+                                </span>
+                                <span class="d-none d-sm-inline">
+                                    фильтры поиска страницы
+                                </span>
+
+                            </p>
+
+                            <h2 class="text_shadow my-3 text-center fluid-font-size">
+                                Страницы, ссылающиеся на текущую
+                            </h2>
+
+                            @if (Model.DictionaryOfOutPages != null && Model.DictionaryOfOutPages.Count > 0)
+                            {
+                                <div id="accordionFiltersOfPage" class="accordion">
+
+                                    @foreach (var (caption, listOfPages) in Model.DictionaryOfOutPages)
+                                    {
+                                        if (listOfPages.Count > 0)
+                                        {
+                                            innerAccordion++;
+
+                                            <div class="accordion-item mb-2 block-shadow">
+
+                                                <h2 class="accordion-header">
+
+                                                    <button class="accordion-button stranicy" type="button" data-bs-toggle="collapse"
+                                                            data-bs-target="#collapseOne_@innerAccordion" aria-expanded="true"
+                                                            aria-controls="collapseOne_@innerAccordion">
+
+                                                        <span class="fluid-font-size">
+                                                            # @caption
+                                                        </span>
+
+                                                    </button>
+
+                                                </h2>
+
+                                                <div id="collapseOne_@innerAccordion" class="accordion-collapse collapse"
+                                                     data-bs-parent="#accordionFiltersOfPage">
+
+                                                    <div class="accordion-body p-1">
+
+                                                        <div class="row mt-1 justify-content-center g-1
+                                                            @(listOfPages.Count < 4 ? "row-cols-3" : "")
+                                                            @((listOfPages.Count % 4 == 0 || listOfPages.Count == 7) ? "row-cols-4" : "")
+                                                            @((listOfPages.Count > 4 & listOfPages.Count % 4 != 0 & listOfPages.Count != 7) ? "row-cols-3 row-cols-lg-4 row-cols-xxl-5" : "")">
+
+                                                            @foreach (var item in listOfPages)
+                                                            {
+                                                                <div class="col">
+
+                                                                    <a asp-area="Admin" asp-controller="PageInfo" asp-action="DetailsPage"
+                                                                       asp-route-pageid="@item.PageInfoModelId"
+                                                                       class="d-block rounded-3 p-1 imageref"
+                                                                       onclick="this.target='_blank'" title="данные о странице">
+
+                                                                        <div class="card p-0 rounded-3 block-shadow"
+                                                                             title="@item.PageTitle">
+
+                                                                            <vc:view-image image-id="@item.ImageFileModelId"
+                                                                                           css-class="d-flex card-img-top rounded-3 p-0"
+                                                                                           icon-type="webicon300" />
+
+                                                                            <div class="d-none d-sm-flex card-body p-1 justify-content-center">
+
+                                                                                @if (!string.IsNullOrEmpty(@item.PageCardText))
+                                                                                {
+                                                                                    <p class="card-text px-2 text-indent-0 arial fontadaptive block-shadow">
+                                                                                        @item.PageCardText
+                                                                                    </p>
+                                                                                }
+                                                                                else
+                                                                                {
+                                                                                    <p class="card-text px-2 text-indent-0 arial fontadaptive block-shadow">
+                                                                                        БЕЗ ТЕКСТА
+                                                                                    </p>
+                                                                                }
+
+                                                                            </div>
+
+                                                                        </div>
+
+                                                                    </a>
+
+                                                                </div>
+                                                            }
+
+                                                        </div>
+
+                                                    </div>
+
+                                                </div>
+
+                                            </div>
+                                        }
+                                    }
+
+                                </div>
+                            }
+                        }
+                        else
+                        {
+                            <p class="fs-6 form-text text-success text-center">
+                                фильтры поиска не заданы
+                            </p>
+                        }
+
+                    </div>
+
+                </div>
+
+            </div>
+
+            @* Ссылки на страницы *@
+            <div id="refToPagesAccordionItem" class="accordion-item mb-3 block-shadow">
+
+                @* Заголовок группы «ссылки на страницы» *@
+                <h2 id="headingPageLinksByFilters" class="accordion-header block-shadow">
+
+                    <button class="accordion-button collapsed py-0 stranicy" type="button" data-bs-toggle="collapse"
+                            data-bs-target="#PageLinksByFilters" aria-expanded="true" aria-controls="PageLinksByFilters">
+
+                        <span class="@textForAccordionBtn">
+                            Ссылки на страницы :
+                        </span>
+
+                    </button>
+
+                </h2>
+
+                <div id="PageLinksByFilters" class="accordion-collapse collapse"
+                     aria-labelledby="headingPageLinksByFilters" data-bs-parent="#accordionDetailsPage">
+
+                    <div id="refToPagesAccordionBody" class="accordion-body text-indent-0 text-center">
+
+                        @* Ссылки на страницы (accordion)*@
+                        <div id="switchForPageLinks" class="accordion">
+
+                            @* Состояние (включено или выключено) *@
+                            <div id="onOffForRefToPagesAccordionItem" class="accordion-item mb-3 block-shadow">
+
+                                @* Заголовок группы «состояние включено или выключено» *@
+                                <h2 id="headingSwitchPageLinks" class="accordion-header block-shadow">
+
+                                    <button class="accordion-button collapsed py-0 stranicy" type="button"
+                                            data-bs-toggle="collapse" data-bs-target="#SwitchPage" aria-expanded="true"
+                                            aria-controls="SwitchPage">
+
+                                        <span class="@textForAccordionBtn">
+                                            Состояние :
+                                        </span>
+
+                                    </button>
+
+                                </h2>
+
+                                <div id="SwitchPage" class="accordion-collapse collapse"
+                                     aria-labelledby="headingSwitchPageLinks" data-bs-parent="#switchForPageLinks">
+
+                                    <div id="onOffForRefToPagesAccordionBody"
+                                         class="accordion-body text-indent-0 text-center">
+
+                                        @if (Model.PageLinksByFilters)
+                                        {
+                                            <p class="fs-4 mb-2 text_shadow">
+                                                <span>включено</span>
+                                            </p>
+                                            <button type="button"
+                                                    class="btn btn-outline-secondary copy-btn ms-2 align-baseline"
+                                                    title="копировать значение" onclick="copyToClipboard('true', this)">
+                                                <i class="bi bi-clipboard"></i>
+                                            </button>
+                                        }
+                                        else
+                                        {
+                                            <p class="fs-4 mb-2 text_shadow">
+                                                <span>выключено</span>
+                                            </p>
+                                            <button type="button"
+                                                    class="btn btn-outline-secondary copy-btn ms-2 align-baseline"
+                                                    title="копировать значение" onclick="copyToClipboard('false', this)">
+                                                <i class="bi bi-clipboard"></i>
+                                            </button>
+                                        }
+
+                                    </div>
+
+                                </div>
+
+                            </div>
+
+                            @* Фильтры связанных страниц *@
+                            <div id="filtersForRefToPagesAccordionItem" class="accordion-item mb-3 block-shadow">
+
+                                @* Заголовок группы «фильтры связанных страниц» *@
+                                <h2 id="headingPageLinkFilters" class="accordion-header block-shadow">
+
+                                    <button class="accordion-button collapsed py-0 stranicy" type="button"
+                                            data-bs-toggle="collapse" data-bs-target="#PageLinkFilters" aria-expanded="true"
+                                            aria-controls="PageLinkFilters">
+
+                                        <span class="@textForAccordionBtn">
+                                            Фильтры выбора :
+                                        </span>
+
+                                    </button>
+
+                                </h2>
+
+                                <div id="PageLinkFilters" class="accordion-collapse collapse"
+                                     aria-labelledby="headingPageLinkFilters" data-bs-parent="#switchForPageLinks">
+
+                                    <div id="filtersForRefToPagesAccordionBody"
+                                         class="accordion-body text-indent-0 text-center">
+
+                                        @if (!string.IsNullOrEmpty(Model.PageFilterOut))
+                                        {
+                                            string[] pageFilterOut = Model.PageFilterOut.Split(',',
+                                        StringSplitOptions.RemoveEmptyEntries);
+
+                                            @* Список фильтров *@
+                                            <div>
+
+                                                @for (int sf = 0; sf < pageFilterOut.Count(); sf++)
+                                                {
+                                                    <p class="text-start text_shadow fluid-font-size border-bottom pb-2">
+                                                        # @pageFilterOut[sf]
+
+                                                        <button type="button"
+                                                                class="btn btn-outline-secondary copy-btn ms-2 align-baseline"
+                                                                title="копировать фильтр"
+                                                                onclick="copyToClipboard('@JsEnc(pageFilterOut[sf].Trim())', this)">
+                                                            <i class="bi bi-clipboard"></i>
+                                                        </button>
+                                                    </p>
+                                                }
+
+                                                <p class="fs-6 form-text text-success text-center">
+                                                    <span class="d-sm-none">
+                                                        фильтры поиска
+                                                    </span>
+                                                    <span class="d-none d-sm-inline">
+                                                        фильтры поиска страниц
+                                                    </span>
+                                                </p>
+
+                                            </div>
+
+                                            <h2 class="text_shadow my-3 text-center fluid-font-size">
+                                                Страницы по фильтрам
+                                            </h2>
+
+                                            @if (Model.DictionaryOfLinksByPageFilterOut != null &&
+                                        Model.DictionaryOfLinksByPageFilterOut.Count > 0)
+                                            {
+                                                <div id="accordionFiltersOfPage" class="accordion">
+
+                                                    @foreach (var (caption, modelForPageLinks) in
+                                            Model.DictionaryOfLinksByPageFilterOut)
+                                                    {
+                                                        innerAccordion++;
+
+                                                        <div class="accordion-item mb-3 block-shadow">
+
+                                                            @* Заголовок группы *@
+                                                            <h2 id="headingFiltersOfPage" class="accordion-header block-shadow">
+                                                                <button class="accordion-button collapsed py-0 stranicy"
+                                                                        type="button" data-bs-toggle="collapse"
+                                                                        data-bs-target="#collapseOne_@innerAccordion"
+                                                                        aria-expanded="false"
+                                                                        aria-controls="collapseOne_@innerAccordion">
+                                                                    <span class="@textForAccordionBtn">@caption :</span>
+                                                                </button>
+                                                            </h2>
+
+                                                            <div id="collapseOne_@innerAccordion"
+                                                                 class="accordion-collapse collapse"
+                                                                 aria-labelledby="headingFiltersOfPage"
+                                                                 data-bs-parent="#accordionFiltersOfPage">
+
+                                                                <div class="accordion-body text-indent-0 text-center">
+
+                                                                    <div class="row mt-1 justify-content-center g-1
+                                                                        @(modelForPageLinks.Count < 4 ? "row-cols-3" : "")
+                                                                        @((modelForPageLinks.Count % 4 == 0 || modelForPageLinks.Count == 7) ? "row-cols-4" : "")
+                                                                        @((modelForPageLinks.Count > 4 & modelForPageLinks.Count % 4 != 0 & modelForPageLinks.Count != 7) ? "row-cols-3 row-cols-lg-4 row-cols-xxl-5" : "")">
+
+                                                                        @foreach (var item in modelForPageLinks)
+                                                                        {
+                                                                            <div class="col">
+
+                                                                                <a asp-area="Admin" asp-controller="PageInfo"
+                                                                                   asp-action="DetailsPage"
+                                                                                   asp-route-pageid="@item.PageInfoModelId"
+                                                                                   class="d-block rounded-3 p-1 imageref"
+                                                                                   onclick="this.target='_blank'"
+                                                                                   title="данные о странице">
+
+                                                                                    <div class="card p-0 rounded-3 block-shadow"
+                                                                                         title="@item.PageTitle">
+
+                                                                                        <vc:view-image image-id="@item.ImageFileModelId"
+                                                                                                       css-class="card-img-top rounded-3 p-0"
+                                                                                                       icon-type="webicon300" />
+
+
+                                                                                        <div class="d-none d-sm-flex card-body p-1 justify-content-center">
+
+                                                                                            @if
+                                                                            (!string.IsNullOrEmpty(@item.PageCardText))
+                                                                                            {
+                                                                                                <p class="card-text px-2 text-indent-0 arial fontadaptive block-shadow">
+                                                                                                    @item.PageCardText
+                                                                                                </p>
+                                                                                            }
+                                                                                            else
+                                                                                            {
+                                                                                                <p class="card-text px-2 text-indent-0 arial fontadaptive block-shadow">
+                                                                                                    БЕЗ ТЕКСТА
+                                                                                                </p>
+                                                                                            }
+
+                                                                                        </div>
+
+                                                                                    </div>
+
+                                                                                </a>
+
+                                                                            </div>
+                                                                        }
+
+                                                                    </div>
+
+                                                                </div>
+
+                                                            </div>
+
+                                                        </div>
+                                                    }
+
+                                                </div>
+                                            }
+                                        }
+                                        else
+                                        {
+                                            <p class="fs-6 form-text text-success text-center">
+                                                <span class="d-sm-none">
+                                                    фильтры не заданы
+                                                </span>
+                                                <span class="d-none d-sm-inline">
+                                                    фильтры поиска не заданы
+                                                </span>
+                                            </p>
+                                        }
+
+                                    </div>
+
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+            @* Ссылки на видео *@
+            <div id="refToFilmsAccordionItem" class="accordion-item mb-3 block-shadow">
+
+                @* Заголовок группы «ссылки на видео» *@
+                <h2 id="headingVideoLinks" class="accordion-header block-shadow">
+
+                    <button class="accordion-button collapsed py-0 stranicy" type="button" data-bs-toggle="collapse"
+                            data-bs-target="#VideoLinks" aria-expanded="true" aria-controls="VideoLinks">
+
+                        <span class="@textForAccordionBtn">
+                            Ссылки на видео :
+                        </span>
+
+                    </button>
+
+                </h2>
+
+                <div id="VideoLinks" class="accordion-collapse collapse" aria-labelledby="headingVideoLinks"
+                     data-bs-parent="#accordionDetailsPage">
+
+                    <div id="refToFilmsAccordionBody" class="accordion-body text-indent-0 text-center">
+
+                        @* Ссылки на видео (accordion)*@
+                        <div id="switchForVideoLinks" class="accordion">
+
+                            @* Состояние (включено или выключено) *@
+                            <div id="onOffRefToFilmsAccordionItem" class="accordion-item mb-3 block-shadow">
+
+                                @* Заголовок группы «включить-выключить ссылки на видео» *@
+                                <h2 id="headingSwitchVideoLinks" class="accordion-header block-shadow">
+
+                                    <button class="accordion-button collapsed py-0 stranicy" type="button"
+                                            data-bs-toggle="collapse" data-bs-target="#SwitchVideo" aria-expanded="true"
+                                            aria-controls="SwitchVideo">
+
+                                        <span class="@textForAccordionBtn">
+                                            Состояние :
+                                        </span>
+
+                                    </button>
+
+                                </h2>
+
+                                <div id="SwitchVideo" class="accordion-collapse collapse"
+                                     aria-labelledby="headingSwitchVideoLinks" data-bs-parent="#switchForVideoLinks">
+
+                                    <div id="onOffRefToFilmsAccordionBody"
+                                         class="accordion-body text-indent-0 text-center">
+
+                                        @if (Model.VideoLinks)
+                                        {
+                                            <p class="fs-4 mb-2 text_shadow">
+
+                                                <span>
+                                                    включено
+                                                </span>
+
+                                            </p>
+                                            <button type="button"
+                                                    class="btn btn-outline-secondary copy-btn ms-2 align-baseline"
+                                                    title="копировать значение" onclick="copyToClipboard('true', this)">
+                                                <i class="bi bi-clipboard"></i>
+                                            </button>
+                                        }
+                                        else
+                                        {
+                                            <p class="fs-4 mb-2 text_shadow">
+
+                                                <span>
+                                                    выключено
+                                                </span>
+                                            
+                                            </p>
+                                            <button type="button"
+                                                    class="btn btn-outline-secondary copy-btn ms-2 align-baseline"
+                                                    title="копировать значение" onclick="copyToClipboard('false', this)">
+                                                <i class="bi bi-clipboard"></i>
+                                            </button>
+                                        }
+
+                                    </div>
+
+                                </div>
+
+                            </div>
+
+                            @* Фильтры связанных видео *@
+                            <div id="filtersForRefToVideoAccordionItem" class="accordion-item mb-3 block-shadow">
+
+                                @* Заголовок группы «фильтры связанных видео» *@
+                                <h2 id="headingPageVideoFilters" class="accordion-header block-shadow">
+
+                                    <button class="accordion-button collapsed py-0 stranicy" type="button"
+                                            data-bs-toggle="collapse" data-bs-target="#PageVideoFilters"
+                                            aria-expanded="true" aria-controls="PageVideoFilters">
+
+                                        <span class="@textForAccordionBtn">
+                                            Фильтры для видео :
+                                        </span>
+
+                                    </button>
+
+                                </h2>
+
+                                <div id="PageVideoFilters" class="accordion-collapse collapse"
+                                     aria-labelledby="headingPageVideoFilters" data-bs-parent="#switchForVideoLinks">
+
+                                    <div id="filtersForRefToVideoAccordionBody"
+                                         class="accordion-body text-indent-0 text-center">
+
+                                        @if (!string.IsNullOrEmpty(Model.VideoFilterOut))
+                                        {
+                                            string[] videoFilterOut = Model.VideoFilterOut.Split(',',
+                                        StringSplitOptions.RemoveEmptyEntries);
+
+                                            @for (int sf = 0; sf < videoFilterOut.Count(); sf++)
+                                            {
+                                                <p class="text-start text_shadow fluid-font-size border-bottom pb-2">
+
+                                                    # @videoFilterOut[sf]
+
+                                                    <button type="button"
+                                                            class="btn btn-outline-secondary copy-btn ms-2 align-baseline"
+                                                            title="копировать фильтр"
+                                                            onclick="copyToClipboard('@JsEnc(videoFilterOut[sf].Trim())', this)">
+                                                        <i class="bi bi-clipboard"></i>
+                                                    </button>
+
+                                                </p>
+                                            }
+
+                                            <p class="fs-6 form-text text-success text-center">
+
+                                                <span class="d-sm-none">
+                                                    фильтры поиска
+                                                </span>
+
+                                                <span class="d-none d-sm-inline">
+                                                    фильтры поиска видео
+                                                </span>
+
+                                            </p>
+
+                                            <h2 class="text_shadow my-3 text-center fluid-font-size">
+
+                                                Видео по фильтрам
+
+                                            </h2>
+
+                                            @* Ссылки на связанные видео (films) *@
+                                            @if (Model.DictionaryOfFilms != null && Model.DictionaryOfFilms.Count > 0)
+                                            {
+                                                <div data-ap-blacklist id="blockForRefFilms" class="mt-3 d-print-none">
+
+                                                    <div id="refFilms">
+
+                                                        @foreach (var (caption, listOfFilms) in Model.DictionaryOfFilms)
+                                                        {
+                                                            <partial name="_HeadingPartial" model='(caption, "H2")' />
+
+                                                            <div class="row row-cols-3 row-cols-lg-4 row-cols-xxl-5 g-3 p-2 my-3 bg-primary-subtle justify-content-center block-shadow">
+
+                                                                @foreach (var item in listOfFilms)
+                                                                {
+                                                                    <partial name="_LinkToFilmPartial" model="item" />
+                                                                }
+
+                                                            </div>
+                                                        }
+
+                                                    </div>
+
+                                                </div>
+                                            }
+
+
+
+
+
+
+                                            @if (Model.DictionaryOfLinksByVideoFilterOut != null &&
+                                        Model.DictionaryOfLinksByVideoFilterOut.Count > 0)
+                                            {
+                                                <div id="accordionFiltersOfVideo" class="accordion">
+
+                                                    @foreach (var (caption, modelForVideoLinks) in
+                                            Model.DictionaryOfLinksByVideoFilterOut)
+                                                    {
+                                                        innerAccordion++;
+
+                                                        <div class="accordion-item mb-3 block-shadow">
+
+                                                            @* Заголовок группы *@
+                                                            <h2 id="headingFiltersOfVideo" class="accordion-header block-shadow">
+
+                                                                <button class="accordion-button collapsed py-0 stranicy"
+                                                                        type="button" data-bs-toggle="collapse"
+                                                                        data-bs-target="#collapseOne_@innerAccordion"
+                                                                        aria-expanded="false"
+                                                                        aria-controls="collapseOne_@innerAccordion">
+
+                                                                    <span class="@textForAccordionBtn">
+                                                                        @caption :
+                                                                    </span>
+                                                                
+                                                                </button>
+                                                            
+                                                            </h2>
+
+                                                            <div id="collapseOne_@innerAccordion"
+                                                                 class="accordion-collapse collapse"
+                                                                 aria-labelledby="headingFiltersOfVideo"
+                                                                 data-bs-parent="#accordionFiltersOfVideo">
+
+                                                                <div class="accordion-body text-indent-0 text-center">
+
+                                                                    <vc:video-links movies-list="@modelForVideoLinks"
+                                                                                    link-to-info-about-movie="true" />
+
+                                                                </div>
+
+                                                            </div>
+
+
+                                                        </div>
+                                                    }
+
+                                                </div>
+                                            }
+                                        }
+                                        else
+                                        {
+                                            <p class="fs-6 form-text text-success text-center">
+                                                <span class="d-sm-none">
+                                                    фильтры не заданы
+                                                </span>
+                                                <span class="d-none d-sm-inline">
+                                                    фильтры поиска не заданы
+                                                </span>
+                                            </p>
+                                        }
+
+
+                                    </div>
+
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+            @* Ссылки на страницы по GUID1 *@
+            <div id="refToPagesByGuid1AccordionItem" class="accordion-item mb-3 block-shadow">
+
+                @* Заголовок группы «ссылки на страницы по GUID (1)» *@
+                <h2 id="headingPageLinksByGuid1" class="accordion-header">
+
+                    <button class="accordion-button collapsed py-0 stranicy" type="button" data-bs-toggle="collapse"
+                            data-bs-target="#PageLinksByGuid1" aria-expanded="true" aria-controls="PageLinksByGuid1">
+
+                        <span class="@textForAccordionBtn">
+                            Ссылки по GUID1 :
+                        </span>
+
+                    </button>
+
+                </h2>
+
+                <div id="PageLinksByGuid1" class="accordion-collapse collapse" aria-labelledby="headingPageLinksByGuid1"
+                     data-bs-parent="#accordionDetailsPage">
+
+                    <div id="refToPagesByGuid1AccordionBody" class="accordion-body text-indent-0 text-center">
+
+                        @* Ссылки на страницы по GUID (1) (accordion) *@
+                        <div id="PageLinksByGuid1_accordion" class="accordion">
+
+                            @* Состояние (включено - выключено)*@
+                            <div id="onOffRefToPagesByGuid1AccordionItem" class="accordion-item mb-3 block-shadow">
+
+                                @* Заголовок группы «включить-выключить ссылки по GUID (1)» *@
+                                <h2 id="headingPageLinksByGuid1_accordion" class="accordion-header">
+
+                                    <button class="accordion-button collapsed py-0 stranicy" type="button"
+                                            data-bs-toggle="collapse" data-bs-target="#SwitchPageLinksByGUID1"
+                                            aria-expanded="true" aria-controls="SwitchPageLinksByGUID1">
+
+                                        <span class="@textForAccordionBtn">
+                                            Состояние :
+                                        </span>
+
+                                    </button>
+
+                                </h2>
+
+                                <div id="SwitchPageLinksByGUID1" class="accordion-collapse collapse"
+                                     aria-labelledby="headingPageLinksByGuid1_accordion"
+                                     data-bs-parent="#PageLinksByGuid1_accordion">
+
+                                    <div id="onOffRefToPagesByGuid1AccordionBody"
+                                         class="accordion-body text-indent-0 text-center">
+
+                                        @if (Model.PageLinks)
+                                        {
+                                            <p class="fs-4 mb-2 text_shadow">
+                                                <span>включено</span>
+                                            </p>
+                                            <button type="button"
+                                                    class="btn btn-outline-secondary copy-btn ms-2 align-baseline"
+                                                    title="копировать значение" onclick="copyToClipboard('true', this)">
+                                                <i class="bi bi-clipboard"></i>
+                                            </button>
+                                        }
+                                        else
+                                        {
+                                            <p class="fs-4 mb-2 text_shadow">
+                                                <span>выключено</span>
+                                            </p>
+                                            <button type="button"
+                                                    class="btn btn-outline-secondary copy-btn ms-2 align-baseline"
+                                                    title="копировать значение" onclick="copyToClipboard('false', this)">
+                                                <i class="bi bi-clipboard"></i>
+                                            </button>
+                                        }
+
+                                    </div>
+
+                                </div>
+
+                            </div>
+
+                            @* Ссылки на страницы по GUID (1) *@
+                            <div id="onOffRefToPagesByGuid1AccordionItem" class="accordion-item mb-3 block-shadow">
+
+                                @* Заголовок группы «ссылки на страницы по GUID (1)» *@
+                                <h2 id="headingLinksGuid1" class="accordion-header">
+
+                                    <button class="accordion-button collapsed py-0 stranicy" type="button"
+                                            data-bs-toggle="collapse" data-bs-target="#RefPagesGuid1" aria-expanded="true"
+                                            aria-controls="RefPagesGuid1">
+
+                                        <span class="@textForAccordionBtn">
+                                            Страницы по GUID1 :
+                                        </span>
+
+                                    </button>
+
+                                </h2>
+
+                                <div id="RefPagesGuid1" class="accordion-collapse collapse"
+                                     aria-labelledby="headingLinksGuid1" data-bs-parent="#PageLinksByGuid1_accordion">
+
+                                    <div id="onOffRefToPagesByGuid1AccordionBody"
+                                         class="accordion-body text-indent-0 text-start">
+
+                                        @if (Model.LinksToPagesByGuid != null && Model.LinksToPagesByGuid.Count > 0)
+                                        {
+                                            @foreach (var item in Model.LinksToPagesByGuid)
+                                            {
+                                                if (i == 0)
+                                                {
+                                                    i = 1;
+                                                }
+                                                else
+                                                {
+                                                    i++;
+                                                }
+
+                                                <p class="fs-5 border-bottom py-2 fluid-font-size">
+                                                    <span class="text-primary fw-bold fluid-font-size">
+                                                        №@i
+                                                    </span>
+                                                    <br />
+                                                    <span class="d-none d-sm-inline">
+                                                        <span class="fw-bold fluid-font-size">
+                                                            GUID -
+                                                        </span>
+                                                        <br class="d-xl-none" />
+                                                        <span class="text_shadow fluid-font-size">
+                                                            @item.PageInfoModelId
+                                                        </span>
+                                                    </span>
+                                                    <br class="d-none d-sm-block" />
+                                                    <span>
+                                                        <span class="fw-bold fluid-font-size">
+                                                            Title -
+                                                        </span>
+                                                        <br class="d-xl-none" />
+                                                        <span class="text_shadow fluid-font-size">
+                                                            @item.PageTitle
+                                                        </span>
+                                                    </span>
+                                                </p>
+                                            }
+
+                                            <div class="row row-cols-2 row-cols-lg-3 row-cols-xxl-4 g-sm-1 g-md-2 g-lg-3 gy-2 justify-content-center mt-2">
+
+                                                @foreach (var item in Model.LinksToPagesByGuid)
+                                                {
+                                                    <div class="col p-1 p-lg-2">
+
+                                                        <div class="card block-shadow rounded-3 cardborder"
+                                                             title="@item.PageTitle">
+
+                                                            <a asp-area="Admin" asp-controller="PageInfo"
+                                                               asp-action="DetailsPage"
+                                                               asp-route-pageid="@item.PageInfoModelId"
+                                                               class="rounded-3 p-0 p-md-1 block-shadow"
+                                                               onclick="this.target='_blank'" title="данные о странице">
+
+                                                                <vc:view-image image-id="@item.ImageFileModelId"
+                                                                               css-class="card-img-top block-shadow rounded-3"
+                                                                               icon-type="webicon300" />
+
+                                                                @if (!string.IsNullOrEmpty(@item.PageCardText))
+                                                                {
+                                                                    <div class="d-none d-sm-block card-body rounded-2 p-0 mt-1 mt-md-2 block-shadow cardBodyBg">
+
+                                                                        <p class="card-title p-0 mb-0 fw-medium fontadaptive text-center">
+                                                                            @item.PageCardText
+                                                                        </p>
+
+                                                                    </div>
+                                                                }
+
+                                                            </a>
+
+                                                        </div>
+
+                                                    </div>
+                                                }
+
+                                            </div>
+                                        }
+                                        else
+                                        {
+                                            <p class="fs-6 form-text text-success text-center">
+                                                нет ссылок по GUID1
+                                            </p>
+                                        }
+
+
+                                    </div>
+
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+            @* Ссылки на страницы по GUID2 *@
+            <div id="refToPagesByGuid2AccordionItem" class="accordion-item mb-3 block-shadow">
+
+                @* Заголовок группы «ссылки на страницы по GUID (2)» *@
+                <h2 id="headingPageLinksByGuid2" class="accordion-header">
+
+                    <button class="accordion-button collapsed py-0 stranicy" type="button" data-bs-toggle="collapse"
+                            data-bs-target="#PageLinksByGuid2" aria-expanded="true" aria-controls="PageLinksByGuid2">
+
+                        <span class="@textForAccordionBtn">
+                            Ссылки по GUID2 :
+                        </span>
+
+                    </button>
+
+                </h2>
+
+                <div id="PageLinksByGuid2" class="accordion-collapse collapse" aria-labelledby="headingPageLinksByGuid2"
+                     data-bs-parent="#accordionDetailsPage">
+
+                    <div id="refToPagesByGuid2AccordionBody" class="accordion-body text-indent-0 text-center">
+
+                        @* Ссылки на страницы по GUID (2) (accordion) *@
+                        <div id="PageLinksByGuid2_accordion" class="accordion">
+
+                            @* Состояние (включено - выключено)*@
+                            <div id="onOffRefToPagesByGuid2AccordionItem" class="accordion-item mb-3 block-shadow">
+
+                                @* Заголовок группы «состояние (включено - выключено)» *@
+                                <h2 id="headingPageLinksByGuid2_accordion" class="accordion-header">
+
+                                    <button class="accordion-button collapsed py-0 stranicy" type="button"
+                                            data-bs-toggle="collapse" data-bs-target="#SwitchPageLinksByGUID2"
+                                            aria-expanded="true" aria-controls="SwitchPageLinksByGUID2">
+
+                                        <span class="@textForAccordionBtn">
+                                            Состояние :
+
+                                        </span>
+
+                                    </button>
+
+                                </h2>
+
+                                <div id="SwitchPageLinksByGUID2" class="accordion-collapse collapse"
+                                     aria-labelledby="headingPageLinksByGuid2_accordion"
+                                     data-bs-parent="#PageLinksByGuid2_accordion">
+
+                                    <div id="onOffRefToPagesByGuid2AccordionBody"
+                                         class="accordion-body text-indent-0 text-center">
+
+                                        @if (Model.PageLinks2)
+                                        {
+                                            <p class="fs-4 mb-2 text_shadow">
+
+                                                <span>
+                                                    включено
+                                                </span>
+
+                                            </p>
+                                            <button type="button"
+                                                    class="btn btn-outline-secondary copy-btn ms-2 align-baseline"
+                                                    title="копировать значение" onclick="copyToClipboard('true', this)">
+                                                <i class="bi bi-clipboard"></i>
+                                            </button>
+                                        }
+                                        else
+                                        {
+                                            <p class="fs-4 mb-2 text_shadow">
+
+                                                <span>
+                                                    выключено
+                                                </span>
+
+                                            </p>
+                                            <button type="button"
+                                                    class="btn btn-outline-secondary copy-btn ms-2 align-baseline"
+                                                    title="копировать значение" onclick="copyToClipboard('false', this)">
+                                                <i class="bi bi-clipboard"></i>
+                                            </button>
+                                        }
+
+                                    </div>
+
+                                </div>
+
+                            </div>
+
+                            @* Ссылки на страницы по GUID (2) *@
+                            <div id="pagesForFiltersByGuid2AccordionItem" class="accordion-item mb-3 block-shadow">
+
+                                @* Заголовок группы «ссылки на страницы по GUID (2)» *@
+                                <h2 id="headingLinksGuid2" class="accordion-header">
+
+                                    <button class="accordion-button collapsed py-0 stranicy" type="button"
+                                            data-bs-toggle="collapse" data-bs-target="#RefPagesGuid2" aria-expanded="true"
+                                            aria-controls="RefPagesGuid2">
+
+                                        <span class="@textForAccordionBtn">
+                                            Страницы по GUID1 :
+                                        </span>
+
+                                    </button>
+
+                                </h2>
+
+                                <div id="RefPagesGuid2" class="accordion-collapse collapse"
+                                     aria-labelledby="headingLinksGuid2" data-bs-parent="#PageLinksByGuid2_accordion">
+
+                                    <div id="pagesForFiltersByGuid2AccordionBody"
+                                         class="accordion-body text-indent-0 text-start">
+
+                                        @if (Model.LinksToPagesByGuid2 != null && Model.LinksToPagesByGuid2.Count > 0)
+                                        {
+                                            @foreach (var item in Model.LinksToPagesByGuid2)
+                                            {
+                                                if (i == 0)
+                                                {
+                                                    i = 1;
+                                                }
+                                                else
+                                                {
+                                                    i++;
+                                                }
+
+                                                <p class="fs-5 border-bottom py-2 fluid-font-size">
+
+                                                    <span class="text-primary fw-bold fluid-font-size">
+                                                        №@i
+                                                    </span>
+                                                    <br />
+                                                    <span class="d-none d-sm-inline">
+                                                        <span class="fw-bold fluid-font-size">
+                                                            GUID -
+                                                        </span>
+                                                        <br class="d-xl-none" />
+                                                        <span class="text_shadow fluid-font-size">
+                                                            @item.PageInfoModelId
+                                                        </span>
+                                                    </span>
+                                                    <br class="d-none d-sm-block" />
+                                                    <span>
+                                                        <span class="fw-bold fluid-font-size">
+                                                            Title -
+                                                        </span>
+                                                        <br class="d-xl-none" />
+                                                        <span class="text_shadow fluid-font-size">
+                                                            @item.PageTitle
+                                                        </span>
+                                                    </span>
+
+                                                </p>
+                                            }
+
+                                            <div class="row row-cols-2 row-cols-lg-3 row-cols-xxl-4 g-sm-1 g-md-2 g-lg-3 gy-2 justify-content-center mt-2">
+
+                                                @foreach (var item in Model.LinksToPagesByGuid2)
+                                                {
+                                                    <div class="col p-1 p-lg-2">
+
+                                                        <div class="card block-shadow rounded-3 cardborder"
+                                                             title="@item.PageTitle">
+
+                                                            <a asp-area="Admin" asp-controller="PageInfo"
+                                                               asp-action="DetailsPage"
+                                                               asp-route-pageid="@item.PageInfoModelId"
+                                                               class="rounded-3 p-0 p-md-1 block-shadow"
+                                                               onclick="this.target='_blank'" title="данные о странице">
+
+                                                                <vc:view-image image-id="@item.ImageFileModelId"
+                                                                               css-class="card-img-top block-shadow rounded-3"
+                                                                               icon-type="webicon300" />
+
+                                                                @if (!string.IsNullOrEmpty(@item.PageCardText))
+                                                                {
+                                                                    <div class="d-none d-sm-block card-body rounded-2 p-0 mt-1 mt-md-2 block-shadow cardBodyBg">
+
+                                                                        <p class="card-title p-0 mb-0 fw-medium fontadaptive text-center">
+                                                                            @item.PageCardText
+                                                                        </p>
+
+                                                                    </div>
+                                                                }
+
+                                                            </a>
+
+                                                        </div>
+
+                                                    </div>
+                                                }
+
+                                            </div>
+                                        }
+                                        else
+                                        {
+                                            <p class="fs-6 form-text text-success text-center">
+
+                                                нет ссылок по GUID2
+
+                                            </p>
+                                        }
+
+                                    </div>
+
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+            @* Фотоальбом *@
+            <div class="accordion-item mb-3 block-shadow">
+
+                <h2 id="headingPictures" class="accordion-header">
+
+                    <button class="accordion-button collapsed py-0 stranicy" type="button" data-bs-toggle="collapse"
+                            data-bs-target="#Pictures" aria-expanded="true" aria-controls="Pictures">
+
+                        <span class="@textForAccordionBtn">
+                            Картинки :
+                        </span>
+
+                    </button>
+
+                </h2>
+
+                <div id="Pictures" class="accordion-collapse collapse" aria-labelledby="headingPictures"
+                     data-bs-parent="#accordionDetailsPage">
+
+                    <div class="accordion-body text-indent-0 text-center">
+
+                        @* (accordion)*@
+                        <div id="Pictures_accordion" class="accordion">
+
+                            @* Состояние (включено - выключено)*@
+                            <div class="accordion-item mb-3 block-shadow">
+
+                                <h2 id="headingPicturesCondition" class="accordion-header">
+
+                                    <button class="accordion-button collapsed py-0 stranicy" type="button"
+                                            data-bs-toggle="collapse" data-bs-target="#PicturesCondition"
+                                            aria-expanded="true" aria-controls="PicturesCondition">
+
+                                        <span class="@textForAccordionBtn">
+                                            Состояние :
+                                        </span>
+
+                                    </button>
+
+                                </h2>
+
+                                <div id="PicturesCondition" class="accordion-collapse collapse"
+                                     aria-labelledby="headingPicturesCondition" data-bs-parent="#Pictures_accordion">
+
+                                    <div class="accordion-body text-indent-0 text-center">
+
+                                        @if (Model.PhotoLinks)
+                                        {
+                                            <p class="fs-4 mb-2 text_shadow">
+
+                                                <span>
+                                                    включено
+                                                </span>
+
+                                            </p>
+                                            <button type="button"
+                                                    class="btn btn-outline-secondary copy-btn ms-2 align-baseline"
+                                                    title="копировать значение" onclick="copyToClipboard('true', this)">
+                                                <i class="bi bi-clipboard"></i>
+                                            </button>
+                                        }
+                                        else
+                                        {
+                                            <p class="fs-4 mb-2 text_shadow">
+
+                                                <span>
+                                                    выключено
+                                                </span>
+
+                                            </p>
+                                            <button type="button"
+                                                    class="btn btn-outline-secondary copy-btn ms-2 align-baseline"
+                                                    title="копировать значение" onclick="copyToClipboard('false', this)">
+                                                <i class="bi bi-clipboard"></i>
+                                            </button>
+                                        }
+
+                                    </div>
+
+                                </div>
+
+                            </div>
+
+                            @* Картинки *@
+                            <div class="accordion-item mb-3 block-shadow">
+
+                                <h2 id="headingPicturesAlbum" class="accordion-header">
+
+                                    <button class="accordion-button collapsed py-0 stranicy" type="button"
+                                            data-bs-toggle="collapse" data-bs-target="#PicturesAlbum" aria-expanded="true"
+                                            aria-controls="PicturesAlbum">
+
+                                        <span class="@textForAccordionBtn">
+                                            Фотоальбом :
+                                        </span>
+
+                                    </button>
+
+                                </h2>
+
+                                <div id="PicturesAlbum" class="accordion-collapse collapse"
+                                     aria-labelledby="headingPicturesAlbum" data-bs-parent="#Pictures_accordion">
+
+                                    <div class="accordion-body text-indent-0 text-start">
+
+                                        @if (!string.IsNullOrEmpty(Model.PhotoFilterOut))
+                                        {
+                                            string[] photoFilterOut = Model.PhotoFilterOut.Split(',',
+                                        StringSplitOptions.RemoveEmptyEntries);
+
+                                            @for (int sf = 0; sf < photoFilterOut.Count(); sf++)
+                                            {
+                                                <p class="text-start text_shadow fluid-font-size border-bottom pb-2">
+
+                                                    # @photoFilterOut[sf]
+
+                                                    <button type="button"
+                                                            class="btn btn-outline-secondary copy-btn ms-2 align-baseline"
+                                                            title="копировать фильтр"
+                                                            onclick="copyToClipboard('@JsEnc(photoFilterOut[sf].Trim())', this)">
+                                                        <i class="bi bi-clipboard"></i>
+                                                    </button>
+
+                                                </p>
+                                            }
+
+                                            <p class="fs-6 form-text text-success text-center">
+
+                                                <span class="d-sm-none">
+                                                    фильтры поиска
+                                                </span>
+                                                <span class="d-none d-sm-inline">
+                                                    фильтры поиска картинок
+                                                </span>
+
+                                            </p>
+                                        }
+                                        else
+                                        {
+                                            <p class="fs-6 form-text text-success text-center">
+
+                                                нет фильтров картинок
+
+                                            </p>
+                                        }
+
+                                    </div>
+
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        @* Управление страницей *@
+        <div class="card-footer p-0 my-3 block-shadow">
+
+            <a asp-area="Admin" asp-controller="PageInfo" asp-action="EditPage"
+               asp-route-pageid="@Model.PageInfoModelId" class="@actionButton btn-outline-success"
+               title="редактировать данные">
+
+                Изменить
+
+            </a>
+
+            <a asp-area="Admin" asp-controller="PageInfo" asp-action="DeletePage"
+               asp-route-pageid="@Model.PageInfoModelId" class="@actionButton btn-outline-danger"
+               title="удалить страницу">
+
+                Удалить
+
+            </a>
+
+            @if (Model.PageAsRazorPage == false)
+            {
+                <a asp-area="@Model.PageArea.Trim('/')" asp-controller="@Model.Controller.Trim('/')"
+                   asp-action="@Model.Action.Trim('/')" asp-all-route-data="@routeData"
+                   class="@actionButton btn-outline-primary" title="открыть в браузере">
+
+                    Открыть
+
+                </a>
             }
+            else
+            {
+                <a asp-area="@Model.PageArea.Trim('/')" asp-page="@Model.PageLoc" asp-all-route-data="@routeData"
+                   class="@actionButton btn-outline-primary" title="открыть в браузере">
+
+                    Открыть
+
+                </a>
+            }
+
+            <br />
+
+            @if (!string.IsNullOrEmpty(Model.PagePathNickName))
+            {
+                <a href="@Url.Content(Model.PagePathNickName)" class="@actionButton btn-outline-info" title="просмотр">
+
+                    Псевдоним(1)
+
+                </a>
+            }
+
+            @if (!string.IsNullOrEmpty(Model.PagePathNickName2))
+            {
+                <a href="@Url.Content(Model.PagePathNickName2)" class="@actionButton btn-outline-info" title="просмотр">
+
+                    Псевдоним(2)
+
+                </a>
+            }
+
+            @if (!string.IsNullOrEmpty(Model.PagePathNickName3))
+            {
+                <a href="@Url.Content(Model.PagePathNickName3)" class="@actionButton btn-outline-info" title="просмотр">
+
+                    Псевдоним(3)
+
+                </a>
+            }
+
+            @if (!string.IsNullOrEmpty(Model.PagePathNickName4))
+            {
+                <a href="@Url.Content(Model.PagePathNickName4)" class="@actionButton btn-outline-info" title="просмотр">
+
+                    Псевдоним(4)
+
+                </a>
+            }
+
+        </div>
+
+    </div>
+
+    @* кадры справа *@
+    <div class="col-2 mx-auto d-none d-lg-block overflow-y-auto overflow-x-hidden height850">
+
+        @if (Model.FramesAroundMainContent != null && Model.FramesAroundMainContent.FramesOnTheRight != null)
+        {
+            @foreach (var item in Model.FramesAroundMainContent.FramesOnTheRight)
+            {
+                <a href="@item.ImagePath/@(string.IsNullOrEmpty(item.WebImageHDFileName) == false ? item.WebImageHDFileName : item.WebImageFileName)"
+                   class="" title="@item.ImageAltTitle" onclick="this.target='_blank'">
+
+                    <vc:view-image image-id="@item.ImageFileModelId" css-class="my-2 w-100 block-shadow imageref"
+                                   icon-type="webicon200AI" />
+
+                </a>
+            }
+        }
+        else
+        {
+            <div class="col-2 d-none d-lg-block"></div>
+        }
+
+    </div>
+
+</div>
+
+@section Scripts {
+    <script src="~/js/folder-opener.js" asp-append-version="true"></script>
+
+    <script src="~/js/copy-to-clipboard.js" asp-append-version="true"></script>
+}

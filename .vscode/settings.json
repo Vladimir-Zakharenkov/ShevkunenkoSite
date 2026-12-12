@@ -3,6 +3,11 @@
         "buildtransitive",
         "ckeditor",
         "contentfiles",
+        "imageref",
+        "liniya",
+        "minwidth",
+        "onclick",
+        "webicon",
         "wwwroot"
     ]
 }
