@@ -7,6 +7,10 @@
 		<SatelliteResourceLanguages>en-US;ru-RU</SatelliteResourceLanguages>
 	</PropertyGroup>
 
+    <PropertyGroup Condition="'$(Configuration)' == 'Debug'">
+        <StaticWebAssetsEnabled>false</StaticWebAssetsEnabled>
+    </PropertyGroup>
+
 	<ItemGroup>
 		<None Include="Properties\PublishProfiles\FolderProfile.pubxml.user" />
 		<None Include="Properties\PublishProfiles\IISProfile.pubxml.user" />

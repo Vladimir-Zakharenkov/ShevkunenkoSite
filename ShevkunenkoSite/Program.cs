@@ -1,4 +1,4 @@
-﻿using Microsoft.Extensions.FileProviders;
+using Microsoft.Extensions.FileProviders;
 
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 
@@ -330,8 +330,11 @@ app.UseStaticFiles(new StaticFileOptions
     RequestPath = ""
 });
 
-// Оптимизация ресурсов, известных при публикации
-app.MapStaticAssets();
+// Оптимизация ресурсов вне режима Development
+if (!app.Environment.IsDevelopment())
+{
+    app.MapStaticAssets();
+}
 
 #endregion
 
