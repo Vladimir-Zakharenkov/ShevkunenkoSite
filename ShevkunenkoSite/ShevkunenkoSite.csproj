@@ -63,6 +63,7 @@
 		<Folder Include="wwwroot\Archive\Films\" />
 		<Folder Include="wwwroot\Archive\Texts\" />
 		<Folder Include="wwwroot\js\ckeditor5\sample\img\" />
+		<Folder Include="wwwroot\lib\videojs-cdn-10.9.0\" />
 	</ItemGroup>
 
 	<ItemGroup>

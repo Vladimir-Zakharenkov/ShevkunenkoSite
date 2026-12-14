@@ -34,11 +34,11 @@
     }
 }
 
-<partial name="_HeadingPartial" model='("Информация о странице555", "h1")' />
+<partial name="_HeadingPartial" model='("Информация о странице", "h1")' />
 
 <div id="blockInfoPage" class="row">
 
-    @* кадры слева *@
+    @* Кадры слева *@
     <div class="col-2 mx-auto d-none d-lg-block overflow-y-auto overflow-x-hidden height850">
 
         @if (Model.FramesAroundMainContent != null && Model.FramesAroundMainContent.FramesOnTheLeft != null)
@@ -315,6 +315,24 @@
                 <a href="@Url.Content(Model.PagePathNickName4)" class="@actionButton btn-outline-info" title="просмотр">
 
                     Псевдоним(4)
+
+                </a>
+            }
+
+            @if (!string.IsNullOrEmpty(Model.PagePathNickName5))
+            {
+                <a href="@Url.Content(Model.PagePathNickName5)" class="@actionButton btn-outline-info" title="просмотр">
+
+                    Псевдоним(5)
+
+                </a>
+            }
+
+            @if (!string.IsNullOrEmpty(Model.PagePathNickName6))
+            {
+                <a href="@Url.Content(Model.PagePathNickName6)" class="@actionButton btn-outline-info" title="просмотр">
+
+                    Псевдоним(6)
 
                 </a>
             }
@@ -654,6 +672,64 @@
                                     <button type="button" class="btn btn-outline-secondary copy-btn ms-2 align-baseline"
                                             title="копировать псевдоним"
                                             onclick="copyToClipboard('@JsEnc(Model.PagePathNickName4)', this)">
+                                        <i class="bi bi-clipboard"></i>
+                                    </button>
+                                </p>
+                            }
+
+                            @if (!string.IsNullOrEmpty(Model.PagePathNickName5))
+                            {
+                                <hr />
+
+                                <p class="fs-5 mb-0">
+                                    <span class="text-danger fw-bold">
+                                        Псевдоним (5) :
+                                    </span>
+                                    <br />
+                                    <span class="d-block fade-bg p-1 block-shadow">
+                                        <a href="@Model.PagePathNickName5" class="fs-6" target="_blank"
+                                           rel="noopener noreferrer">
+                                            @Model.PagePathNickName5
+                                        </a>
+                                    </span>
+                                    <span class="d-block mt-2 fade-bg p-1 block-shadow">
+                                        <a href="@Uri.UnescapeDataString(Model.PagePathNickName5)" class="fs-6" target="_blank"
+                                           rel="noopener noreferrer">
+                                            @Uri.UnescapeDataString(Model.PagePathNickName5)
+                                        </a>
+                                    </span>
+                                    <button type="button" class="btn btn-outline-secondary copy-btn ms-2 align-baseline"
+                                            title="копировать псевдоним"
+                                            onclick="copyToClipboard('@JsEnc(Model.PagePathNickName5)', this)">
+                                        <i class="bi bi-clipboard"></i>
+                                    </button>
+                                </p>
+                            }
+
+                            @if (!string.IsNullOrEmpty(Model.PagePathNickName6))
+                            {
+                                <hr />
+
+                                <p class="fs-5 mb-0">
+                                    <span class="text-danger fw-bold">
+                                        Псевдоним (6) :
+                                    </span>
+                                    <br />
+                                    <span class="d-block fade-bg p-1 block-shadow">
+                                        <a href="@Model.PagePathNickName6" class="fs-6" target="_blank"
+                                           rel="noopener noreferrer">
+                                            @Model.PagePathNickName6
+                                        </a>
+                                    </span>
+                                    <span class="d-block mt-2 fade-bg p-1 block-shadow">
+                                        <a href="@Uri.UnescapeDataString(Model.PagePathNickName6)" class="fs-6" target="_blank"
+                                           rel="noopener noreferrer">
+                                            @Uri.UnescapeDataString(Model.PagePathNickName6)
+                                        </a>
+                                    </span>
+                                    <button type="button" class="btn btn-outline-secondary copy-btn ms-2 align-baseline"
+                                            title="копировать псевдоним"
+                                            onclick="copyToClipboard('@JsEnc(Model.PagePathNickName6)', this)">
                                         <i class="bi bi-clipboard"></i>
                                     </button>
                                 </p>
@@ -2999,11 +3075,29 @@
                 </a>
             }
 
+            @if (!string.IsNullOrEmpty(Model.PagePathNickName5))
+            {
+                <a href="@Url.Content(Model.PagePathNickName5)" class="@actionButton btn-outline-info" title="просмотр">
+
+                    Псевдоним(5)
+
+                </a>
+            }
+
+            @if (!string.IsNullOrEmpty(Model.PagePathNickName6))
+            {
+                <a href="@Url.Content(Model.PagePathNickName6)" class="@actionButton btn-outline-info" title="просмотр">
+
+                    Псевдоним(6)
+
+                </a>
+            }
+
         </div>
 
     </div>
 
-    @* кадры справа *@
+    @* Кадры справа *@
     <div class="col-2 mx-auto d-none d-lg-block overflow-y-auto overflow-x-hidden height850">
 
         @if (Model.FramesAroundMainContent != null && Model.FramesAroundMainContent.FramesOnTheRight != null)

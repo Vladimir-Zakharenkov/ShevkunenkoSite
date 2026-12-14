@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.AspNetCore.Mvc.Rendering;
 
 namespace ShevkunenkoSite.Areas.Admin.Controllers;
 
@@ -173,11 +173,10 @@ public class PageInfoController(
 
             if (!string.IsNullOrEmpty(pageItem.PageFilter))
             {
-                string[] pageFilters = pageItem.PageFilter
+                string[] pageFilters = [.. pageItem.PageFilter
                     .Split(',', StringSplitOptions.RemoveEmptyEntries)
                     .Select(filter => filter.Trim())
-                    .Distinct(StringComparer.Ordinal)
-                    .ToArray();
+                    .Distinct(StringComparer.Ordinal)];
 
                 if (pageFilters.Length > 0)
                 {
@@ -303,7 +302,6 @@ public class PageInfoController(
             }
 
             #endregion
-
 
             #region  Ссылки на видео (movie) сайта по текстовому фильтру (VideoFilterOut)
 
@@ -573,6 +571,8 @@ public class PageInfoController(
                 "PagePathNickName2," +
                 "PagePathNickName3," +
                 "PagePathNickName4," +
+                "PagePathNickName5," +
+                "PagePathNickName6," +
                 "PageTitle," +
                 "PageDescription," +
                 "PageKeyWords," +
@@ -1315,7 +1315,7 @@ public class PageInfoController(
 
             #region Псевдоним страницы (4)
 
-            if (string.IsNullOrWhiteSpace(addPage.PagePathNickName3) || string.IsNullOrEmpty(addPage.PagePathNickName4))
+            if (string.IsNullOrWhiteSpace(addPage.PagePathNickName4) || string.IsNullOrEmpty(addPage.PagePathNickName4))
             {
                 newPage.PagePathNickName4 = string.Empty;
             }
@@ -1326,6 +1326,40 @@ public class PageInfoController(
             else
             {
                 newPage.PagePathNickName4 = "/" + addPage.PagePathNickName4.Trim().Trim('/').ToLower();
+            }
+
+            #endregion
+
+            #region Псевдоним страницы (5)
+
+            if (string.IsNullOrWhiteSpace(addPage.PagePathNickName5) || string.IsNullOrEmpty(addPage.PagePathNickName5))
+            {
+                newPage.PagePathNickName5 = string.Empty;
+            }
+            else if (addPage.PagePathNickName5 == "/")
+            {
+                newPage.PagePathNickName5 = "/";
+            }
+            else
+            {
+                newPage.PagePathNickName5 = "/" + addPage.PagePathNickName5.Trim().Trim('/').ToLower();
+            }
+
+            #endregion
+
+            #region Псевдоним страницы (6)
+
+            if (string.IsNullOrWhiteSpace(addPage.PagePathNickName6) || string.IsNullOrEmpty(addPage.PagePathNickName6))
+            {
+                newPage.PagePathNickName6 = string.Empty;
+            }
+            else if (addPage.PagePathNickName6 == "/")
+            {
+                newPage.PagePathNickName6 = "/";
+            }
+            else
+            {
+                newPage.PagePathNickName6 = "/" + addPage.PagePathNickName6.Trim().Trim('/').ToLower();
             }
 
             #endregion
@@ -2153,6 +2187,8 @@ public class PageInfoController(
                 "PagePathNickName2," +
                 "PagePathNickName3," +
                 "PagePathNickName4," +
+                "PagePathNickName5," +
+                "PagePathNickName6," +
                 "PageTitle," +
                 "PageDescription," +
                 "PageKeyWords," +
@@ -2397,6 +2433,40 @@ public class PageInfoController(
             else
             {
                 pageUpdate.PagePathNickName4 = "/" + editPage.PagePathNickName4.Trim().Trim('/').ToLower();
+            }
+
+            #endregion
+
+            #region Псевдоним адреса (5)
+
+            if (string.IsNullOrWhiteSpace(editPage.PagePathNickName5) || string.IsNullOrEmpty(editPage.PagePathNickName5))
+            {
+                pageUpdate.PagePathNickName5 = string.Empty;
+            }
+            else if (editPage.PagePathNickName5 == "/")
+            {
+                pageUpdate.PagePathNickName5 = "/";
+            }
+            else
+            {
+                pageUpdate.PagePathNickName5 = "/" + editPage.PagePathNickName5.Trim().Trim('/').ToLower();
+            }
+
+            #endregion
+
+            #region Псевдоним адреса (6)
+
+            if (string.IsNullOrWhiteSpace(editPage.PagePathNickName6) || string.IsNullOrEmpty(editPage.PagePathNickName6))
+            {
+                pageUpdate.PagePathNickName6 = string.Empty;
+            }
+            else if (editPage.PagePathNickName6 == "/")
+            {
+                pageUpdate.PagePathNickName6 = "/";
+            }
+            else
+            {
+                pageUpdate.PagePathNickName6 = "/" + editPage.PagePathNickName6.Trim().Trim('/').ToLower();
             }
 
             #endregion

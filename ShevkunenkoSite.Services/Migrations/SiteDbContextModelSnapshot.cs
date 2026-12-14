@@ -16,7 +16,7 @@ partial class SiteDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261205204857_UpdateImageModel";
+    public override string LastMigrationId => "20261213205358_13-12-2026-23-52";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1340,6 +1340,14 @@ partial class SiteDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("nvarchar(max)");
 
                 b.Property<string>("PagePathNickName4")
+                    .IsRequired()
+                    .HasColumnType("nvarchar(max)");
+
+                b.Property<string>("PagePathNickName5")
+                    .IsRequired()
+                    .HasColumnType("nvarchar(max)");
+
+                b.Property<string>("PagePathNickName6")
                     .IsRequired()
                     .HasColumnType("nvarchar(max)");
 

@@ -1,4 +1,4 @@
-﻿namespace ShevkunenkoSite.Services.Interfaces;
+namespace ShevkunenkoSite.Services.Interfaces;
 
 using Microsoft.AspNetCore.Http;
 using System.Text;
@@ -216,10 +216,14 @@ public class PageInfoImplementation(SiteDbContext siteContext) : IPageInfoReposi
                   || p.PagePathNickName2 == pagePath
                   || p.PagePathNickName3 == pagePath
                   || p.PagePathNickName4 == pagePath
+                  || p.PagePathNickName5 == pagePath
+                  || p.PagePathNickName6 == pagePath
                   || p.PagePathNickName == pathWithIndex
                   || p.PagePathNickName2 == pathWithIndex
                   || p.PagePathNickName3 == pathWithIndex
-                  || p.PagePathNickName4 == pathWithIndex)
+                  || p.PagePathNickName4 == pathWithIndex
+                  || p.PagePathNickName5 == pathWithIndex
+                  || p.PagePathNickName6 == pathWithIndex)
                  && p.RoutData == routData,
             cancellationToken);
     }
@@ -243,10 +247,14 @@ public class PageInfoImplementation(SiteDbContext siteContext) : IPageInfoReposi
                      || p.PagePathNickName2 == pagePath
                      || p.PagePathNickName3 == pagePath
                      || p.PagePathNickName4 == pagePath
+                     || p.PagePathNickName5 == pagePath
+                     || p.PagePathNickName6 == pagePath
                      || p.PagePathNickName == pathWithIndex
                      || p.PagePathNickName2 == pathWithIndex
                      || p.PagePathNickName3 == pathWithIndex
-                     || p.PagePathNickName4 == pathWithIndex)
+                     || p.PagePathNickName4 == pathWithIndex
+                     || p.PagePathNickName5 == pathWithIndex
+                     || p.PagePathNickName6 == pathWithIndex)
             .ToListAsync(cancellationToken);
 
         PageInfoModel? byFullPath = candidates.FirstOrDefault(p => p.PageFullPath == pagePath);
@@ -266,7 +274,9 @@ public class PageInfoImplementation(SiteDbContext siteContext) : IPageInfoReposi
             p => p.PagePathNickName == pagePath
               || p.PagePathNickName2 == pagePath
               || p.PagePathNickName3 == pagePath
-              || p.PagePathNickName4 == pagePath);
+              || p.PagePathNickName4 == pagePath
+              || p.PagePathNickName5 == pagePath
+              || p.PagePathNickName6 == pagePath);
 
         if (byNickName != null)
         {
@@ -285,7 +295,9 @@ public class PageInfoImplementation(SiteDbContext siteContext) : IPageInfoReposi
             p => p.PagePathNickName == pathWithIndex
               || p.PagePathNickName2 == pathWithIndex
               || p.PagePathNickName3 == pathWithIndex
-              || p.PagePathNickName4 == pathWithIndex);
+              || p.PagePathNickName4 == pathWithIndex
+              || p.PagePathNickName5 == pathWithIndex
+              || p.PagePathNickName6 == pathWithIndex);
 
         if (byNickNameWithIndex != null)
         {

@@ -1,4 +1,4 @@
-﻿@model PageInfoModel
+@model PageInfoModel
 
 @{
 	string cssForLabel = "col-form-label text-primary fs-5 me-2";
@@ -923,6 +923,56 @@
 								@if (Context.Request.Method == "POST")
 								{
 									<span asp-validation-for="PagePathNickName4" class="text-danger"></span>
+								}
+
+							</div>
+
+                            @* Псевдоним адреса (5) *@
+							<div>
+
+								<label asp-for="PagePathNickName5" class="@cssForLabel"></label>
+
+								<input asp-for="PagePathNickName5"
+                                    id="PagePathNickName5Input"
+                                    class="col-11 text-start"
+                                    aria-describedby="PagePathNickName5InputHelpBlock" />
+
+								<div id="PagePathNickName5InputHelpBlock" class="form-text">
+
+									<span class="fs-6 text-success">
+										псевдоним страницы (5)
+									</span>
+
+								</div>
+
+								@if (Context.Request.Method == "POST")
+								{
+									<span asp-validation-for="PagePathNickName5" class="text-danger"></span>
+								}
+
+							</div>
+
+                            @* Псевдоним адреса (6) *@
+							<div>
+
+								<label asp-for="PagePathNickName6" class="@cssForLabel"></label>
+
+								<input asp-for="PagePathNickName6"
+                                    id="PagePathNickName6Input"
+                                    class="col-11 text-start"
+                                    aria-describedby="PagePathNickName6InputHelpBlock" />
+
+								<div id="PagePathNickName6InputHelpBlock" class="form-text">
+
+									<span class="fs-6 text-success">
+										псевдоним страницы (6)
+									</span>
+
+								</div>
+
+								@if (Context.Request.Method == "POST")
+								{
+									<span asp-validation-for="PagePathNickName6" class="text-danger"></span>
 								}
 
 							</div>

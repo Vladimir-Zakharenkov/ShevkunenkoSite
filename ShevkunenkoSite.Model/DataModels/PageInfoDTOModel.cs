@@ -1,4 +1,4 @@
-﻿// Ignore Spelling: Loc Lastmod Changefreq Og
+// Ignore Spelling: Loc Lastmod Changefreq Og
 
 namespace ShevkunenkoSite.Models.DataModels;
 
@@ -75,6 +75,18 @@ public record class PageInfoDTOModel
     [Display(Name = "Псевдоним адреса (4) :")]
     [DataType(DataType.Text)]
     public string PagePathNickName4 { get; set; } = string.Empty;
+
+    [Required(AllowEmptyStrings = true)]
+    [DisplayFormat(ConvertEmptyStringToNull = false)]
+    [Display(Name = "Псевдоним адреса (5) :")]
+    [DataType(DataType.Text)]
+    public string PagePathNickName5 { get; set; } = string.Empty;
+
+    [Required(AllowEmptyStrings = true)]
+    [DisplayFormat(ConvertEmptyStringToNull = false)]
+    [Display(Name = "Псевдоним адреса (6) :")]
+    [DataType(DataType.Text)]
+    public string PagePathNickName6 { get; set; } = string.Empty;
 
     [Required(AllowEmptyStrings = true)]
     [DisplayFormat(ConvertEmptyStringToNull = false)]

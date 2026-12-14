@@ -1,4 +1,4 @@
-﻿@* data-ap-blacklist  - атрибут блока запрещающий подстановку рекламы *@
+@* data-ap-blacklist  - атрибут блока запрещающий подстановку рекламы *@
 
 @model FilmFileModel
 
@@ -54,47 +54,37 @@
                 <partial name="_FilmSchemaOrgPartial" model="@Model" />
 
                 @* Воспроизведение видео *@
-                <div id="videoScreen" class="div-adaptiv mx-auto mb-3" style="padding-bottom:@screenFormat">
+                <div id="videoScreen"
+                     class="div-adaptiv mx-auto mb-3"
+                     style="@($"padding-bottom: {screenFormat};")">
 
-                    @* Video -JS *@
                     @if (Model.CurrentVideoHost == Model.FilmContentUrl)
                     {
-                        <video id="my-video"
-                               class="video-js video-adaptiv px-1"
-                               controls
-                               preload="auto"
-                               width="@Model.FilmWidth"
-                               height="@Model.FilmHeight"
-                               poster="@posterForVideo"
-                               data-setup="{}">
+                        <video-player id="my-player">
 
-                            <source src="@Model.CurrentVideoHost" type="@Model.FilmMimeType" />
+                            <video-skin class="video-adaptiv"
+                                        style="display: block; width: 100%; height: 100%; --media-controls-before-start: visible;">
 
-                            <p class="vjs-no-js">
-                                To view this video please enable JavaScript, and consider upgrading to a web browser that
-                                <a href="https://videojs.com/html5-video-support/" target="_blank">supports HTML5 video</a>
-                            </p>
+                                <video id="my-video"
+                                       preload="metadata"
+                                       playsinline
+                                       poster="@posterForVideo">
 
-                        </video>
+                                    <source src="@Model.CurrentVideoHost"
+                                            type="@Model.FilmMimeType" />
 
-                        @* <script src="https://vjs.zencdn.net/8.23.7/video.min.js"></script> *@
-                        <script src="~/js/8-23-7-video.js"></script>
+                                </video>
 
-                        <script>
-                            var player = videojs('playerId', {
-                                html5: {
-                                    vhs: {
-                                        overrideNative: true
-                                    },
-                                    nativeAudioTracks: false,
-                                    nativeVideoTracks: false
-                                }
-                            });
-                        </script>
+                            </video-skin>
+
+                        </video-player>
                     }
                     else
                     {
-                        <iframe class="video-adaptiv" src="@Model.CurrentVideoHost" allowfullscreen></iframe>
+                        <iframe class="video-adaptiv"
+                                src="@Model.CurrentVideoHost"
+                                allowfullscreen>
+                        </iframe>
                     }
 
                 </div>
@@ -561,5 +551,30 @@
 </div>
 
 @section Scripts {
-    <script src="~/js/sync-heights.js" asp-append-version="true"></script>
+
+    @if (Model.CurrentVideoHost == Model.FilmContentUrl)
+    {
+        <script type="module"
+                src="~/lib/videojs-cdn-10.9.0/video.js"
+                asp-append-version="true">
+        </script>
+
+        <script>
+            document.getElementById('my-video')
+                ?.addEventListener('error', function () {
+                        console.error('Video error:', {
+                                code: this.error?.code,
+                                message: this.error?.message,
+                                source: this.currentSrc,
+                                networkState: this.networkState,
+                                readyState: this.readyState
+                    });
+
+                });
+        </script>
+    }
+
+    <script src="~/js/sync-heights.js"
+            asp-append-version="true">
+    </script>
 }
