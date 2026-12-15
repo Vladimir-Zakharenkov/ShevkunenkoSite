@@ -1,4 +1,3 @@
-﻿
 namespace ShevkunenkoSite.Services.TagHelpers;
 
 [HtmlTargetElement("div", Attributes = "pagination")]
@@ -205,5 +204,27 @@ public class PaginationOfItemsListTagHelper(
                 ">>",
                 "Следующая страница");
         }
+
+        // Информация о количестве отображаемых элементов
+        int totalItems = Paging.TotalItems;
+        int itemsPerPage = Paging.ItemsPerPage;
+
+        int firstItem = totalItems == 0
+            ? 0
+            : (currentPage - 1) * itemsPerPage + 1;
+
+        int lastItem = (int)Math.Min(
+            (long)currentPage * itemsPerPage,
+            totalItems);
+
+        TagBuilder itemsInfo = new("div");
+
+        itemsInfo.AddCssClass(
+            "w-100 text-center text-secondary small mt-2");
+
+        itemsInfo.InnerHtml.Append(
+            $"Показано {firstItem}–{lastItem} из {totalItems}");
+
+        output.Content.AppendHtml(itemsInfo);
     }
 }
