@@ -1,0 +1,32 @@
+.pagination-jump .pagination-jump-input {
+    width: 100px;
+    text-align: center;
+}
+
+.pagination-jump .pagination-jump-button {
+    min-width: 110px;
+    width: auto;
+    padding: 6px 20px;
+    font-size: 1rem;
+    border-radius: 6px;
+    box-shadow: 5px 5px 6px #00000066;
+    transition: background-color .2s ease, color .2s ease;
+}
+
+.pagination-jump .pagination-jump-button:hover:not(:disabled),
+.pagination-jump .pagination-jump-button:active:not(:disabled) {
+    background-color: #dc3545;
+    border-color: #dc3545 !important;
+    color: #fff;
+}
+
+.pagination-jump .pagination-jump-button:focus-visible {
+    outline: 2px solid #dc3545;
+    outline-offset: 3px;
+}
+
+.pagination-jump .pagination-jump-button:disabled {
+    opacity: .5;
+    cursor: not-allowed;
+    pointer-events: auto;
+}

@@ -1,3 +1,4 @@
+﻿
 namespace ShevkunenkoSite.Services.TagHelpers;
 
 [HtmlTargetElement("div", Attributes = "pagination")]
@@ -20,6 +21,8 @@ public class PaginationOfItemsListTagHelper(
     private const string FilmPhotoAlbumAction = "FilmPhotoAlbum";
 
     private const int VisiblePagesAroundCurrent = 2;
+    private const int PageJumpThreshold = 20;
+    private const int PageUrlMarker = int.MaxValue;
 
     public override void Process(
         TagHelperContext context,
@@ -226,5 +229,73 @@ public class PaginationOfItemsListTagHelper(
             $"Показано {firstItem}–{lastItem} из {totalItems}");
 
         output.Content.AppendHtml(itemsInfo);
+
+        // Прямой переход на страницу при большом количестве страниц.
+        if (totalPages > PageJumpThreshold)
+        {
+            string marker = PageUrlMarker.ToString(
+                System.Globalization.CultureInfo.InvariantCulture);
+            string? template = GetPageUrl(PageUrlMarker);
+            string? checkUrl = GetPageUrl(PageUrlMarker - 1);
+
+            // Проверяем, что заменяется именно номер страницы,
+            // а остальные параметры маршрута остаются неизменными.
+            if (template is not null
+                && template.Split(marker, StringSplitOptions.None).Length == 2
+                && template.Replace(marker, (PageUrlMarker - 1).ToString(
+                    System.Globalization.CultureInfo.InvariantCulture),
+                    StringComparison.Ordinal) == checkUrl)
+            {
+                TagBuilder jump = new("div");
+                jump.AddCssClass("pagination-jump w-100 mt-3 text-center");
+                jump.Attributes["data-page-url"] = template;
+                jump.Attributes["data-page-marker"] = marker;
+                jump.Attributes["data-total-pages"] = totalPages.ToString(
+                    System.Globalization.CultureInfo.InvariantCulture);
+
+                string inputId = $"page-jump-{context.UniqueId}";
+                string messageId = $"{inputId}-message";
+
+                TagBuilder controls = new("div");
+                controls.AddCssClass("d-flex flex-wrap justify-content-center align-items-center gap-2");
+
+                TagBuilder label = new("label");
+                label.Attributes["for"] = inputId;
+                label.InnerHtml.Append("Перейти на страницу:");
+                controls.InnerHtml.AppendHtml(label);
+
+                TagBuilder input = new("input");
+                input.TagRenderMode = TagRenderMode.SelfClosing;
+                input.AddCssClass("form-control pagination-jump-input");
+                input.Attributes["id"] = inputId;
+                input.Attributes["type"] = "number";
+                input.Attributes["min"] = "1";
+                input.Attributes["max"] = jump.Attributes["data-total-pages"];
+                input.Attributes["step"] = "1";
+                input.Attributes["required"] = "required";
+                input.Attributes["inputmode"] = "numeric";
+                input.Attributes["value"] = currentPage.ToString(
+                    System.Globalization.CultureInfo.InvariantCulture);
+                input.Attributes["aria-describedby"] = messageId;
+                controls.InnerHtml.AppendHtml(input);
+
+                TagBuilder button = new("button");
+                button.Attributes["type"] = "button";
+                button.Attributes["disabled"] = "disabled";
+                button.AddCssClass("btn btn-outline-dark border border-1 border-secondary rounded ten pagination-jump-button");
+                button.InnerHtml.Append("Перейти");
+                controls.InnerHtml.AppendHtml(button);
+                jump.InnerHtml.AppendHtml(controls);
+
+                TagBuilder message = new("div");
+                message.Attributes["id"] = messageId;
+                message.Attributes["aria-live"] = "polite";
+                message.AddCssClass("pagination-jump-message small text-secondary mt-2");
+                message.InnerHtml.Append($"Допустимый диапазон: от 1 до {totalPages}");
+                jump.InnerHtml.AppendHtml(message);
+                output.Content.AppendHtml(jump);
+            }
+        }
+
     }
 }

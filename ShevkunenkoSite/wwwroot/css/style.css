@@ -13349,3 +13349,30 @@ img.maxwidth80px {
   grid-template-columns: repeat(3, 1fr);
   grid-gap: 1rem;
 }
+
+input.form-control.pagination-jump-input {
+  width: 100px;
+  min-width: 100px;
+  max-width: 100px;
+  flex: 0 0 100px;
+  margin: 0;
+  text-align: center;
+}
+
+button.btn.pagination-jump-button {
+  width: auto;
+  min-width: 100px;
+  flex: 0 0 auto;
+  padding: 6px 14px;
+  background-color: #faf6f7;
+  color: #212529;
+  border: 1px solid #808080;
+  border-radius: 6px;
+  box-shadow: 5px 5px 5px #808080;
+  transition: background-color 0.2s, color 0.2s, border-color 0.2s;
+}
+button.btn.pagination-jump-button:hover, button.btn.pagination-jump-button:active, button.btn.pagination-jump-button:focus-visible {
+  background-color: #dc3545;
+  border-color: #dc3545;
+  color: #fff;
+}
