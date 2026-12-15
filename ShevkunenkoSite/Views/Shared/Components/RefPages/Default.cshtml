@@ -1,4 +1,4 @@
-﻿@* data-ap-blacklist - отключить рекламу в блоке *@
+@* data-ap-blacklist - отключить рекламу в блоке *@
 
 @model RefPagesViewModel
 
@@ -10,7 +10,7 @@
         @if (Model.LinksToPagesByGuid.Count < 4)
         {
             @* Если ссылок меньше 3 - укрупняем картинку ссылки *@
-            <div class="row row-cols-3 g-sm-1 g-md-2 g-lg-3 gy-2 justify-content-center mt-3">
+            <div data-ref-pagination class="row row-cols-3 g-sm-1 g-md-2 g-lg-3 gy-2 justify-content-center mt-3">
 
                 <hr class="liniya" />
 
@@ -24,7 +24,7 @@
         else
         {
             @* Стандартный размер картинки ссылки *@
-            <div class="row row-cols-3 row-cols-lg-4 row-cols-xxl-5 g-sm-1 g-md-2 g-lg-3 gy-2 justify-content-center mt-3">
+            <div data-ref-pagination class="row row-cols-3 row-cols-lg-4 row-cols-xxl-5 g-sm-1 g-md-2 g-lg-3 gy-2 justify-content-center mt-3">
 
                 <hr class="liniya" />
 
@@ -47,7 +47,7 @@
         @* Если ссылок меньше 3 - укрупняем картинку ссылки *@
         @if (Model.LinksToPagesByGuid2.Count < 3)
         {
-            <div class="row row-cols-2 row-cols-lg-3 g-sm-1 g-md-2 g-lg-3 gy-2 justify-content-center mt-3">
+            <div data-ref-pagination class="row row-cols-2 row-cols-lg-3 g-sm-1 g-md-2 g-lg-3 gy-2 justify-content-center mt-3">
 
                 <hr class="liniya" />
 
@@ -61,7 +61,7 @@
         @* Стандартный размер картинки ссылки *@
         else
         {
-            <div class="row row-cols-3 row-cols-lg-4 row-cols-xxl-5 g-sm-1 g-md-2 g-lg-3 gy-2 justify-content-center mt-3">
+            <div data-ref-pagination class="row row-cols-3 row-cols-lg-4 row-cols-xxl-5 g-sm-1 g-md-2 g-lg-3 gy-2 justify-content-center mt-3">
 
                 <hr class="liniya" />
 
@@ -90,7 +90,7 @@
                     <partial name="_HeadingPartial"
                              model='(caption, "H2")' />
 
-                    <div class="row row-cols-3 row-cols-lg-4 row-cols-xxl-5 g-3 p-2 my-3 bg-primary-subtle justify-content-center block-shadow">
+                    <div data-ref-pagination class="row row-cols-3 row-cols-lg-4 row-cols-xxl-5 g-3 p-2 my-3 bg-primary-subtle justify-content-center block-shadow">
 
                         @foreach (var item in listOfFilms)
                         {
@@ -139,7 +139,7 @@
                         <partial name="_HeadingPartial"
                                  model='(caption, "H2")' />
 
-                        <div class="row row-cols-3 row-cols-lg-4 row-cols-xxl-5 g-3 p-2 my-3 bg-info-subtle justify-content-center block-shadow">
+                        <div data-ref-pagination class="row row-cols-3 row-cols-lg-4 row-cols-xxl-5 g-3 p-2 my-3 bg-info-subtle justify-content-center block-shadow">
 
                             @foreach (var itemOfList in listOfPages)
                             {

@@ -1,4 +1,4 @@
-﻿@{
+@{
     var backgroundLeft = Random.Shared.Next(100);
 
     var backgroundRight = backgroundLeft + 1;
@@ -58,6 +58,8 @@
 
     @* Скрипты для каждой страницы *@
     <partial name="_FooterScriptsPartial" />
+
+    <script src="~/js/ref-pages-pagination.js" asp-append-version="true" defer></script>
 
     @* Скрипты для отдельной страницы в Section "Scripts" *@
     @await RenderSectionAsync("Scripts", required: false)
