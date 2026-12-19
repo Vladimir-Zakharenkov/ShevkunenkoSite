@@ -1,4 +1,4 @@
-﻿//Ignore Spelling: Org
+//Ignore Spelling: Org
 using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using System.Text.RegularExpressions;
@@ -140,35 +140,49 @@ public partial class FilmsController(
 
         #region Кадры слева и справа от фильма
 
-        var listOfPictures = from m in imageContext.ImageFiles
-                             .Where(p => p.SearchFilter != null &&
-                                         p.SearchFilter.Contains(filmItem.FilmCaption + "#film-album#"))
-                             select m;
+        // Название фильма, из которого фактически получены кадры.
+        var frameAlbumFilmCaption = filmItem.FilmCaption;
+        bool usesFallbackFrameAlbum = false;
+        List<ImageFileModel> picturesList = [];
 
         if (filmItem.FilmForPictureId != null)
         {
-            FilmFileModel? filmForPictureAround = await filmContext.FilmFiles
+            usesFallbackFrameAlbum = true;
+
+            var filmForPictureAround = await filmContext.FilmFiles
                 .AsNoTracking()
                 .FirstOrDefaultAsync(film => film.FilmFileModelId == filmItem.FilmForPictureId);
 
             if (filmForPictureAround is not null)
             {
+                // Сохраняем выбранный фильм для информационного блока представления.
                 filmItem.FilmForPictureAround = filmForPictureAround;
 
-                if (await imageContext.ImageFiles
+                picturesList = await imageContext.ImageFiles
+                    .AsNoTracking()
                     .Where(img => img.SearchFilter != null &&
                                   img.SearchFilter.Contains(filmForPictureAround.FilmCaption + "#film-album#"))
-                    .AnyAsync())
+                    .ToListAsync();
+
+                if (picturesList.Count > 0)
                 {
-                    listOfPictures = from m in imageContext.ImageFiles
-                                     .Where(p => p.SearchFilter != null &&
-                                                 p.SearchFilter.Contains(filmForPictureAround.FilmCaption + "#film-album#"))
-                                     select m;
+                    frameAlbumFilmCaption = filmForPictureAround.FilmCaption;
+                    usesFallbackFrameAlbum = false;
                 }
             }
         }
 
-        List<ImageFileModel> picturesList = await listOfPictures.ToListAsync();
+        if (picturesList.Count == 0)
+        {
+            picturesList = await imageContext.ImageFiles
+                .AsNoTracking()
+                .Where(img => img.SearchFilter != null &&
+                              img.SearchFilter.Contains(filmItem.FilmCaption + "#film-album#"))
+                .ToListAsync();
+        }
+
+        ViewData["FrameAlbumFilmCaption"] = frameAlbumFilmCaption;
+        ViewData["UsesFallbackFrameAlbum"] = usesFallbackFrameAlbum;
 
         if (picturesList.Count > 0)
         {
@@ -706,7 +720,7 @@ public partial class FilmsController(
 
             if (!string.IsNullOrEmpty(addFilm.FilmFileName))
             {
-                addFilm.FilmContentUrl = new Uri("https://sergeyshef.ru/video/" + addFilm.FilmFileName);
+                addFilm.FilmContentUrl = new Uri("https://shevkunenko.ru/video/" + addFilm.FilmFileName);
             }
 
             if (filmItem.FilmYouTube != null)
@@ -1465,7 +1479,7 @@ public partial class FilmsController(
 
             if (!string.IsNullOrEmpty(filmUpdate.FilmFileName))
             {
-                filmUpdate.FilmContentUrl = new Uri("https://sergeyshef.ru/video/" + filmUpdate.FilmFileName);
+                filmUpdate.FilmContentUrl = new Uri("https://shevkunenko.ru/video/" + filmUpdate.FilmFileName);
             }
 
             if (editFilm.FilmYouTube != null)

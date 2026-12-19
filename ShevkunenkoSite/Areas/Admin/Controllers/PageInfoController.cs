@@ -128,18 +128,64 @@ public class PageInfoController(
 
             #region Текстовый файл для страницы
 
+            List<string> textReadWarnings = [];
+
             if (pageItem.TextInfo != null)
             {
                 var textItem = pageItem.TextInfo;
 
-                using StreamReader clearText = new(rootPath + DataConfig.TextsFolderPath + textItem.FolderForText + textItem.TxtFileName);
+                async Task<string> ReadPageTextAsync(string? fileName, string fileType)
+                {
+                    if (string.IsNullOrWhiteSpace(fileName))
+                    {
+                        textReadWarnings.Add($"Не задано имя файла {fileType}.");
+                        return string.Empty;
+                    }
 
-                pageItem.ClearText = clearText.ReadToEnd();
+                    try
+                    {
+                        // В БД могут встречаться разделители путей Windows и Linux.
+                        static string NormalizeSeparators(string value) =>
+                            value.Replace('\\', Path.DirectorySeparatorChar)
+                                .Replace('/', Path.DirectorySeparatorChar);
 
-                using StreamReader htmlText = new(rootPath + DataConfig.TextsFolderPath + textItem.FolderForText + textItem.HtmlFileName);
+                        var textsRoot = Path.GetFullPath(Path.Combine(
+                            rootPath,
+                            NormalizeSeparators(DataConfig.TextsFolderPath).TrimStart(Path.DirectorySeparatorChar)));
+                        var folder = NormalizeSeparators(textItem.FolderForText ?? string.Empty)
+                            .TrimStart(Path.DirectorySeparatorChar);
+                        var filePath = Path.GetFullPath(Path.Combine(textsRoot, folder, NormalizeSeparators(fileName)));
 
-                pageItem.HtmlText = htmlText.ReadToEnd();
+                        var relativePath = Path.GetRelativePath(textsRoot, filePath);
+                        if (Path.IsPathRooted(relativePath) ||
+                            relativePath == ".." ||
+                            relativePath.StartsWith(".." + Path.DirectorySeparatorChar, StringComparison.Ordinal) ||
+                            relativePath.StartsWith(".." + Path.AltDirectorySeparatorChar, StringComparison.Ordinal))
+                        {
+                            textReadWarnings.Add($"Путь к файлу {fileType} выходит за пределы папки текстов.");
+                            return string.Empty;
+                        }
+
+                        if (!System.IO.File.Exists(filePath))
+                        {
+                            textReadWarnings.Add($"Файл {fileType} отсутствует или недоступен на диске.");
+                            return string.Empty;
+                        }
+
+                        return await System.IO.File.ReadAllTextAsync(filePath, HttpContext.RequestAborted);
+                    }
+                    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+                    {
+                        textReadWarnings.Add($"Не удалось прочитать файл {fileType}.");
+                        return string.Empty;
+                    }
+                }
+
+                pageItem.ClearText = await ReadPageTextAsync(textItem.TxtFileName, "TXT");
+                pageItem.HtmlText = await ReadPageTextAsync(textItem.HtmlFileName, "HTML");
             }
+
+            ViewData["TextReadWarnings"] = textReadWarnings;
 
             #endregion
 
@@ -156,12 +202,12 @@ public class PageInfoController(
 #pragma warning restore CA1862
 
             pageItem.LinksFromPagesByGuid = [.. referringPages
-                .Where(p => p.RefPages != null && p.RefPages.ToLower().Contains(currentPageGuid))
+                .Where(p => ParsePageReferenceIds(p.RefPages).Contains(pageItem.PageInfoModelId))
                 .DistinctBy(p => p.PageInfoModelId)
                 .OrderBy(p => p.SortOfPage)];
 
             pageItem.LinksFromPagesByGuid2 = [.. referringPages
-                .Where(p => p.RefPages2 != null && p.RefPages2.ToLower().Contains(currentPageGuid))
+                .Where(p => ParsePageReferenceIds(p.RefPages2).Contains(pageItem.PageInfoModelId))
                 .DistinctBy(p => p.PageInfoModelId)
                 .OrderBy(p => p.SortOfPage)];
 
@@ -174,9 +220,8 @@ public class PageInfoController(
             if (!string.IsNullOrEmpty(pageItem.PageFilter))
             {
                 string[] pageFilters = [.. pageItem.PageFilter
-                    .Split(',', StringSplitOptions.RemoveEmptyEntries)
-                    .Select(filter => filter.Trim())
-                    .Distinct(StringComparer.Ordinal)];
+                    .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                    .Distinct(StringComparer.OrdinalIgnoreCase)];
 
                 if (pageFilters.Length > 0)
                 {
@@ -190,7 +235,8 @@ public class PageInfoController(
                     {
                         List<PageInfoModel> pages = matchingPages
                             .Where(p => p.PageFilterOut != null &&
-                                p.PageFilterOut.Contains(filter + ',', StringComparison.OrdinalIgnoreCase))
+                                p.PageFilterOut.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                                    .Contains(filter, StringComparer.OrdinalIgnoreCase))
                             .Distinct()
                             .OrderBy(p => p.SortOfPage)
                             .ToList();
@@ -244,11 +290,9 @@ public class PageInfoController(
 
             if (!string.IsNullOrEmpty(pageItem.PageFilterOut))
             {
-                string[] pageFiltersOut = pageItem.PageFilterOut
-                    .Split(',', StringSplitOptions.RemoveEmptyEntries)
-                    .Select(filter => filter.Trim())
-                    .Distinct(StringComparer.Ordinal)
-                    .ToArray();
+                string[] pageFiltersOut = [.. pageItem.PageFilterOut
+                    .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                    .Distinct(StringComparer.OrdinalIgnoreCase)];
 
                 if (pageFiltersOut.Length > 0)
                 {
@@ -262,7 +306,8 @@ public class PageInfoController(
                     {
                         List<PageInfoModel> pages = matchingPages
                             .Where(p => p.PageFilter != null &&
-                                p.PageFilter.Contains(filter + ',', StringComparison.OrdinalIgnoreCase))
+                                p.PageFilter.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                                    .Contains(filter, StringComparer.OrdinalIgnoreCase))
                             .Distinct()
                             .OrderBy(p => p.SortOfPage)
                             .ToList();
@@ -283,20 +328,27 @@ public class PageInfoController(
             {
                 string[] videoFilterOut = pageItem.VideoFilterOut.Split(
                     ',',
-                    StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+                    StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
+                    .Distinct(StringComparer.OrdinalIgnoreCase)
+                    .ToArray();
 
                 foreach (string filter in videoFilterOut)
                 {
                     var listOfFilm = await filmContext.FilmFiles
                         .Where(film => film.SearchFilterForFilm != null
-                                    && film.SearchFilterForFilm.Contains(filter + ','))
+                                    && film.SearchFilterForFilm.Contains(filter))
                         .ToListAsync();
 
-                    if (listOfFilm.Count > 0)
+                    var exactFilms = listOfFilm
+                        .Where(film => film.SearchFilterForFilm != null &&
+                            film.SearchFilterForFilm.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                                .Contains(filter, StringComparer.OrdinalIgnoreCase))
+                        .DistinctBy(film => film.FilmFileModelId)
+                        .OrderBy(film => film.FilmDatePublished)
+                        .ToList();
+                    if (exactFilms.Count > 0)
                     {
-                        pageItem.DictionaryOfFilms[filter] = [.. listOfFilm
-                            .Distinct()
-                            .OrderBy(film => film.FilmDatePublished)];
+                        pageItem.DictionaryOfFilms[filter] = [.. exactFilms];
                     }
                 }
             }
@@ -309,13 +361,14 @@ public class PageInfoController(
 
             if (!string.IsNullOrEmpty(pageItem.VideoFilterOut))
             {
-                string[] videoFilterOut = pageItem.VideoFilterOut.Split(',', StringSplitOptions.RemoveEmptyEntries);
+                string[] videoFilterOut = pageItem.VideoFilterOut.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                    .Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
 
                 if (videoFilterOut.Length > 0)
                 {
                     for (int i = 0; i < videoFilterOut.Length; i++)
                     {
-                        if (await movieContext.MovieFiles.Where(p => p.SearchFilter.Contains(videoFilterOut[i].Trim() + ',')).AnyAsync())
+                        if (await movieContext.MovieFiles.Where(p => p.SearchFilter != null && p.SearchFilter.Contains(videoFilterOut[i] + ',') && p.MovieInMainList == true).AnyAsync())
                         {
                             VideoLinksViewModel videoLinksViewModel = new()
                             {
@@ -339,9 +392,10 @@ public class PageInfoController(
 
             pageItem.DictionaryOfLinksByFotoFilterOut = [];
 
-            if (pageItem.PhotoFilterOut != null && pageItem.PhotoFilterOut != string.Empty)
+            if (!string.IsNullOrWhiteSpace(pageItem.PhotoFilterOut))
             {
-                string[] pictureFiltersOut = pageItem.PhotoFilterOut.Split(',', StringSplitOptions.RemoveEmptyEntries);
+                string[] pictureFiltersOut = pageItem.PhotoFilterOut.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                    .Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
 
                 if (pictureFiltersOut.Length > 0)
                 {
@@ -361,138 +415,82 @@ public class PageInfoController(
 
             #region Кадры слева и справа от текста
 
+            // Одна функция распределения кадров; один кадр по-прежнему показывается с обеих сторон.
+            void SetFrames(ImageFileModel[] images)
+            {
+                var shuffled = images.Length > 1 ? images.Shuffle().ToArray() : images;
+                pageItem.FramesAroundMainContent = new FramesAroundMainContentModel
+                {
+                    FramesOnTheLeft = shuffled.Length > 1
+                        ? [.. shuffled.Take(shuffled.Length / 2)]
+                        : [.. shuffled],
+                    FramesOnTheRight = shuffled.Length > 1
+                        ? [.. shuffled.Skip(shuffled.Length / 2)]
+                        : [.. shuffled]
+                };
+            }
+
             var audioForPage = pageItem.AudioInfoId == null
                 ? null
                 : await audioFileContext.AudioFiles
+                    .AsNoTracking()
                     .Include(aBook => aBook.AudioBookModel)
                     .FirstOrDefaultAsync(audio => audio.AudioInfoModelId == pageItem.AudioInfoId);
 
             if (audioForPage != null)
             {
+                var albumCaption = audioForPage.AudioBookModel?.BookForAudioBook?.CaptionOfText;
 
-                if (audioForPage.AudioBookModel != null
-                        && audioForPage.AudioBookModel.BookForAudioBook != null
-                        && await imageContext.ImageFiles
-                                       .Where(img => img.SearchFilter != null && img.SearchFilter.Contains(audioForPage.AudioBookModel.BookForAudioBook.CaptionOfText.Replace(' ', '-') + "#album#"))
-                                       .AnyAsync())
+                if (!string.IsNullOrWhiteSpace(albumCaption))
                 {
+                    var albumFilter = albumCaption.Replace(' ', '-') + "#album#";
                     var listOfPictures = await imageContext.ImageFiles
-                       .Where(p => p.SearchFilter != null && p.SearchFilter.Contains(audioForPage.AudioBookModel.BookForAudioBook.CaptionOfText.Replace(' ', '-') + "#album#"))
-                       .ToArrayAsync(); ;
+                        .AsNoTracking()
+                        .Where(img => img.SearchFilter != null && img.SearchFilter.Contains(albumFilter))
+                        .ToArrayAsync();
 
-                    listOfPictures = [.. listOfPictures.Shuffle()];
-
-                    if (listOfPictures.Length > 1)
-                    {
-                        pageItem.FramesAroundMainContent = new FramesAroundMainContentModel
-                        {
-                            FramesOnTheLeft = [.. listOfPictures.Take(listOfPictures.Length / 2)],
-                            FramesOnTheRight = [.. listOfPictures.Skip(listOfPictures.Length / 2)]
-                        };
-                    }
-                    else
-                    {
-                        pageItem.FramesAroundMainContent = new FramesAroundMainContentModel
-                        {
-                            FramesOnTheLeft = [.. listOfPictures],
-                            FramesOnTheRight = [.. listOfPictures]
-                        };
-                    }
+                    SetFrames(listOfPictures);
                 }
                 else
                 {
-                    pageItem.FramesAroundMainContent = new FramesAroundMainContentModel
-                    {
-                        FramesOnTheLeft = [],
-                        FramesOnTheRight = []
-                    };
+                    SetFrames([]);
                 }
             }
 
-            if (pageItem.OgType == "book")
+            if (string.Equals(pageItem.OgType, "book", StringComparison.OrdinalIgnoreCase))
             {
-                if (pageItem.RoutData.Contains("bookid", StringComparison.CurrentCultureIgnoreCase))
+                var query = Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(pageItem.RoutData ?? string.Empty);
+
+                // Сохраняем прежний приоритет: bookcaption может заменить кадры, найденные по bookid.
+                string? bookFilter = null;
+
+                if (query.TryGetValue("bookid", out var bookIdValues) &&
+                    Guid.TryParse(bookIdValues.LastOrDefault(), out var bookGuid))
                 {
-                    string[] routData = pageItem.RoutData[1..].Split('&');
+                    var bookForPage = await bookAndArticleContext.BooksAndArticles
+                        .AsNoTracking()
+                        .FirstOrDefaultAsync(book => book.BooksAndArticlesModelId == bookGuid);
 
-                    var dictionaryOfRoutdata = routData.Select(part => part.Split('=')).ToDictionary(split => split[0], split => split[1]);
-
-                    if (Guid.TryParse(dictionaryOfRoutdata["bookid"], out var bookGuid))
-                    {
-                        var bookForPage = await bookAndArticleContext.BooksAndArticles
-                            .FirstOrDefaultAsync(book => book.BooksAndArticlesModelId == bookGuid);
-                        if (bookForPage != null)
-                        {
-
-#pragma warning disable CA1862
-                            var imageItems = await imageContext.ImageFiles
-                                                            .Where(img => img.SearchFilter != null && img.SearchFilter.ToLower().Contains(bookForPage.CaptionOfText.ToLower()))
-                                                            .ToArrayAsync();
-#pragma warning restore CA1862
-
-                            imageItems = [.. imageItems.Shuffle()];
-
-                            if (imageItems.Length > 1)
-                            {
-                                pageItem.FramesAroundMainContent = new FramesAroundMainContentModel
-                                {
-                                    FramesOnTheLeft = [.. imageItems.Take(imageItems.Length / 2)],
-                                    FramesOnTheRight = [.. imageItems.Skip(imageItems.Length / 2)]
-                                };
-                            }
-                            else
-                            {
-                                pageItem.FramesAroundMainContent = new FramesAroundMainContentModel
-                                {
-                                    FramesOnTheLeft = [.. imageItems],
-                                    FramesOnTheRight = [.. imageItems]
-                                };
-                            }
-                        }
-                    }
+                    bookFilter = bookForPage?.CaptionOfText;
                 }
 
-                if (pageItem.RoutData.Contains("bookcaption", StringComparison.CurrentCultureIgnoreCase))
+                if (query.TryGetValue("bookcaption", out var captionValues) &&
+                    !string.IsNullOrWhiteSpace(captionValues.LastOrDefault()))
                 {
-                    string[] routData = pageItem.RoutData[1..].Split('&');
+                    bookFilter = captionValues.LastOrDefault();
+                }
 
-                    var dictionaryOfRoutdata = routData.Select(part => part.Split('=')).ToDictionary(split => split[0], split => split[1]);
+                if (!string.IsNullOrWhiteSpace(bookFilter))
+                {
+                    var normalizedFilter = bookFilter.ToLowerInvariant();
 
-#pragma warning restore CA1862
                     var imageItems = await imageContext.ImageFiles
-                        .Where(img => img.SearchFilter != null && img.SearchFilter.ToLower().Contains(dictionaryOfRoutdata["bookcaption"].ToLower()))
+                        .AsNoTracking()
+                        .Where(img => img.SearchFilter != null &&
+                                      img.SearchFilter.ToLower().Contains(normalizedFilter))
                         .ToArrayAsync();
-                    if (imageItems.Length > 0)
-                    {
 
-                        imageItems = [.. imageItems.Shuffle()];
-
-                        if (imageItems.Length > 1)
-                        {
-                            pageItem.FramesAroundMainContent = new FramesAroundMainContentModel
-                            {
-                                FramesOnTheLeft = [.. imageItems.Take(imageItems.Length / 2)],
-                                FramesOnTheRight = [.. imageItems.Skip(imageItems.Length / 2)]
-                            };
-                        }
-                        else
-                        {
-                            pageItem.FramesAroundMainContent = new FramesAroundMainContentModel
-                            {
-                                FramesOnTheLeft = [.. imageItems],
-                                FramesOnTheRight = [.. imageItems]
-                            };
-                        }
-                    }
-                    else
-                    {
-                        pageItem.FramesAroundMainContent = new FramesAroundMainContentModel
-                        {
-                            FramesOnTheLeft = [],
-                            FramesOnTheRight = []
-                        };
-                    }
-#pragma warning disable CA1862
+                    SetFrames(imageItems);
                 }
             }
 
@@ -3143,6 +3141,7 @@ public class PageInfoController(
         var parameter = System.Linq.Expressions.Expression.Parameter(typeof(PageInfoModel), "page");
         var property = System.Linq.Expressions.Expression.Property(parameter, propertyName);
         var containsMethod = typeof(string).GetMethod(nameof(string.Contains), [typeof(string)])!;
+        var lowerMethod = typeof(string).GetMethod(nameof(string.ToLower), Type.EmptyTypes)!;
         System.Linq.Expressions.Expression? predicate = null;
 
         foreach (string filter in filters)
@@ -3150,8 +3149,9 @@ public class PageInfoController(
             var nonNull = System.Linq.Expressions.Expression.NotEqual(
                 property, System.Linq.Expressions.Expression.Constant(null, typeof(string)));
             var contains = System.Linq.Expressions.Expression.Call(
-                property, containsMethod,
-                System.Linq.Expressions.Expression.Constant(filter + ','));
+                System.Linq.Expressions.Expression.Call(property, lowerMethod),
+                containsMethod,
+                System.Linq.Expressions.Expression.Constant(filter.ToLowerInvariant()));
             var clause = System.Linq.Expressions.Expression.AndAlso(nonNull, contains);
             predicate = predicate is null
                 ? clause

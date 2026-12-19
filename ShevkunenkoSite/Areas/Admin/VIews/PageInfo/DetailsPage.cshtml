@@ -1,31 +1,43 @@
+@using Microsoft.AspNetCore.Mvc
+
 @model PageInfoModel
 
 @Html.AntiForgeryToken()
 
 @{
-    int i = 0;
-
     int innerAccordion = 0;
 
-    string cssForLabel = "col-form-label text-primary fs-5 me-2";
+    const string cssForLabel = "col-form-label text-primary fs-5 me-2";
+    const string actionButton = "btn py-1 m-2 block-shadow minwidth100px";
+    const string textForAccordionBtn = "form-label fs-5 mb-1";
 
-    string actionButton = "btn py-1 m-2 block-shadow minwidth100px";
-
-    string textForAccordionBtn = "form-label fs-5 mb-1";
-
-    // строка из БД, например: "filmId=42&sort=new&page=3"
-    var rawQuery = Model.RoutData ?? "";
-
-    // словарь данных запроса
-    var routeData = new Dictionary<string, string>();
-
-    foreach (var pair in rawQuery.TrimStart('?').Split('&', StringSplitOptions.RemoveEmptyEntries))
+    // QueryHelpers поддерживает URL-кодирование, '+' и повторяющиеся параметры.
+    var routeData = new Microsoft.AspNetCore.Routing.RouteValueDictionary();
+    foreach (var pair in Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(Model.RoutData ?? string.Empty))
     {
-        var kv = pair.Split('=', 2);
-
-        if (kv.Length == 2)
-            routeData[Uri.UnescapeDataString(kv[0])] = Uri.UnescapeDataString(kv[1]);
+        routeData[pair.Key] = pair.Value.LastOrDefault() ?? string.Empty;
     }
+
+    var pageArea = (Model.PageArea ?? string.Empty).Trim('/');
+    var controllerName = (Model.Controller ?? string.Empty).Trim('/');
+    var actionName = (Model.Action ?? string.Empty).Trim('/');
+    routeData["area"] = pageArea;
+
+    // Один URL для кнопок, предпросмотра адреса и буфера обмена.
+    string? pageUrl = Model.PageAsRazorPage
+        ? (!string.IsNullOrWhiteSpace(Model.PageLoc) ? Url.Page(Model.PageLoc, null, routeData) : null)
+        : (!string.IsNullOrWhiteSpace(controllerName) && !string.IsNullOrWhiteSpace(actionName)
+            ? Url.Action(actionName, controllerName, routeData)
+            : null);
+
+    var aliases = new[]
+    {
+        Model.PagePathNickName, Model.PagePathNickName2, Model.PagePathNickName3,
+        Model.PagePathNickName4, Model.PagePathNickName5, Model.PagePathNickName6
+    };
+
+    var pageIcon = Model.IconType?.IconList?.FirstOrDefault(icon => icon.IconFileName == "ms-tile-558.webp");
+    var textReadWarnings = ViewData["TextReadWarnings"] as IReadOnlyList<string> ?? Array.Empty<string>();
 
     // JS-безопасное кодирование строк для атрибута onclick
     static string JsEnc(string? value)
@@ -45,20 +57,29 @@
         {
             @foreach (var item in Model.FramesAroundMainContent.FramesOnTheLeft)
             {
-                <a href="@item.ImagePath/@(string.IsNullOrEmpty(item.WebImageHDFileName) == false ? item.WebImageHDFileName : item.WebImageFileName)"
-                   class="" title="@item.ImageAltTitle" onclick="this.target='_blank'">
+                var fileName = !string.IsNullOrWhiteSpace(item.WebImageHDFileName)
+                    ? item.WebImageHDFileName
+                    : !string.IsNullOrWhiteSpace(item.WebImageFileName)
+                        ? item.WebImageFileName
+                        : item.ImageFileName;
 
+                if (!string.IsNullOrWhiteSpace(fileName))
+                {
+                    <a href="@Url.Content($"{item.ImagePath}/{fileName}")"
+                       title="@item.ImageAltTitle" target="_blank" rel="noopener noreferrer">
+
+                        <vc:view-image image-id="@item.ImageFileModelId" css-class="my-2 w-100 block-shadow imageref"
+                                       icon-type="webicon200AI" />
+
+                    </a>
+                }
+                else
+                {
                     <vc:view-image image-id="@item.ImageFileModelId" css-class="my-2 w-100 block-shadow imageref"
                                    icon-type="webicon200AI" />
-
-                </a>
+                }
             }
         }
-        else
-        {
-            <div class="col-2 d-none d-lg-block"></div>
-        }
-
     </div>
 
     @* Блок значений *@
@@ -118,7 +139,7 @@
             </div>
         }
 
-        @if (Model.FilmFileModel != null && !string.IsNullOrEmpty(Model.FilmFileModel.FilmFileName))
+        @if (Model.FilmFileModel != null)
         {
             @* Карточка фильма (film) *@
             <h2 class="text-center text_shadow py-2">
@@ -127,17 +148,23 @@
 
             <div class="d-table border border-2 mx-auto p-3 mb-3">
 
-                <p class="text-center text-primary mb-2 fluid-font-size">
+                @if (!string.IsNullOrWhiteSpace(Model.FilmFileModel.FilmFileName))
+                {
+                    <p class="text-center text-primary mb-2 fluid-font-size">
 
-                    <button type="button" class="d-block fs-5 fade-bg mx-auto mb-3 block-shadow text_shadow imageref"
-                            onclick="openFolder('film', '@Model.FilmFileModel.FilmFileModelId')">
+                        <button type="button" class="d-block fs-5 fade-bg mx-auto mb-3 block-shadow text_shadow imageref"
+                                onclick="openFolder('film', '@Model.FilmFileModel.FilmFileModelId')">
 
-                        @(DataConfig.MovieFoldersPath + "\\" + Model.FilmFileModel.FilmFileName) 📂
+                            @(DataConfig.MovieFoldersPath + "\\" + Model.FilmFileModel.FilmFileName) 📂
 
-                    </button>
+                        </button>
 
-                </p>
-
+                    </p>
+                }
+                else
+                {
+                    <p class="text-center text-danger mb-2">Локальный файл фильма не задан.</p>
+                }
                 <p>
 
                     <span class="d-block mb-2 fluid-font-size text_shadow">
@@ -197,7 +224,7 @@
                     @Model.PageTitle
                 </span>
 
-                @if (!string.IsNullOrEmpty(Model.PageTitle))
+                @if (!string.IsNullOrWhiteSpace(Model.PageTitle))
                 {
                     <button type="button" class="btn btn-outline-secondary copy-btn ms-2 align-baseline"
                             title="копировать заголовок" onclick="copyToClipboard('@JsEnc(Model.PageTitle)', this)">
@@ -224,7 +251,7 @@
                     @Model.PageDescription
                 </span>
 
-                @if (!string.IsNullOrEmpty(Model.PageDescription))
+                @if (!string.IsNullOrWhiteSpace(Model.PageDescription))
                 {
                     <button type="button" class="btn btn-outline-secondary copy-btn ms-2 align-baseline"
                             title="копировать описание" onclick="copyToClipboard('@JsEnc(Model.PageDescription)', this)">
@@ -261,80 +288,30 @@
 
             </a>
 
-            @if (Model.PageAsRazorPage == false)
+            @if (!string.IsNullOrWhiteSpace(pageUrl))
             {
-                <a asp-area="@Model.PageArea.Trim('/')" asp-controller="@Model.Controller.Trim('/')"
-                   asp-action="@Model.Action.Trim('/')" asp-all-route-data="@routeData"
-                   class="@actionButton btn-outline-primary" title="открыть в браузере">
-
+                <a href="@pageUrl" class="@actionButton btn-outline-primary" title="открыть в браузере">
                     Открыть
-
                 </a>
             }
             else
             {
-                <a asp-area="@Model.PageArea.Trim('/')" asp-page="@Model.PageLoc" asp-all-route-data="@routeData"
-                   class="@actionButton btn-outline-primary" title="открыть в браузере">
-
-                    Открыть
-
-                </a>
+                <span class="@actionButton btn-outline-secondary disabled" aria-disabled="true">
+                    Маршрут не задан
+                </span>
             }
 
             <br />
 
-            @if (!string.IsNullOrEmpty(Model.PagePathNickName))
+            @for (int aliasIndex = 0; aliasIndex < aliases.Length; aliasIndex++)
             {
-                <a href="@Url.Content(Model.PagePathNickName)" class="@actionButton btn-outline-info" title="просмотр">
-
-                    Псевдоним(1)
-
-                </a>
-            }
-
-            @if (!string.IsNullOrEmpty(Model.PagePathNickName2))
-            {
-                <a href="@Url.Content(Model.PagePathNickName2)" class="@actionButton btn-outline-info" title="просмотр">
-
-                    Псевдоним(2)
-
-                </a>
-            }
-
-            @if (!string.IsNullOrEmpty(Model.PagePathNickName3))
-            {
-                <a href="@Url.Content(Model.PagePathNickName3)" class="@actionButton btn-outline-info" title="просмотр">
-
-                    Псевдоним(3)
-
-                </a>
-            }
-
-            @if (!string.IsNullOrEmpty(Model.PagePathNickName4))
-            {
-                <a href="@Url.Content(Model.PagePathNickName4)" class="@actionButton btn-outline-info" title="просмотр">
-
-                    Псевдоним(4)
-
-                </a>
-            }
-
-            @if (!string.IsNullOrEmpty(Model.PagePathNickName5))
-            {
-                <a href="@Url.Content(Model.PagePathNickName5)" class="@actionButton btn-outline-info" title="просмотр">
-
-                    Псевдоним(5)
-
-                </a>
-            }
-
-            @if (!string.IsNullOrEmpty(Model.PagePathNickName6))
-            {
-                <a href="@Url.Content(Model.PagePathNickName6)" class="@actionButton btn-outline-info" title="просмотр">
-
-                    Псевдоним(6)
-
-                </a>
+                var alias = aliases[aliasIndex];
+                if (!string.IsNullOrWhiteSpace(alias) && Url.IsLocalUrl(alias))
+                {
+                    <a href="@Url.Content(alias)" class="@actionButton btn-outline-info" title="просмотр">
+                        Псевдоним(@(aliasIndex + 1))
+                    </a>
+                }
             }
 
         </div>
@@ -349,7 +326,7 @@
                 <h2 id="headingPageAddress" class="accordion-header block-shadow">
 
                     <button class="accordion-button collapsed py-0 stranicy" type="button" data-bs-toggle="collapse"
-                            data-bs-target="#PageAddress" aria-expanded="true" aria-controls="PageAddress">
+                            data-bs-target="#PageAddress" aria-expanded="false" aria-controls="PageAddress">
 
                         <span class="@textForAccordionBtn">
                             Адрес :
@@ -388,9 +365,9 @@
                                 </span>
                                 <br class="d-sm-none" />
                                 <span class="text_shadow">
-                                    «@Model.PageArea.TrimStart('/')»
+                                    @(string.IsNullOrEmpty(pageArea) ? "Root" : pageArea)
                                 </span>
-                                @if (!string.IsNullOrEmpty(Model.PageArea))
+                                @if (!string.IsNullOrWhiteSpace(Model.PageArea))
                                 {
                                     <button type="button" class="btn btn-outline-secondary copy-btn ms-2 align-baseline"
                                             title="копировать область" onclick="copyToClipboard('@JsEnc(Model.PageArea)', this)">
@@ -409,7 +386,7 @@
                                 <span class="text_shadow">
                                     «@Model.PageLoc»
                                 </span>
-                                @if (!string.IsNullOrEmpty(Model.PageLoc))
+                                @if (!string.IsNullOrWhiteSpace(Model.PageLoc))
                                 {
                                     <button type="button" class="btn btn-outline-secondary copy-btn ms-2 align-baseline"
                                             title="копировать адрес" onclick="copyToClipboard('@JsEnc(Model.PageLoc)', this)">
@@ -425,17 +402,22 @@
                                     Полный адрес :
                                 </span>
                                 <br class="d-sm-none" />
-                                <span class="d-inline-block p-1 block-shadow">
-                                    <a asp-area="@Model.PageArea.Trim('/')" asp-page="@Model.PageLoc"
-                                       class="btn btn-outline-primary fs-6" target="_blank" rel="noopener noreferrer">
-                                        @Model.PageArea@Model.PageLoc
-                                    </a>
-                                </span>
-                                <button type="button" class="btn btn-outline-secondary copy-btn ms-2 align-baseline"
-                                        title="копировать полный адрес"
-                                        onclick="copyToClipboard('@JsEnc(Model.PageArea + Model.PageLoc)', this)">
-                                    <i class="bi bi-clipboard"></i>
-                                </button>
+                                @if (!string.IsNullOrWhiteSpace(pageUrl))
+                                {
+                                    <span class="d-inline-block p-1 block-shadow">
+                                        <a href="@pageUrl" class="btn btn-outline-primary fs-6" target="_blank" rel="noopener noreferrer">
+                                            @pageUrl
+                                        </a>
+                                    </span>
+                                    <button type="button" class="btn btn-outline-secondary copy-btn ms-2 align-baseline"
+                                            title="копировать полный адрес" onclick="copyToClipboard('@JsEnc(pageUrl)', this)">
+                                        <i class="bi bi-clipboard"></i>
+                                    </button>
+                                }
+                                else
+                                {
+                                    <span class="text-danger">Не удалось сформировать маршрут страницы</span>
+                                }
                             </p>
                         }
                         else
@@ -461,7 +443,7 @@
                                     Область :
                                 </span>
                                 <br class="d-sm-none" />
-                                @if (string.IsNullOrEmpty(Model.PageArea))
+                                @if (string.IsNullOrWhiteSpace(Model.PageArea))
                                 {
                                     <span class="text_shadow">
                                         Root
@@ -474,7 +456,7 @@
                                 else
                                 {
                                     <span class="text_shadow">
-                                        @Model.PageArea.TrimStart('/')
+                                        @pageArea
                                     </span>
                                     <button type="button" class="btn btn-outline-secondary copy-btn ms-2 align-baseline"
                                             title="копировать область" onclick="copyToClipboard('@JsEnc(Model.PageArea)', this)">
@@ -491,9 +473,9 @@
                                 </span>
                                 <br class="d-sm-none" />
                                 <span class="text_shadow">
-                                    @Model.Controller.TrimStart('/')
+                                    @controllerName
                                 </span>
-                                @if (!string.IsNullOrEmpty(Model.Controller))
+                                @if (!string.IsNullOrWhiteSpace(Model.Controller))
                                 {
                                     <button type="button" class="btn btn-outline-secondary copy-btn ms-2 align-baseline"
                                             title="копировать контроллер"
@@ -511,9 +493,9 @@
                                 </span>
                                 <br class="d-sm-none" />
                                 <span class="text_shadow">
-                                    @Model.Action.TrimStart('/')
+                                    @actionName
                                 </span>
-                                @if (!string.IsNullOrEmpty(Model.Action))
+                                @if (!string.IsNullOrWhiteSpace(Model.Action))
                                 {
                                     <button type="button" class="btn btn-outline-secondary copy-btn ms-2 align-baseline"
                                             title="копировать действие" onclick="copyToClipboard('@JsEnc(Model.Action)', this)">
@@ -524,7 +506,7 @@
 
                             <hr />
 
-                            @if (!string.IsNullOrEmpty(Model.RoutData))
+                            @if (!string.IsNullOrWhiteSpace(Model.RoutData))
                             {
                                 <p class="fs-5 mb-0">
                                     <span class="text-primary fw-bold">
@@ -548,188 +530,49 @@
                                     Полный адрес :
                                 </span>
                                 <br />
-                                <span class="d-block fade-bg p-1 block-shadow">
-                                    <a asp-area="@Model.PageArea.Trim('/')" asp-controller="@Model.Controller.Trim('/')"
-                                       asp-action="@Model.Action.Trim('/')" asp-all-route-data="@routeData" class="fs-6"
-                                       target="_blank" rel="noopener noreferrer">
-                                        @Model.PageArea@Model.Controller@Model.Action@rawQuery
-                                    </a>
-                                </span>
-                                <button type="button" class="btn btn-outline-secondary copy-btn ms-2 align-baseline"
-                                        title="копировать полный адрес"
-                                        onclick="copyToClipboard('@JsEnc(Model.PageArea + Model.Controller + Model.Action + rawQuery)', this)">
-                                    <i class="bi bi-clipboard"></i>
-                                </button>
+                                @if (!string.IsNullOrWhiteSpace(pageUrl))
+                                {
+                                    <span class="d-block fade-bg p-1 block-shadow">
+                                        <a href="@pageUrl" class="fs-6" target="_blank" rel="noopener noreferrer">
+                                            @pageUrl
+                                        </a>
+                                    </span>
+                                    <button type="button" class="btn btn-outline-secondary copy-btn ms-2 align-baseline"
+                                            title="копировать полный адрес" onclick="copyToClipboard('@JsEnc(pageUrl)', this)">
+                                        <i class="bi bi-clipboard"></i>
+                                    </button>
+                                }
+                                else
+                                {
+                                    <span class="text-danger">Не удалось сформировать маршрут страницы</span>
+                                }
                             </p>
 
-                            @if (!string.IsNullOrEmpty(Model.PagePathNickName))
+                        }
+
+                        @for (int aliasIndex = 0; aliasIndex < aliases.Length; aliasIndex++)
+                        {
+                            var alias = aliases[aliasIndex];
+                            if (!string.IsNullOrWhiteSpace(alias))
                             {
                                 <hr />
-
                                 <p class="fs-5 mb-0">
-                                    <span class="text-danger fw-bold">
-                                        Псевдоним (1) :
-                                    </span>
-                                    <span class="d-block fade-bg p-1 block-shadow">
-                                        <a href="@Model.PagePathNickName" class="fs-6" target="_blank"
-                                           rel="noopener noreferrer">
-                                            @Model.PagePathNickName
-                                        </a>
-                                    </span>
-                                    <span class="d-block mt-2 fade-bg p-1 block-shadow">
-                                        <a href="@Uri.UnescapeDataString(Model.PagePathNickName)" class="fs-6" target="_blank"
-                                           rel="noopener noreferrer">
-                                            @Uri.UnescapeDataString(Model.PagePathNickName)
-                                        </a>
-                                    </span>
+                                    <span class="text-danger fw-bold">Псевдоним (@(aliasIndex + 1)) :</span>
+                                    @if (Url.IsLocalUrl(alias))
+                                    {
+                                        <span class="d-block fade-bg p-1 block-shadow">
+                                            <a href="@Url.Content(alias)" class="fs-6" target="_blank" rel="noopener noreferrer">@alias</a>
+                                        </span>
+                                        <span class="d-block mt-2 fade-bg p-1 block-shadow">
+                                            <a href="@Url.Content(alias)" class="fs-6" target="_blank" rel="noopener noreferrer">@Uri.UnescapeDataString(alias)</a>
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="d-block text-danger">Некорректный локальный адрес: @alias</span>
+                                    }
                                     <button type="button" class="btn btn-outline-secondary copy-btn ms-2 align-baseline"
-                                            title="копировать псевдоним"
-                                            onclick="copyToClipboard('@JsEnc(Model.PagePathNickName)', this)">
-                                        <i class="bi bi-clipboard"></i>
-                                    </button>
-                                </p>
-                            }
-
-                            @if (!string.IsNullOrEmpty(Model.PagePathNickName2))
-                            {
-                                <hr />
-
-                                <p class="fs-5 mb-0">
-                                    <span class="text-danger fw-bold">
-                                        Псевдоним (2) :
-                                    </span>
-                                    <br />
-                                    <span class="d-block fade-bg p-1 block-shadow">
-                                        <a href="@Model.PagePathNickName2" class="fs-6" target="_blank"
-                                           rel="noopener noreferrer">
-                                            @Model.PagePathNickName2
-                                        </a>
-                                    </span>
-                                    <span class="d-block mt-2 fade-bg p-1 block-shadow">
-                                        <a href="@Uri.UnescapeDataString(Model.PagePathNickName2)" class="fs-6" target="_blank"
-                                           rel="noopener noreferrer">
-                                            @Uri.UnescapeDataString(Model.PagePathNickName2)
-                                        </a>
-                                    </span>
-                                    <button type="button" class="btn btn-outline-secondary copy-btn ms-2 align-baseline"
-                                            title="копировать псевдоним"
-                                            onclick="copyToClipboard('@JsEnc(Model.PagePathNickName2)', this)">
-                                        <i class="bi bi-clipboard"></i>
-                                    </button>
-                                </p>
-                            }
-
-                            @if (!string.IsNullOrEmpty(Model.PagePathNickName3))
-                            {
-                                <hr />
-
-                                <p class="fs-5 mb-0">
-                                    <span class="text-danger fw-bold">
-                                        Псевдоним (3) :
-                                    </span>
-                                    <br />
-                                    <span class="d-block fade-bg p-1 block-shadow">
-                                        <a href="@Model.PagePathNickName3" class="fs-6" target="_blank"
-                                           rel="noopener noreferrer">
-                                            @Model.PagePathNickName3
-                                        </a>
-                                    </span>
-                                    <span class="d-block mt-2 fade-bg p-1 block-shadow">
-                                        <a href="@Uri.UnescapeDataString(Model.PagePathNickName3)" class="fs-6" target="_blank"
-                                           rel="noopener noreferrer">
-                                            @Uri.UnescapeDataString(Model.PagePathNickName3)
-                                        </a>
-                                    </span>
-                                    <button type="button" class="btn btn-outline-secondary copy-btn ms-2 align-baseline"
-                                            title="копировать псевдоним"
-                                            onclick="copyToClipboard('@JsEnc(Model.PagePathNickName3)', this)">
-                                        <i class="bi bi-clipboard"></i>
-                                    </button>
-                                </p>
-                            }
-
-                            @if (!string.IsNullOrEmpty(Model.PagePathNickName4))
-                            {
-                                <hr />
-
-                                <p class="fs-5 mb-0">
-                                    <span class="text-danger fw-bold">
-                                        Псевдоним (4) :
-                                    </span>
-                                    <br />
-                                    <span class="d-block fade-bg p-1 block-shadow">
-                                        <a href="@Model.PagePathNickName4" class="fs-6" target="_blank"
-                                           rel="noopener noreferrer">
-                                            @Model.PagePathNickName4
-                                        </a>
-                                    </span>
-                                    <span class="d-block mt-2 fade-bg p-1 block-shadow">
-                                        <a href="@Uri.UnescapeDataString(Model.PagePathNickName4)" class="fs-6" target="_blank"
-                                           rel="noopener noreferrer">
-                                            @Uri.UnescapeDataString(Model.PagePathNickName4)
-                                        </a>
-                                    </span>
-                                    <button type="button" class="btn btn-outline-secondary copy-btn ms-2 align-baseline"
-                                            title="копировать псевдоним"
-                                            onclick="copyToClipboard('@JsEnc(Model.PagePathNickName4)', this)">
-                                        <i class="bi bi-clipboard"></i>
-                                    </button>
-                                </p>
-                            }
-
-                            @if (!string.IsNullOrEmpty(Model.PagePathNickName5))
-                            {
-                                <hr />
-
-                                <p class="fs-5 mb-0">
-                                    <span class="text-danger fw-bold">
-                                        Псевдоним (5) :
-                                    </span>
-                                    <br />
-                                    <span class="d-block fade-bg p-1 block-shadow">
-                                        <a href="@Model.PagePathNickName5" class="fs-6" target="_blank"
-                                           rel="noopener noreferrer">
-                                            @Model.PagePathNickName5
-                                        </a>
-                                    </span>
-                                    <span class="d-block mt-2 fade-bg p-1 block-shadow">
-                                        <a href="@Uri.UnescapeDataString(Model.PagePathNickName5)" class="fs-6" target="_blank"
-                                           rel="noopener noreferrer">
-                                            @Uri.UnescapeDataString(Model.PagePathNickName5)
-                                        </a>
-                                    </span>
-                                    <button type="button" class="btn btn-outline-secondary copy-btn ms-2 align-baseline"
-                                            title="копировать псевдоним"
-                                            onclick="copyToClipboard('@JsEnc(Model.PagePathNickName5)', this)">
-                                        <i class="bi bi-clipboard"></i>
-                                    </button>
-                                </p>
-                            }
-
-                            @if (!string.IsNullOrEmpty(Model.PagePathNickName6))
-                            {
-                                <hr />
-
-                                <p class="fs-5 mb-0">
-                                    <span class="text-danger fw-bold">
-                                        Псевдоним (6) :
-                                    </span>
-                                    <br />
-                                    <span class="d-block fade-bg p-1 block-shadow">
-                                        <a href="@Model.PagePathNickName6" class="fs-6" target="_blank"
-                                           rel="noopener noreferrer">
-                                            @Model.PagePathNickName6
-                                        </a>
-                                    </span>
-                                    <span class="d-block mt-2 fade-bg p-1 block-shadow">
-                                        <a href="@Uri.UnescapeDataString(Model.PagePathNickName6)" class="fs-6" target="_blank"
-                                           rel="noopener noreferrer">
-                                            @Uri.UnescapeDataString(Model.PagePathNickName6)
-                                        </a>
-                                    </span>
-                                    <button type="button" class="btn btn-outline-secondary copy-btn ms-2 align-baseline"
-                                            title="копировать псевдоним"
-                                            onclick="copyToClipboard('@JsEnc(Model.PagePathNickName6)', this)">
+                                            title="копировать псевдоним" onclick="copyToClipboard('@JsEnc(alias)', this)">
                                         <i class="bi bi-clipboard"></i>
                                     </button>
                                 </p>
@@ -749,7 +592,7 @@
                 <h2 id="headingPagePicture" class="accordion-header block-shadow">
 
                     <button class="accordion-button collapsed py-0 stranicy" type="button" data-bs-toggle="collapse"
-                            data-bs-target="#PagePicture" aria-expanded="true" aria-controls="PagePicture">
+                            data-bs-target="#PagePicture" aria-expanded="false" aria-controls="PagePicture">
 
                         <span class="@textForAccordionBtn">
                             Карточка :
@@ -769,25 +612,25 @@
                             <a asp-area="Admin" asp-controller="ImageInfo" asp-action="DetailsImage"
                                asp-route-imageid="@Model.ImageFileModelId"
                                class="d-block mx-auto mb-3 maxwidth300px block-shadow imageref"
-                               title="информация о картинке" onclick="this.target='_blank'">
+                               title="информация о картинке" target="_blank" rel="noopener noreferrer">
 
                                 <vc:view-image image-id="@Model.ImageFileModelId" css-class="w-100" icon-type="webimage" />
 
                             </a>
 
-                            @if (!string.IsNullOrEmpty(Model.ImageFileModel.WebImageFileName))
+                            @if (!string.IsNullOrWhiteSpace(Model.ImageFileModel.WebImageFileName))
                             {
                                 <a class="d-inline-block p-1 block-shadow fs-5 text_shadow fade-bg imageref"
                                    href="@Url.Content($"{Model.ImageFileModel.ImagePath}/{Model.ImageFileModel.WebImageFileName}")"
-                                   onclick="this.target='_blank'">
+                                   target="_blank" rel="noopener noreferrer">
                                     @Model.ImageFileModel.ImagePath/@Model.ImageFileModel.WebImageFileName
                                 </a>
                             }
-                            else
+                            else if (!string.IsNullOrWhiteSpace(Model.ImageFileModel.ImageFileName))
                             {
                                 <a class="fs-5 text_shadow"
                                    href="@Url.Content($"{Model.ImageFileModel.ImagePath}/{Model.ImageFileModel.ImageFileName}")"
-                                   onclick="this.target='_blank'">
+                                   target="_blank" rel="noopener noreferrer">
                                     @Model.ImageFileModel.ImagePath/@Model.ImageFileModel.ImageFileName
                                 </a>
                             }
@@ -806,7 +649,7 @@
                             Текст карточки :
                         </p>
 
-                        @if (string.IsNullOrEmpty(Model.PageCardText))
+                        @if (string.IsNullOrWhiteSpace(Model.PageCardText))
                         {
                             <p class="fs-6 form-text text-danger text-center">
                                 (текст не задан)
@@ -837,7 +680,7 @@
                 <h2 id="headingIndexOfSorting" class="accordion-header block-shadow">
 
                     <button class="accordion-button collapsed py-0 stranicy" type="button" data-bs-toggle="collapse"
-                            data-bs-target="#IndexOfSorting" aria-expanded="true" aria-controls="IndexOfSorting">
+                            data-bs-target="#IndexOfSorting" aria-expanded="false" aria-controls="IndexOfSorting">
 
                         <span class="form-label fs-5">
                             Индекс сортировки :
@@ -882,7 +725,7 @@
                 <h2 id="headingTextFile" class="accordion-header block-shadow">
 
                     <button class="accordion-button collapsed py-0 stranicy" type="button" data-bs-toggle="collapse"
-                            data-bs-target="#TextFile" aria-expanded="true" aria-controls="TextFile">
+                            data-bs-target="#TextFile" aria-expanded="false" aria-controls="TextFile">
 
                         <span class="@textForAccordionBtn">
                             Связанный файл текста :
@@ -892,7 +735,7 @@
 
                 </h2>
 
-                <div id="TextFile" class="accordion-collapse collapse" aria-labelledby="headingPageTitle"
+                <div id="TextFile" class="accordion-collapse collapse" aria-labelledby="headingTextFile"
                      data-bs-parent="#accordionDetailsPage">
 
                     <div id="textFileAccordionBody" class="accordion-body text-indent-0 text-center">
@@ -905,6 +748,16 @@
                         }
                         else
                         {
+                            @if (textReadWarnings.Count > 0)
+                            {
+                                <div class="alert alert-warning" role="alert">
+                                    @foreach (var warning in textReadWarnings)
+                                    {
+                                        <p class="mb-1">@warning</p>
+                                    }
+                                </div>
+                            }
+
                             <div id="accordionForTextFile" class="accordion">
 
                                 <label asp-for="@Model.TextInfo.FolderForText" class="@cssForLabel"></label>
@@ -924,7 +777,7 @@
                                 <a asp-area="Admin" asp-controller="TextInfo" asp-action="DetailsText"
                                    asp-route-textId="@Model.TextInfoId"
                                    class="d-inline-block p-1 fade-bg mx-auto block-shadow imageref"
-                                   title="информация о файле текста" onclick="this.target='_blank'">
+                                   title="информация о файле текста" target="_blank" rel="noopener noreferrer">
 
                                     <span class="text_shadow my-2 fluid-font-size">
                                         @Model.TextInfo.TxtFileName
@@ -943,7 +796,7 @@
                                     <h2 id="headingTxtText" class="accordion-header block-shadow">
 
                                         <button class="accordion-button collapsed py-0 stranicy" type="button"
-                                                data-bs-toggle="collapse" data-bs-target="#TxtText" aria-expanded="true"
+                                                data-bs-toggle="collapse" data-bs-target="#TxtText" aria-expanded="false"
                                                 aria-controls="TxtText">
 
                                             <span class="@textForAccordionBtn">
@@ -987,7 +840,7 @@
                                     <h2 id="headingHtmlText" class="accordion-header block-shadow">
 
                                         <button class="accordion-button collapsed py-0 stranicy" type="button"
-                                                data-bs-toggle="collapse" data-bs-target="#HtmlText" aria-expanded="true"
+                                                data-bs-toggle="collapse" data-bs-target="#HtmlText" aria-expanded="false"
                                                 aria-controls="HtmlText">
 
                                             <span class="@textForAccordionBtn">
@@ -1024,6 +877,7 @@
 
                                                 <div class="descr lay1 overflow-y-scroll height400">
 
+                                                    @* Только проверенный и очищенный HTML. *@
                                                     @Html.Raw(Model.HtmlText)
 
                                                 </div>
@@ -1058,7 +912,7 @@
                 <h2 id="headingPageIcon" class="accordion-header block-shadow">
 
                     <button class="accordion-button collapsed py-0 stranicy" type="button" data-bs-toggle="collapse"
-                            data-bs-target="#PageIcon" aria-expanded="true" aria-controls="PageIcon">
+                            data-bs-target="#PageIcon" aria-expanded="false" aria-controls="PageIcon">
 
                         <span class="@textForAccordionBtn">
                             Иконка страницы :
@@ -1073,32 +927,46 @@
 
                     <div id="pageIconAccordionBody" class="accordion-body text-indent-0 text-center">
 
-                        <a asp-area="Admin" asp-controller="Icon" asp-action="Index"
-                           asp-route-iconId="@Model.IconType.IconList.First(icon => icon.IconFileName == "ms-tile-558.webp").IconModelId"
-                           class="d-inline-block maxwidth300px mx-auto block-shadow imageref"
-                           title="информация об иконке" onclick="this.target='_blank'">
+                        @if (Model.IconType != null)
+                        {
+                            if (pageIcon != null)
+                            {
+                                <a asp-area="Admin" asp-controller="Icon" asp-action="Index"
+                                   asp-route-iconId="@pageIcon.IconModelId"
+                                   class="d-inline-block maxwidth300px mx-auto block-shadow imageref"
+                                   title="информация об иконке" target="_blank" rel="noopener noreferrer">
 
-                            <img itemprop="image" class="p-1 w-100"
-                                 src="@DataConfig.IconsFolder/@Model.IconType.PathToIcon/@Model.IconType.IconList.First(icon => icon.IconFileName == "ms-tile-558.webp").IconFileName"
-                                 alt="иконка страницы" title="иконка страницы" />
+                                    <img itemprop="image" class="p-1 w-100"
+                                         src="@DataConfig.IconsFolder/@Model.IconType.PathToIcon/@pageIcon.IconFileName"
+                                         alt="иконка страницы" title="иконка страницы" />
 
-                        </a>
+                                </a>
+                            }
+                            else
+                            {
+                                <p class="fs-6 text-danger">Иконка ms-tile-558.webp не найдена.</p>
+                            }
 
-                        <p class="my-3 fs-4">
+                            <p class="my-3 fs-4">
 
-                            <span class="text-primary">
-                                Папка :
-                            </span>
+                                <span class="text-primary">
+                                    Папка :
+                                </span>
 
-                            <button type="button"
-                                    class="d-block fs-5 fade-bg mx-auto mb-3 block-shadow text_shadow imageref"
-                                    onclick="openFolder('icon', '@Model.IconType.IconTypeModelId')">
+                                <button type="button"
+                                        class="d-block fs-5 fade-bg mx-auto mb-3 block-shadow text_shadow imageref"
+                                        onclick="openFolder('icon', '@Model.IconType.IconTypeModelId')">
 
-                                @DataConfig.IconsFolder@Model.IconType.PathToIcon 📂
+                                    @DataConfig.IconsFolder@Model.IconType.PathToIcon 📂
 
-                            </button>
+                                </button>
 
-                        </p>
+                            </p>
+                        }
+                        else
+                        {
+                            <p class="fs-6 text-success">Тип иконки страницы не задан.</p>
+                        }
 
                     </div>
 
@@ -1113,7 +981,7 @@
                 <h2 id="headingPageKeywords" class="accordion-header block-shadow">
 
                     <button class="accordion-button collapsed py-0 stranicy" type="button" data-bs-toggle="collapse"
-                            data-bs-target="#PageKeywords" aria-expanded="true" aria-controls="PageKeywords">
+                            data-bs-target="#PageKeywords" aria-expanded="false" aria-controls="PageKeywords">
 
                         <span class="@textForAccordionBtn d-sm-none">
                             Ключ-слова :
@@ -1133,12 +1001,11 @@
 
                     <div id="pageKeyWordsAccordionBody" class="accordion-body text-indent-0">
 
-                        @if (!string.IsNullOrEmpty(Model.PageKeyWords))
+                        @if (!string.IsNullOrWhiteSpace(Model.PageKeyWords))
                         {
-                            string[] pageKeyWords = Model.PageKeyWords.Split(',', StringSplitOptions.RemoveEmptyEntries |
-                        StringSplitOptions.TrimEntries);
+                            string[] pageKeyWords = Model.PageKeyWords.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 
-                            @for (int kw = 0; kw < pageKeyWords.Count(); kw++)
+                            @for (int kw = 0; kw < pageKeyWords.Length; kw++)
                             {
                                 <p class="text-start text_shadow fluid-font-size border-bottom pb-2">
                                     # @pageKeyWords[kw]
@@ -1169,7 +1036,7 @@
                 <h2 id="headingPageHeadImageText" class="accordion-header block-shadow">
 
                     <button class="accordion-button collapsed py-0 stranicy" type="button" data-bs-toggle="collapse"
-                            data-bs-target="#PageHeadImageText" aria-expanded="true" aria-controls="PageHeadImageText">
+                            data-bs-target="#PageHeadImageText" aria-expanded="false" aria-controls="PageHeadImageText">
 
                         <span class="@textForAccordionBtn">
                             Заголовок, картинка, текст :
@@ -1194,7 +1061,7 @@
                                 <h2 id="headingPageHeading" class="accordion-header block-shadow">
 
                                     <button class="accordion-button collapsed py-0 stranicy" type="button"
-                                            data-bs-toggle="collapse" data-bs-target="#PageHeading" aria-expanded="true"
+                                            data-bs-toggle="collapse" data-bs-target="#PageHeading" aria-expanded="false"
                                             aria-controls="PageHeading">
 
                                         <span class="@textForAccordionBtn d-sm-none">
@@ -1213,7 +1080,7 @@
 
                                     <div id="pageHeadingAccordionBody" class="accordion-body text-indent-0 text-center">
 
-                                        @if (!string.IsNullOrEmpty(Model.PageHeading))
+                                        @if (!string.IsNullOrWhiteSpace(Model.PageHeading))
                                         {
                                             <h1 class="text_shadow fluid-font-size">
                                                 @Html.Raw(Model.PageHeading)
@@ -1245,7 +1112,7 @@
                                 <h2 id="headingImagePage" class="accordion-header block-shadow">
 
                                     <button class="accordion-button collapsed py-0 stranicy" type="button"
-                                            data-bs-toggle="collapse" data-bs-target="#ImagePage" aria-expanded="true"
+                                            data-bs-toggle="collapse" data-bs-target="#ImagePage" aria-expanded="false"
                                             aria-controls="ImagePage">
 
                                         <span class="@textForAccordionBtn d-sm-none">
@@ -1261,38 +1128,37 @@
                                 </h2>
 
                                 <div id="ImagePage" class="accordion-collapse collapse"
-                                     aria-labelledby="headingImagePageHeading" data-bs-parent="#accordionHeadImageText">
+                                     aria-labelledby="headingImagePage" data-bs-parent="#accordionHeadImageText">
 
                                     <div id="pageImageAccordionBody" class="accordion-body text-indent-0">
 
-                                        @if (Model.ImagePageHeadingId != null)
+                                        @if (Model.ImagePageHeadingId != null && Model.ImagePageHeading != null)
                                         {
                                             <a asp-area="Admin" asp-controller="ImageInfo" asp-action="DetailsImage"
                                                asp-route-imageid="@Model.ImagePageHeadingId"
                                                class="d-block mx-auto mb-3 maxwidth600px block-shadow imageref"
-                                               title="информация о картинке" onclick="this.target='_blank'">
+                                               title="информация о картинке" target="_blank" rel="noopener noreferrer">
 
                                                 <vc:view-image image-id="@Model.ImagePageHeadingId" css-class=""
                                                                icon-type="" />
 
                                             </a>
 
-                                            @if (Model.ImagePageHeading != null && Model.ImagePageHeading.WebImageFileName
-                                        != null)
+                                            @if (!string.IsNullOrWhiteSpace(Model.ImagePageHeading.WebImageFileName))
                                             {
                                                 <a class="fs-5 text_shadow d-block text-lg-center"
                                                    href="@Url.Content($"{Model.ImagePageHeading.ImagePath}/{Model.ImagePageHeading.WebImageFileName}")"
-                                                   onclick="this.target='_blank'">
+                                                   target="_blank" rel="noopener noreferrer">
 
                                                     @Model.ImagePageHeading.ImagePath/@Model.ImagePageHeading.WebImageFileName
 
                                                 </a>
                                             }
-                                            else if (Model.ImagePageHeading != null)
+                                            else if (!string.IsNullOrWhiteSpace(Model.ImagePageHeading.ImageFileName))
                                             {
                                                 <a class="fs-5 text_shadow d-block text-lg-center"
                                                    href="@Url.Content($"{Model.ImagePageHeading.ImagePath}/{Model.ImagePageHeading.ImageFileName}")"
-                                                   onclick="this.target='_blank'">
+                                                   target="_blank" rel="noopener noreferrer">
 
                                                     @Model.ImagePageHeading.ImagePath/@Model.ImagePageHeading.ImageFileName
 
@@ -1319,7 +1185,7 @@
                                 <h2 id="headingPageText" class="accordion-header block-shadow">
 
                                     <button class="accordion-button collapsed py-0 stranicy" type="button"
-                                            data-bs-toggle="collapse" data-bs-target="#PageText" aria-expanded="true"
+                                            data-bs-toggle="collapse" data-bs-target="#PageText" aria-expanded="false"
                                             aria-controls="PageText">
 
                                         <span class="@textForAccordionBtn d-sm-none">
@@ -1338,11 +1204,12 @@
 
                                     <div id="pageTextAccordionBody" class="accordion-body text-indent-0 text-center">
 
-                                        @if (!string.IsNullOrEmpty(Model.TextOfPage))
+                                        @if (!string.IsNullOrWhiteSpace(Model.TextOfPage))
                                         {
                                             <div class="px-2 border border-secondary mb-3 paragraph fluid-font-size"
                                                  itemprop="text">
 
+                                                @* Только проверенный и очищенный HTML. *@
                                                 @Html.Raw(Model.TextOfPage)
 
                                             </div>
@@ -1381,7 +1248,7 @@
                 <h2 id="headingPageSitemap" class="accordion-header block-shadow">
 
                     <button class="accordion-button collapsed py-0 stranicy" type="button" data-bs-toggle="collapse"
-                            data-bs-target="#PageSitemap" aria-expanded="true" aria-controls="PageSitemap">
+                            data-bs-target="#PageSitemap" aria-expanded="false" aria-controls="PageSitemap">
 
                         <span class="@textForAccordionBtn">
                             Sitemap<span class="d-none d-sm-inline">, Manifest, Browserconfig</span> :
@@ -1414,7 +1281,7 @@
                             </button>
                             <br />
                             <span class="fs-6 form-text text-success d-block text-center">
-                                тег «lastReviewed»
+                                тег «lastmod» / lastReviewed
                             </span>
                         </p>
 
@@ -1431,7 +1298,7 @@
                             <span class="text_shadow">
                                 @Model.Changefreq
                             </span>
-                            @if (!string.IsNullOrEmpty(Model.Changefreq))
+                            @if (!string.IsNullOrWhiteSpace(Model.Changefreq))
                             {
                                 <button type="button" class="btn btn-outline-secondary copy-btn ms-2 align-baseline"
                                         title="копировать частоту" onclick="copyToClipboard('@JsEnc(Model.Changefreq)', this)">
@@ -1457,7 +1324,7 @@
                             <span class="text_shadow">
                                 @Model.Priority
                             </span>
-                            @if (!string.IsNullOrEmpty(Model.Priority))
+                            @if (!string.IsNullOrWhiteSpace(Model.Priority))
                             {
                                 <button type="button" class="btn btn-outline-secondary copy-btn ms-2 align-baseline"
                                         title="копировать приоритет" onclick="copyToClipboard('@JsEnc(Model.Priority)', this)">
@@ -1483,7 +1350,7 @@
                             <span class="text_shadow">
                                 @Model.OgType
                             </span>
-                            @if (!string.IsNullOrEmpty(Model.OgType))
+                            @if (!string.IsNullOrWhiteSpace(Model.OgType))
                             {
                                 <button type="button" class="btn btn-outline-secondary copy-btn ms-2 align-baseline"
                                         title="копировать og:type" onclick="copyToClipboard('@JsEnc(Model.OgType)', this)">
@@ -1512,7 +1379,7 @@
                 <h2 id="headingLinkToCurrentPage" class="accordion-header block-shadow">
 
                     <button class="accordion-button collapsed py-0 stranicy" type="button" data-bs-toggle="collapse"
-                            data-bs-target="#LinkToCurrentPage" aria-expanded="true" aria-controls="LinkToCurrentPage">
+                            data-bs-target="#LinkToCurrentPage" aria-expanded="false" aria-controls="LinkToCurrentPage">
 
                         <span class="@textForAccordionBtn">
                             <span class="d-sm-none">
@@ -1535,16 +1402,10 @@
 
                         @if (Model.LinksFromPagesByGuid != null && Model.LinksFromPagesByGuid.Count > 0)
                         {
+                            int i = 0;
                             @foreach (var item in Model.LinksFromPagesByGuid)
                             {
-                                if (i == 0)
-                                {
-                                    i = 1;
-                                }
-                                else
-                                {
-                                    i++;
-                                }
+                                i++;
 
                                 <p class="fs-5 border-bottom py-2 fluid-font-size">
                                     <span class="text-primary fw-bold fluid-font-size">
@@ -1583,13 +1444,13 @@
 
                                             <a asp-area="Admin" asp-controller="PageInfo" asp-action="DetailsPage"
                                                asp-route-pageid="@item.PageInfoModelId"
-                                               class="rounded-3 p-0 p-md-1 block-shadow" onclick="this.target='_blank'"
+                                               class="rounded-3 p-0 p-md-1 block-shadow" target="_blank" rel="noopener noreferrer"
                                                title="данные о странице">
 
                                                 <vc:view-image image-id="@item.ImageFileModelId"
                                                                css-class="card-img-top block-shadow rounded-3" icon-type="webicon300" />
 
-                                                @if (!string.IsNullOrEmpty(@item.PageCardText))
+                                                @if (!string.IsNullOrWhiteSpace(item.PageCardText))
                                                 {
                                                     <div class="d-none d-sm-block card-body rounded-2 p-0 mt-1 mt-md-2 block-shadow cardBodyBg">
 
@@ -1629,7 +1490,7 @@
                 <h2 id="headingLinkToCurrentPage2" class="accordion-header block-shadow">
 
                     <button class="accordion-button collapsed py-0 stranicy" type="button" data-bs-toggle="collapse"
-                            data-bs-target="#LinkToCurrentPage2" aria-expanded="true" aria-controls="LinkToCurrentPage2">
+                            data-bs-target="#LinkToCurrentPage2" aria-expanded="false" aria-controls="LinkToCurrentPage2">
 
                         <span class="@textForAccordionBtn">
                             <span class="d-sm-none">
@@ -1651,16 +1512,10 @@
 
                         @if (Model.LinksFromPagesByGuid2 != null && Model.LinksFromPagesByGuid2.Count > 0)
                         {
+                            int i = 0;
                             @foreach (var item in Model.LinksFromPagesByGuid2)
                             {
-                                if (i == 0)
-                                {
-                                    i = 1;
-                                }
-                                else
-                                {
-                                    i++;
-                                }
+                                i++;
 
                                 <p class="fs-5 border-bottom py-2 fluid-font-size">
 
@@ -1701,13 +1556,13 @@
 
                                             <a asp-area="Admin" asp-controller="PageInfo" asp-action="DetailsPage"
                                                asp-route-pageid="@item.PageInfoModelId"
-                                               class="rounded-3 p-0 p-md-1 block-shadow" onclick="this.target='_blank'"
+                                               class="rounded-3 p-0 p-md-1 block-shadow" target="_blank" rel="noopener noreferrer"
                                                title="данные о странице">
 
                                                 <vc:view-image image-id="@item.ImageFileModelId"
                                                                css-class="card-img-top block-shadow rounded-3" icon-type="webicon300" />
 
-                                                @if (!string.IsNullOrEmpty(@item.PageCardText))
+                                                @if (!string.IsNullOrWhiteSpace(item.PageCardText))
                                                 {
                                                     <div class="d-none d-sm-block card-body rounded-2 p-0 mt-1 mt-md-2 block-shadow cardBodyBg">
 
@@ -1749,7 +1604,7 @@
                 <h2 id="headingPageFilter" class="accordion-header block-shadow">
 
                     <button class="accordion-button collapsed py-0 stranicy" type="button" data-bs-toggle="collapse"
-                            data-bs-target="#PageFilter" aria-expanded="true" aria-controls="PageFilter">
+                            data-bs-target="#PageFilter" aria-expanded="false" aria-controls="PageFilter">
 
                         <span class="@textForAccordionBtn">
                             <span>
@@ -1769,11 +1624,11 @@
 
                     <div id="textSearchForPageAccordionBody" class="accordion-body text-indent-0">
 
-                        @if (!string.IsNullOrEmpty(Model.PageFilter))
+                        @if (!string.IsNullOrWhiteSpace(Model.PageFilter))
                         {
-                            string[] pageFilterOut = Model.PageFilter.Split(',', StringSplitOptions.RemoveEmptyEntries);
+                            string[] pageFilterOut = Model.PageFilter.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 
-                            @for (int sf = 0; sf < pageFilterOut.Count(); sf++)
+                            @for (int sf = 0; sf < pageFilterOut.Length; sf++)
                             {
                                 <p class="text-start text_shadow fluid-font-size border-bottom pb-2">
                                     # @pageFilterOut[sf]
@@ -1803,7 +1658,7 @@
 
                             @if (Model.DictionaryOfOutPages != null && Model.DictionaryOfOutPages.Count > 0)
                             {
-                                <div id="accordionFiltersOfPage" class="accordion">
+                                <div id="accordionIncomingPageFilters" class="accordion">
 
                                     @foreach (var (caption, listOfPages) in Model.DictionaryOfOutPages)
                                     {
@@ -1813,10 +1668,10 @@
 
                                             <div class="accordion-item mb-2 block-shadow">
 
-                                                <h2 class="accordion-header">
+                                                <h2 id="headingIncomingFilter_@innerAccordion" class="accordion-header">
 
-                                                    <button class="accordion-button stranicy" type="button" data-bs-toggle="collapse"
-                                                            data-bs-target="#collapseOne_@innerAccordion" aria-expanded="true"
+                                                    <button class="accordion-button collapsed stranicy" type="button" data-bs-toggle="collapse"
+                                                            data-bs-target="#collapseOne_@innerAccordion" aria-expanded="false"
                                                             aria-controls="collapseOne_@innerAccordion">
 
                                                         <span class="fluid-font-size">
@@ -1828,14 +1683,15 @@
                                                 </h2>
 
                                                 <div id="collapseOne_@innerAccordion" class="accordion-collapse collapse"
-                                                     data-bs-parent="#accordionFiltersOfPage">
+                                                     aria-labelledby="headingIncomingFilter_@innerAccordion"
+                                                     data-bs-parent="#accordionIncomingPageFilters">
 
                                                     <div class="accordion-body p-1">
 
                                                         <div class="row mt-1 justify-content-center g-1
                                                             @(listOfPages.Count < 4 ? "row-cols-3" : "")
                                                             @((listOfPages.Count % 4 == 0 || listOfPages.Count == 7) ? "row-cols-4" : "")
-                                                            @((listOfPages.Count > 4 & listOfPages.Count % 4 != 0 & listOfPages.Count != 7) ? "row-cols-3 row-cols-lg-4 row-cols-xxl-5" : "")">
+                                                            @((listOfPages.Count > 4 && listOfPages.Count % 4 != 0 && listOfPages.Count != 7) ? "row-cols-3 row-cols-lg-4 row-cols-xxl-5" : "")">
 
                                                             @foreach (var item in listOfPages)
                                                             {
@@ -1844,7 +1700,7 @@
                                                                     <a asp-area="Admin" asp-controller="PageInfo" asp-action="DetailsPage"
                                                                        asp-route-pageid="@item.PageInfoModelId"
                                                                        class="d-block rounded-3 p-1 imageref"
-                                                                       onclick="this.target='_blank'" title="данные о странице">
+                                                                       target="_blank" rel="noopener noreferrer" title="данные о странице">
 
                                                                         <div class="card p-0 rounded-3 block-shadow"
                                                                              title="@item.PageTitle">
@@ -1855,7 +1711,7 @@
 
                                                                             <div class="d-none d-sm-flex card-body p-1 justify-content-center">
 
-                                                                                @if (!string.IsNullOrEmpty(@item.PageCardText))
+                                                                                @if (!string.IsNullOrWhiteSpace(item.PageCardText))
                                                                                 {
                                                                                     <p class="card-text px-2 text-indent-0 arial fontadaptive block-shadow">
                                                                                         @item.PageCardText
@@ -1903,262 +1759,6 @@
 
             </div>
 
-            @* Ссылки на страницы *@
-            <div id="refToPagesAccordionItem" class="accordion-item mb-3 block-shadow">
-
-                @* Заголовок группы «ссылки на страницы» *@
-                <h2 id="headingPageLinksByFilters" class="accordion-header block-shadow">
-
-                    <button class="accordion-button collapsed py-0 stranicy" type="button" data-bs-toggle="collapse"
-                            data-bs-target="#PageLinksByFilters" aria-expanded="true" aria-controls="PageLinksByFilters">
-
-                        <span class="@textForAccordionBtn">
-                            Ссылки на страницы :
-                        </span>
-
-                    </button>
-
-                </h2>
-
-                <div id="PageLinksByFilters" class="accordion-collapse collapse"
-                     aria-labelledby="headingPageLinksByFilters" data-bs-parent="#accordionDetailsPage">
-
-                    <div id="refToPagesAccordionBody" class="accordion-body text-indent-0 text-center">
-
-                        @* Ссылки на страницы (accordion)*@
-                        <div id="switchForPageLinks" class="accordion">
-
-                            @* Состояние (включено или выключено) *@
-                            <div id="onOffForRefToPagesAccordionItem" class="accordion-item mb-3 block-shadow">
-
-                                @* Заголовок группы «состояние включено или выключено» *@
-                                <h2 id="headingSwitchPageLinks" class="accordion-header block-shadow">
-
-                                    <button class="accordion-button collapsed py-0 stranicy" type="button"
-                                            data-bs-toggle="collapse" data-bs-target="#SwitchPage" aria-expanded="true"
-                                            aria-controls="SwitchPage">
-
-                                        <span class="@textForAccordionBtn">
-                                            Состояние :
-                                        </span>
-
-                                    </button>
-
-                                </h2>
-
-                                <div id="SwitchPage" class="accordion-collapse collapse"
-                                     aria-labelledby="headingSwitchPageLinks" data-bs-parent="#switchForPageLinks">
-
-                                    <div id="onOffForRefToPagesAccordionBody"
-                                         class="accordion-body text-indent-0 text-center">
-
-                                        @if (Model.PageLinksByFilters)
-                                        {
-                                            <p class="fs-4 mb-2 text_shadow">
-                                                <span>включено</span>
-                                            </p>
-                                            <button type="button"
-                                                    class="btn btn-outline-secondary copy-btn ms-2 align-baseline"
-                                                    title="копировать значение" onclick="copyToClipboard('true', this)">
-                                                <i class="bi bi-clipboard"></i>
-                                            </button>
-                                        }
-                                        else
-                                        {
-                                            <p class="fs-4 mb-2 text_shadow">
-                                                <span>выключено</span>
-                                            </p>
-                                            <button type="button"
-                                                    class="btn btn-outline-secondary copy-btn ms-2 align-baseline"
-                                                    title="копировать значение" onclick="copyToClipboard('false', this)">
-                                                <i class="bi bi-clipboard"></i>
-                                            </button>
-                                        }
-
-                                    </div>
-
-                                </div>
-
-                            </div>
-
-                            @* Фильтры связанных страниц *@
-                            <div id="filtersForRefToPagesAccordionItem" class="accordion-item mb-3 block-shadow">
-
-                                @* Заголовок группы «фильтры связанных страниц» *@
-                                <h2 id="headingPageLinkFilters" class="accordion-header block-shadow">
-
-                                    <button class="accordion-button collapsed py-0 stranicy" type="button"
-                                            data-bs-toggle="collapse" data-bs-target="#PageLinkFilters" aria-expanded="true"
-                                            aria-controls="PageLinkFilters">
-
-                                        <span class="@textForAccordionBtn">
-                                            Фильтры выбора :
-                                        </span>
-
-                                    </button>
-
-                                </h2>
-
-                                <div id="PageLinkFilters" class="accordion-collapse collapse"
-                                     aria-labelledby="headingPageLinkFilters" data-bs-parent="#switchForPageLinks">
-
-                                    <div id="filtersForRefToPagesAccordionBody"
-                                         class="accordion-body text-indent-0 text-center">
-
-                                        @if (!string.IsNullOrEmpty(Model.PageFilterOut))
-                                        {
-                                            string[] pageFilterOut = Model.PageFilterOut.Split(',',
-                                        StringSplitOptions.RemoveEmptyEntries);
-
-                                            @* Список фильтров *@
-                                            <div>
-
-                                                @for (int sf = 0; sf < pageFilterOut.Count(); sf++)
-                                                {
-                                                    <p class="text-start text_shadow fluid-font-size border-bottom pb-2">
-                                                        # @pageFilterOut[sf]
-
-                                                        <button type="button"
-                                                                class="btn btn-outline-secondary copy-btn ms-2 align-baseline"
-                                                                title="копировать фильтр"
-                                                                onclick="copyToClipboard('@JsEnc(pageFilterOut[sf].Trim())', this)">
-                                                            <i class="bi bi-clipboard"></i>
-                                                        </button>
-                                                    </p>
-                                                }
-
-                                                <p class="fs-6 form-text text-success text-center">
-                                                    <span class="d-sm-none">
-                                                        фильтры поиска
-                                                    </span>
-                                                    <span class="d-none d-sm-inline">
-                                                        фильтры поиска страниц
-                                                    </span>
-                                                </p>
-
-                                            </div>
-
-                                            <h2 class="text_shadow my-3 text-center fluid-font-size">
-                                                Страницы по фильтрам
-                                            </h2>
-
-                                            @if (Model.DictionaryOfLinksByPageFilterOut != null &&
-                                        Model.DictionaryOfLinksByPageFilterOut.Count > 0)
-                                            {
-                                                <div id="accordionFiltersOfPage" class="accordion">
-
-                                                    @foreach (var (caption, modelForPageLinks) in
-                                            Model.DictionaryOfLinksByPageFilterOut)
-                                                    {
-                                                        innerAccordion++;
-
-                                                        <div class="accordion-item mb-3 block-shadow">
-
-                                                            @* Заголовок группы *@
-                                                            <h2 id="headingFiltersOfPage" class="accordion-header block-shadow">
-                                                                <button class="accordion-button collapsed py-0 stranicy"
-                                                                        type="button" data-bs-toggle="collapse"
-                                                                        data-bs-target="#collapseOne_@innerAccordion"
-                                                                        aria-expanded="false"
-                                                                        aria-controls="collapseOne_@innerAccordion">
-                                                                    <span class="@textForAccordionBtn">@caption :</span>
-                                                                </button>
-                                                            </h2>
-
-                                                            <div id="collapseOne_@innerAccordion"
-                                                                 class="accordion-collapse collapse"
-                                                                 aria-labelledby="headingFiltersOfPage"
-                                                                 data-bs-parent="#accordionFiltersOfPage">
-
-                                                                <div class="accordion-body text-indent-0 text-center">
-
-                                                                    <div class="row mt-1 justify-content-center g-1
-                                                                        @(modelForPageLinks.Count < 4 ? "row-cols-3" : "")
-                                                                        @((modelForPageLinks.Count % 4 == 0 || modelForPageLinks.Count == 7) ? "row-cols-4" : "")
-                                                                        @((modelForPageLinks.Count > 4 & modelForPageLinks.Count % 4 != 0 & modelForPageLinks.Count != 7) ? "row-cols-3 row-cols-lg-4 row-cols-xxl-5" : "")">
-
-                                                                        @foreach (var item in modelForPageLinks)
-                                                                        {
-                                                                            <div class="col">
-
-                                                                                <a asp-area="Admin" asp-controller="PageInfo"
-                                                                                   asp-action="DetailsPage"
-                                                                                   asp-route-pageid="@item.PageInfoModelId"
-                                                                                   class="d-block rounded-3 p-1 imageref"
-                                                                                   onclick="this.target='_blank'"
-                                                                                   title="данные о странице">
-
-                                                                                    <div class="card p-0 rounded-3 block-shadow"
-                                                                                         title="@item.PageTitle">
-
-                                                                                        <vc:view-image image-id="@item.ImageFileModelId"
-                                                                                                       css-class="card-img-top rounded-3 p-0"
-                                                                                                       icon-type="webicon300" />
-
-
-                                                                                        <div class="d-none d-sm-flex card-body p-1 justify-content-center">
-
-                                                                                            @if
-                                                                            (!string.IsNullOrEmpty(@item.PageCardText))
-                                                                                            {
-                                                                                                <p class="card-text px-2 text-indent-0 arial fontadaptive block-shadow">
-                                                                                                    @item.PageCardText
-                                                                                                </p>
-                                                                                            }
-                                                                                            else
-                                                                                            {
-                                                                                                <p class="card-text px-2 text-indent-0 arial fontadaptive block-shadow">
-                                                                                                    БЕЗ ТЕКСТА
-                                                                                                </p>
-                                                                                            }
-
-                                                                                        </div>
-
-                                                                                    </div>
-
-                                                                                </a>
-
-                                                                            </div>
-                                                                        }
-
-                                                                    </div>
-
-                                                                </div>
-
-                                                            </div>
-
-                                                        </div>
-                                                    }
-
-                                                </div>
-                                            }
-                                        }
-                                        else
-                                        {
-                                            <p class="fs-6 form-text text-success text-center">
-                                                <span class="d-sm-none">
-                                                    фильтры не заданы
-                                                </span>
-                                                <span class="d-none d-sm-inline">
-                                                    фильтры поиска не заданы
-                                                </span>
-                                            </p>
-                                        }
-
-                                    </div>
-
-                                </div>
-
-                            </div>
-
-                        </div>
-
-                    </div>
-
-                </div>
-
-            </div>
-
             @* Ссылки на видео *@
             <div id="refToFilmsAccordionItem" class="accordion-item mb-3 block-shadow">
 
@@ -2166,7 +1766,7 @@
                 <h2 id="headingVideoLinks" class="accordion-header block-shadow">
 
                     <button class="accordion-button collapsed py-0 stranicy" type="button" data-bs-toggle="collapse"
-                            data-bs-target="#VideoLinks" aria-expanded="true" aria-controls="VideoLinks">
+                            data-bs-target="#VideoLinks" aria-expanded="false" aria-controls="VideoLinks">
 
                         <span class="@textForAccordionBtn">
                             Ссылки на видео :
@@ -2191,7 +1791,7 @@
                                 <h2 id="headingSwitchVideoLinks" class="accordion-header block-shadow">
 
                                     <button class="accordion-button collapsed py-0 stranicy" type="button"
-                                            data-bs-toggle="collapse" data-bs-target="#SwitchVideo" aria-expanded="true"
+                                            data-bs-toggle="collapse" data-bs-target="#SwitchVideo" aria-expanded="false"
                                             aria-controls="SwitchVideo">
 
                                         <span class="@textForAccordionBtn">
@@ -2230,7 +1830,7 @@
                                                 <span>
                                                     выключено
                                                 </span>
-                                            
+
                                             </p>
                                             <button type="button"
                                                     class="btn btn-outline-secondary copy-btn ms-2 align-baseline"
@@ -2253,7 +1853,7 @@
 
                                     <button class="accordion-button collapsed py-0 stranicy" type="button"
                                             data-bs-toggle="collapse" data-bs-target="#PageVideoFilters"
-                                            aria-expanded="true" aria-controls="PageVideoFilters">
+                                            aria-expanded="false" aria-controls="PageVideoFilters">
 
                                         <span class="@textForAccordionBtn">
                                             Фильтры для видео :
@@ -2269,12 +1869,12 @@
                                     <div id="filtersForRefToVideoAccordionBody"
                                          class="accordion-body text-indent-0 text-center">
 
-                                        @if (!string.IsNullOrEmpty(Model.VideoFilterOut))
+                                        @if (!string.IsNullOrWhiteSpace(Model.VideoFilterOut))
                                         {
                                             string[] videoFilterOut = Model.VideoFilterOut.Split(',',
-                                        StringSplitOptions.RemoveEmptyEntries);
+                                        StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 
-                                            @for (int sf = 0; sf < videoFilterOut.Count(); sf++)
+                                            @for (int sf = 0; sf < videoFilterOut.Length; sf++)
                                             {
                                                 <p class="text-start text_shadow fluid-font-size border-bottom pb-2">
 
@@ -2334,11 +1934,6 @@
                                                 </div>
                                             }
 
-
-
-
-
-
                                             @if (Model.DictionaryOfLinksByVideoFilterOut != null &&
                                         Model.DictionaryOfLinksByVideoFilterOut.Count > 0)
                                             {
@@ -2352,7 +1947,7 @@
                                                         <div class="accordion-item mb-3 block-shadow">
 
                                                             @* Заголовок группы *@
-                                                            <h2 id="headingFiltersOfVideo" class="accordion-header block-shadow">
+                                                            <h2 id="headingVideoFilter_@innerAccordion" class="accordion-header block-shadow">
 
                                                                 <button class="accordion-button collapsed py-0 stranicy"
                                                                         type="button" data-bs-toggle="collapse"
@@ -2363,14 +1958,14 @@
                                                                     <span class="@textForAccordionBtn">
                                                                         @caption :
                                                                     </span>
-                                                                
+
                                                                 </button>
-                                                            
+
                                                             </h2>
 
                                                             <div id="collapseOne_@innerAccordion"
                                                                  class="accordion-collapse collapse"
-                                                                 aria-labelledby="headingFiltersOfVideo"
+                                                                 aria-labelledby="headingVideoFilter_@innerAccordion"
                                                                  data-bs-parent="#accordionFiltersOfVideo">
 
                                                                 <div class="accordion-body text-indent-0 text-center">
@@ -2416,6 +2011,311 @@
 
             </div>
 
+            @* Ссылки на страницы *@
+            <div id="refToPagesAccordionItem"
+                 class="accordion-item mb-3 block-shadow">
+
+                @* Заголовок группы «ссылки на страницы» *@
+                <h2 id="headingPageLinksByFilters"
+                    class="accordion-header block-shadow">
+
+                    <button class="accordion-button collapsed py-0 stranicy"
+                            type="button"
+                            data-bs-toggle="collapse"
+                            data-bs-target="#PageLinksByFilters"
+                            aria-expanded="false"
+                            aria-controls="PageLinksByFilters">
+
+                        <span class="@textForAccordionBtn">
+                            Ссылки на страницы :
+                        </span>
+
+                    </button>
+
+                </h2>
+
+                <div id="PageLinksByFilters"
+                     class="accordion-collapse collapse"
+                     aria-labelledby="headingPageLinksByFilters"
+                     data-bs-parent="#accordionDetailsPage">
+
+                    <div id="refToPagesAccordionBody"
+                         class="accordion-body text-indent-0 text-center">
+
+                        @* Ссылки на страницы (accordion)*@
+                        <div id="switchForPageLinks"
+                             class="accordion">
+
+                            @* Состояние (включено или выключено) *@
+                            <div id="onOffForRefToPagesAccordionItem"
+                                 class="accordion-item mb-3 block-shadow">
+
+                                @* Заголовок группы «состояние включено или выключено» *@
+                                <h2 id="headingSwitchPageLinks"
+                                    class="accordion-header block-shadow">
+
+                                    <button class="accordion-button collapsed py-0 stranicy"
+                                            type="button"
+                                            data-bs-toggle="collapse"
+                                            data-bs-target="#SwitchPage"
+                                            aria-expanded="false"
+                                            aria-controls="SwitchPage">
+
+                                        <span class="@textForAccordionBtn">
+                                            Состояние :
+                                        </span>
+
+                                    </button>
+
+                                </h2>
+
+                                <div id="SwitchPage"
+                                     class="accordion-collapse collapse"
+                                     aria-labelledby="headingSwitchPageLinks"
+                                     data-bs-parent="#switchForPageLinks">
+
+                                    <div id="onOffForRefToPagesAccordionBody"
+                                         class="accordion-body text-indent-0 text-center">
+
+                                        @if (Model.PageLinksByFilters)
+                                        {
+                                            <p class="fs-4 mb-2 text_shadow">
+
+                                                <span>включено</span>
+
+                                            </p>
+
+                                            <button type="button"
+                                                    class="btn btn-outline-secondary copy-btn ms-2 align-baseline"
+                                                    title="копировать значение"
+                                                    onclick="copyToClipboard('true', this)">
+
+                                                <i class="bi bi-clipboard"></i>
+
+                                            </button>
+                                        }
+                                        else
+                                        {
+                                            <p class="fs-4 mb-2 text_shadow">
+                                                <span>выключено</span>
+                                            </p>
+
+                                            <button type="button"
+                                                    class="btn btn-outline-secondary copy-btn ms-2 align-baseline"
+                                                    title="копировать значение"
+                                                    onclick="copyToClipboard('false', this)">
+
+                                                <i class="bi bi-clipboard"></i>
+
+                                            </button>
+                                        }
+
+                                    </div>
+
+                                </div>
+
+                            </div>
+
+                            @* Фильтры связанных страниц *@
+                            <div id="filtersForRefToPagesAccordionItem"
+                                 class="accordion-item mb-3 block-shadow">
+
+                                @* Заголовок группы «фильтры связанных страниц» *@
+                                <h2 id="headingPageLinkFilters"
+                                    class="accordion-header block-shadow">
+
+                                    <button class="accordion-button collapsed py-0 stranicy"
+                                            type="button"
+                                            data-bs-toggle="collapse"
+                                            data-bs-target="#PageLinkFilters"
+                                            aria-expanded="false"
+                                            aria-controls="PageLinkFilters">
+
+                                        <span class="@textForAccordionBtn">
+                                            Фильтры выбора :
+                                        </span>
+
+                                    </button>
+
+                                </h2>
+
+                                <div id="PageLinkFilters"
+                                     class="accordion-collapse collapse"
+                                     aria-labelledby="headingPageLinkFilters"
+                                     data-bs-parent="#switchForPageLinks">
+
+                                    <div id="filtersForRefToPagesAccordionBody"
+                                         class="accordion-body text-indent-0 text-center">
+
+                                        @if (!string.IsNullOrWhiteSpace(Model.PageFilterOut))
+                                        {
+                                            string[] pageFilterOut = Model.PageFilterOut.Split(',',
+                                                StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+                                            @* Список фильтров *@
+                                            <div>
+
+                                                @for (int sf = 0; sf < pageFilterOut.Length; sf++)
+                                                {
+                                                    <p class="text-start text_shadow fluid-font-size border-bottom pb-2">
+                                                        # @pageFilterOut[sf]
+
+                                                        <button type="button"
+                                                                class="btn btn-outline-secondary copy-btn ms-2 align-baseline"
+                                                                title="копировать фильтр"
+                                                                onclick="copyToClipboard('@JsEnc(pageFilterOut[sf].Trim())', this)">
+                                                            <i class="bi bi-clipboard"></i>
+                                                        </button>
+                                                    </p>
+                                                }
+
+                                                <p class="fs-6 form-text text-success text-center">
+
+                                                    <span class="d-sm-none">
+                                                        фильтры поиска
+                                                    </span>
+                                                    <span class="d-none d-sm-inline">
+                                                        фильтры поиска страниц
+                                                    </span>
+
+                                                </p>
+
+                                            </div>
+
+                                            <h2 class="text_shadow my-3 text-center fluid-font-size">
+
+                                                Страницы по фильтрам
+
+                                            </h2>
+
+                                            @if (Model.DictionaryOfLinksByPageFilterOut != null &&
+                                                    Model.DictionaryOfLinksByPageFilterOut.Count > 0)
+                                            {
+                                                <div id="accordionOutgoingPageFilters"
+                                                     class="accordion">
+
+                                                    @foreach (var (caption, modelForPageLinks) in
+                                                                    Model.DictionaryOfLinksByPageFilterOut)
+                                                    {
+                                                        innerAccordion++;
+
+                                                        <div class="accordion-item mb-3 block-shadow">
+
+                                                            @* Заголовок группы *@
+                                                            <h2 id="headingOutgoingFilter_@innerAccordion"
+                                                                class="accordion-header block-shadow">
+
+                                                                <button class="accordion-button collapsed py-0 stranicy"
+                                                                        type="button"
+                                                                        data-bs-toggle="collapse"
+                                                                        data-bs-target="#collapseOne_@innerAccordion"
+                                                                        aria-expanded="false"
+                                                                        aria-controls="collapseOne_@innerAccordion">
+
+                                                                    <span class="@textForAccordionBtn">@caption :</span>
+
+                                                                </button>
+
+                                                            </h2>
+
+                                                            <div id="collapseOne_@innerAccordion"
+                                                                 class="accordion-collapse collapse"
+                                                                 aria-labelledby="headingOutgoingFilter_@innerAccordion"
+                                                                 data-bs-parent="#accordionOutgoingPageFilters">
+
+                                                                <div class="accordion-body text-indent-0 text-center">
+
+                                                                    <div class="row mt-1 justify-content-center g-1
+                                                                        @(modelForPageLinks.Count < 4 ? "row-cols-3" : "")
+                                                                        @((modelForPageLinks.Count % 4 == 0 || modelForPageLinks.Count == 7) ? "row-cols-4" : "")
+                                                                        @((modelForPageLinks.Count > 4 && modelForPageLinks.Count % 4 != 0 && modelForPageLinks.Count != 7) ? "row-cols-3 row-cols-lg-4 row-cols-xxl-5" : "")">
+
+                                                                        @foreach (var item in modelForPageLinks)
+                                                                        {
+                                                                            <div class="col">
+
+                                                                                <a asp-area="Admin"
+                                                                                   asp-controller="PageInfo"
+                                                                                   asp-action="DetailsPage"
+                                                                                   asp-route-pageid="@item.PageInfoModelId"
+                                                                                   class="d-block rounded-3 p-1 imageref"
+                                                                                   target="_blank"
+                                                                                   rel="noopener noreferrer"
+                                                                                   title="данные о странице">
+
+                                                                                    <div class="card p-0 rounded-3 block-shadow"
+                                                                                         title="@item.PageTitle">
+
+                                                                                        <vc:view-image image-id="@item.ImageFileModelId"
+                                                                                                       css-class="card-img-top rounded-3 p-0"
+                                                                                                       icon-type="webicon300" />
+
+                                                                                        <div class="d-none d-sm-flex card-body p-1 justify-content-center">
+
+                                                                                            @if (!string.IsNullOrWhiteSpace(item.PageCardText))
+                                                                                            {
+                                                                                                <p class="card-text px-2 text-indent-0 arial fontadaptive block-shadow">
+
+                                                                                                    @item.PageCardText
+
+                                                                                                </p>
+                                                                                            }
+                                                                                            else
+                                                                                            {
+                                                                                                <p class="card-text px-2 text-indent-0 arial fontadaptive block-shadow">
+
+                                                                                                    БЕЗ ТЕКСТА
+
+                                                                                                </p>
+                                                                                            }
+
+                                                                                        </div>
+
+                                                                                    </div>
+
+                                                                                </a>
+
+                                                                            </div>
+                                                                        }
+
+                                                                    </div>
+
+                                                                </div>
+
+                                                            </div>
+
+                                                        </div>
+                                                    }
+
+                                                </div>
+                                            }
+                                        }
+                                        else
+                                        {
+                                            <p class="fs-6 form-text text-success text-center">
+                                                <span class="d-sm-none">
+                                                    фильтры не заданы
+                                                </span>
+                                                <span class="d-none d-sm-inline">
+                                                    фильтры поиска не заданы
+                                                </span>
+                                            </p>
+                                        }
+
+                                    </div>
+
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
             @* Ссылки на страницы по GUID1 *@
             <div id="refToPagesByGuid1AccordionItem" class="accordion-item mb-3 block-shadow">
 
@@ -2423,7 +2323,7 @@
                 <h2 id="headingPageLinksByGuid1" class="accordion-header">
 
                     <button class="accordion-button collapsed py-0 stranicy" type="button" data-bs-toggle="collapse"
-                            data-bs-target="#PageLinksByGuid1" aria-expanded="true" aria-controls="PageLinksByGuid1">
+                            data-bs-target="#PageLinksByGuid1" aria-expanded="false" aria-controls="PageLinksByGuid1">
 
                         <span class="@textForAccordionBtn">
                             Ссылки по GUID1 :
@@ -2449,7 +2349,7 @@
 
                                     <button class="accordion-button collapsed py-0 stranicy" type="button"
                                             data-bs-toggle="collapse" data-bs-target="#SwitchPageLinksByGUID1"
-                                            aria-expanded="true" aria-controls="SwitchPageLinksByGUID1">
+                                            aria-expanded="false" aria-controls="SwitchPageLinksByGUID1">
 
                                         <span class="@textForAccordionBtn">
                                             Состояние :
@@ -2496,13 +2396,13 @@
                             </div>
 
                             @* Ссылки на страницы по GUID (1) *@
-                            <div id="onOffRefToPagesByGuid1AccordionItem" class="accordion-item mb-3 block-shadow">
+                            <div id="pagesForGuid1AccordionItem" class="accordion-item mb-3 block-shadow">
 
                                 @* Заголовок группы «ссылки на страницы по GUID (1)» *@
                                 <h2 id="headingLinksGuid1" class="accordion-header">
 
                                     <button class="accordion-button collapsed py-0 stranicy" type="button"
-                                            data-bs-toggle="collapse" data-bs-target="#RefPagesGuid1" aria-expanded="true"
+                                            data-bs-toggle="collapse" data-bs-target="#RefPagesGuid1" aria-expanded="false"
                                             aria-controls="RefPagesGuid1">
 
                                         <span class="@textForAccordionBtn">
@@ -2516,21 +2416,15 @@
                                 <div id="RefPagesGuid1" class="accordion-collapse collapse"
                                      aria-labelledby="headingLinksGuid1" data-bs-parent="#PageLinksByGuid1_accordion">
 
-                                    <div id="onOffRefToPagesByGuid1AccordionBody"
+                                    <div id="pagesForGuid1AccordionBody"
                                          class="accordion-body text-indent-0 text-start">
 
                                         @if (Model.LinksToPagesByGuid != null && Model.LinksToPagesByGuid.Count > 0)
                                         {
+                                            int i = 0;
                                             @foreach (var item in Model.LinksToPagesByGuid)
                                             {
-                                                if (i == 0)
-                                                {
-                                                    i = 1;
-                                                }
-                                                else
-                                                {
-                                                    i++;
-                                                }
+                                                i++;
 
                                                 <p class="fs-5 border-bottom py-2 fluid-font-size">
                                                     <span class="text-primary fw-bold fluid-font-size">
@@ -2572,13 +2466,13 @@
                                                                asp-action="DetailsPage"
                                                                asp-route-pageid="@item.PageInfoModelId"
                                                                class="rounded-3 p-0 p-md-1 block-shadow"
-                                                               onclick="this.target='_blank'" title="данные о странице">
+                                                               target="_blank" rel="noopener noreferrer" title="данные о странице">
 
                                                                 <vc:view-image image-id="@item.ImageFileModelId"
                                                                                css-class="card-img-top block-shadow rounded-3"
                                                                                icon-type="webicon300" />
 
-                                                                @if (!string.IsNullOrEmpty(@item.PageCardText))
+                                                                @if (!string.IsNullOrWhiteSpace(item.PageCardText))
                                                                 {
                                                                     <div class="d-none d-sm-block card-body rounded-2 p-0 mt-1 mt-md-2 block-shadow cardBodyBg">
 
@@ -2627,7 +2521,7 @@
                 <h2 id="headingPageLinksByGuid2" class="accordion-header">
 
                     <button class="accordion-button collapsed py-0 stranicy" type="button" data-bs-toggle="collapse"
-                            data-bs-target="#PageLinksByGuid2" aria-expanded="true" aria-controls="PageLinksByGuid2">
+                            data-bs-target="#PageLinksByGuid2" aria-expanded="false" aria-controls="PageLinksByGuid2">
 
                         <span class="@textForAccordionBtn">
                             Ссылки по GUID2 :
@@ -2653,7 +2547,7 @@
 
                                     <button class="accordion-button collapsed py-0 stranicy" type="button"
                                             data-bs-toggle="collapse" data-bs-target="#SwitchPageLinksByGUID2"
-                                            aria-expanded="true" aria-controls="SwitchPageLinksByGUID2">
+                                            aria-expanded="false" aria-controls="SwitchPageLinksByGUID2">
 
                                         <span class="@textForAccordionBtn">
                                             Состояние :
@@ -2715,7 +2609,7 @@
                                 <h2 id="headingLinksGuid2" class="accordion-header">
 
                                     <button class="accordion-button collapsed py-0 stranicy" type="button"
-                                            data-bs-toggle="collapse" data-bs-target="#RefPagesGuid2" aria-expanded="true"
+                                            data-bs-toggle="collapse" data-bs-target="#RefPagesGuid2" aria-expanded="false"
                                             aria-controls="RefPagesGuid2">
 
                                         <span class="@textForAccordionBtn">
@@ -2734,16 +2628,10 @@
 
                                         @if (Model.LinksToPagesByGuid2 != null && Model.LinksToPagesByGuid2.Count > 0)
                                         {
+                                            int i = 0;
                                             @foreach (var item in Model.LinksToPagesByGuid2)
                                             {
-                                                if (i == 0)
-                                                {
-                                                    i = 1;
-                                                }
-                                                else
-                                                {
-                                                    i++;
-                                                }
+                                                i++;
 
                                                 <p class="fs-5 border-bottom py-2 fluid-font-size">
 
@@ -2787,13 +2675,13 @@
                                                                asp-action="DetailsPage"
                                                                asp-route-pageid="@item.PageInfoModelId"
                                                                class="rounded-3 p-0 p-md-1 block-shadow"
-                                                               onclick="this.target='_blank'" title="данные о странице">
+                                                               target="_blank" rel="noopener noreferrer" title="данные о странице">
 
                                                                 <vc:view-image image-id="@item.ImageFileModelId"
                                                                                css-class="card-img-top block-shadow rounded-3"
                                                                                icon-type="webicon300" />
 
-                                                                @if (!string.IsNullOrEmpty(@item.PageCardText))
+                                                                @if (!string.IsNullOrWhiteSpace(item.PageCardText))
                                                                 {
                                                                     <div class="d-none d-sm-block card-body rounded-2 p-0 mt-1 mt-md-2 block-shadow cardBodyBg">
 
@@ -2842,7 +2730,7 @@
                 <h2 id="headingPictures" class="accordion-header">
 
                     <button class="accordion-button collapsed py-0 stranicy" type="button" data-bs-toggle="collapse"
-                            data-bs-target="#Pictures" aria-expanded="true" aria-controls="Pictures">
+                            data-bs-target="#Pictures" aria-expanded="false" aria-controls="Pictures">
 
                         <span class="@textForAccordionBtn">
                             Картинки :
@@ -2867,7 +2755,7 @@
 
                                     <button class="accordion-button collapsed py-0 stranicy" type="button"
                                             data-bs-toggle="collapse" data-bs-target="#PicturesCondition"
-                                            aria-expanded="true" aria-controls="PicturesCondition">
+                                            aria-expanded="false" aria-controls="PicturesCondition">
 
                                         <span class="@textForAccordionBtn">
                                             Состояние :
@@ -2925,7 +2813,7 @@
                                 <h2 id="headingPicturesAlbum" class="accordion-header">
 
                                     <button class="accordion-button collapsed py-0 stranicy" type="button"
-                                            data-bs-toggle="collapse" data-bs-target="#PicturesAlbum" aria-expanded="true"
+                                            data-bs-toggle="collapse" data-bs-target="#PicturesAlbum" aria-expanded="false"
                                             aria-controls="PicturesAlbum">
 
                                         <span class="@textForAccordionBtn">
@@ -2941,12 +2829,12 @@
 
                                     <div class="accordion-body text-indent-0 text-start">
 
-                                        @if (!string.IsNullOrEmpty(Model.PhotoFilterOut))
+                                        @if (!string.IsNullOrWhiteSpace(Model.PhotoFilterOut))
                                         {
                                             string[] photoFilterOut = Model.PhotoFilterOut.Split(',',
-                                        StringSplitOptions.RemoveEmptyEntries);
+                                        StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 
-                                            @for (int sf = 0; sf < photoFilterOut.Count(); sf++)
+                                            @for (int sf = 0; sf < photoFilterOut.Length; sf++)
                                             {
                                                 <p class="text-start text_shadow fluid-font-size border-bottom pb-2">
 
@@ -3017,80 +2905,30 @@
 
             </a>
 
-            @if (Model.PageAsRazorPage == false)
+            @if (!string.IsNullOrWhiteSpace(pageUrl))
             {
-                <a asp-area="@Model.PageArea.Trim('/')" asp-controller="@Model.Controller.Trim('/')"
-                   asp-action="@Model.Action.Trim('/')" asp-all-route-data="@routeData"
-                   class="@actionButton btn-outline-primary" title="открыть в браузере">
-
+                <a href="@pageUrl" class="@actionButton btn-outline-primary" title="открыть в браузере">
                     Открыть
-
                 </a>
             }
             else
             {
-                <a asp-area="@Model.PageArea.Trim('/')" asp-page="@Model.PageLoc" asp-all-route-data="@routeData"
-                   class="@actionButton btn-outline-primary" title="открыть в браузере">
-
-                    Открыть
-
-                </a>
+                <span class="@actionButton btn-outline-secondary disabled" aria-disabled="true">
+                    Маршрут не задан
+                </span>
             }
 
             <br />
 
-            @if (!string.IsNullOrEmpty(Model.PagePathNickName))
+            @for (int aliasIndex = 0; aliasIndex < aliases.Length; aliasIndex++)
             {
-                <a href="@Url.Content(Model.PagePathNickName)" class="@actionButton btn-outline-info" title="просмотр">
-
-                    Псевдоним(1)
-
-                </a>
-            }
-
-            @if (!string.IsNullOrEmpty(Model.PagePathNickName2))
-            {
-                <a href="@Url.Content(Model.PagePathNickName2)" class="@actionButton btn-outline-info" title="просмотр">
-
-                    Псевдоним(2)
-
-                </a>
-            }
-
-            @if (!string.IsNullOrEmpty(Model.PagePathNickName3))
-            {
-                <a href="@Url.Content(Model.PagePathNickName3)" class="@actionButton btn-outline-info" title="просмотр">
-
-                    Псевдоним(3)
-
-                </a>
-            }
-
-            @if (!string.IsNullOrEmpty(Model.PagePathNickName4))
-            {
-                <a href="@Url.Content(Model.PagePathNickName4)" class="@actionButton btn-outline-info" title="просмотр">
-
-                    Псевдоним(4)
-
-                </a>
-            }
-
-            @if (!string.IsNullOrEmpty(Model.PagePathNickName5))
-            {
-                <a href="@Url.Content(Model.PagePathNickName5)" class="@actionButton btn-outline-info" title="просмотр">
-
-                    Псевдоним(5)
-
-                </a>
-            }
-
-            @if (!string.IsNullOrEmpty(Model.PagePathNickName6))
-            {
-                <a href="@Url.Content(Model.PagePathNickName6)" class="@actionButton btn-outline-info" title="просмотр">
-
-                    Псевдоним(6)
-
-                </a>
+                var alias = aliases[aliasIndex];
+                if (!string.IsNullOrWhiteSpace(alias) && Url.IsLocalUrl(alias))
+                {
+                    <a href="@Url.Content(alias)" class="@actionButton btn-outline-info" title="просмотр">
+                        Псевдоним(@(aliasIndex + 1))
+                    </a>
+                }
             }
 
         </div>
@@ -3104,20 +2942,29 @@
         {
             @foreach (var item in Model.FramesAroundMainContent.FramesOnTheRight)
             {
-                <a href="@item.ImagePath/@(string.IsNullOrEmpty(item.WebImageHDFileName) == false ? item.WebImageHDFileName : item.WebImageFileName)"
-                   class="" title="@item.ImageAltTitle" onclick="this.target='_blank'">
+                var fileName = !string.IsNullOrWhiteSpace(item.WebImageHDFileName)
+                    ? item.WebImageHDFileName
+                    : !string.IsNullOrWhiteSpace(item.WebImageFileName)
+                        ? item.WebImageFileName
+                        : item.ImageFileName;
 
+                if (!string.IsNullOrWhiteSpace(fileName))
+                {
+                    <a href="@Url.Content($"{item.ImagePath}/{fileName}")"
+                       title="@item.ImageAltTitle" target="_blank" rel="noopener noreferrer">
+
+                        <vc:view-image image-id="@item.ImageFileModelId" css-class="my-2 w-100 block-shadow imageref"
+                                       icon-type="webicon200AI" />
+
+                    </a>
+                }
+                else
+                {
                     <vc:view-image image-id="@item.ImageFileModelId" css-class="my-2 w-100 block-shadow imageref"
                                    icon-type="webicon200AI" />
-
-                </a>
+                }
             }
         }
-        else
-        {
-            <div class="col-2 d-none d-lg-block"></div>
-        }
-
     </div>
 
 </div>

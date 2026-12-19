@@ -1,24 +1,20 @@
-﻿@model ItemsListViewModel
+@model ItemsListViewModel
 
 @{
-    string btn = "btn py-0 px-1 mb-2 ms-1 block-shadow width50px";
+    const string btn = "btn py-0 px-1 mb-2 ms-1 block-shadow width50px";
+    bool hasSearch = !string.IsNullOrEmpty(Model.SearchString);
+    bool showPagination = Model.ItemsPerPage > 0 && Model.TotalItems > Model.ItemsPerPage;
 }
 
 @* Значение строки поиска *@
-<div>
-
-    @if (!String.IsNullOrEmpty(Model.SearchString))
-    {
-        <div class="row mb-0">
-
-            <p class="col-12 fs-5 text-primary">
-                Поиск по строке: <span class="text-black text_shadow">@Model.SearchString</span>
-            </p>
-
-        </div>
-    }
-
-</div>
+@if (hasSearch)
+{
+    <div class="row mb-0">
+        <p class="col-12 fs-5 text-primary">
+            Поиск по строке: <span class="text-black text_shadow">@Model.SearchString</span>
+        </p>
+    </div>
+}
 
 @* Количество фильмов *@
 <div>
@@ -30,7 +26,7 @@
             <div class="col text-center p-2">
 
                 <p class="fs-5 text_shadow mb-0">
-                    В базе данных нет фильмов
+                    @(hasSearch ? "По вашему запросу фильмы не найдены" : "В базе данных нет фильмов")
                 </p>
 
             </div>
@@ -59,10 +55,10 @@
 
 </div>
 
-@* Добавить фильм - Иконки - Поиск фильмов *@
+@* Добавить фильм - Список - Поиск фильмов *@
 <div class="row">
 
-    @* Добавить фильм - Иконки фильмов *@
+    @* Добавить фильм - Список фильмов *@
     <div class="col-12 col-md-6 col-lg-4">
 
         @* Добавить фильм *@
@@ -82,6 +78,7 @@
            asp-action="Index"
            asp-route-searchString="@Model.SearchString"
            asp-route-pageCard="false"
+           asp-route-pageNumber="@Model.CurrentPage"
            class="btn btn-outline-primary block-shadow py-1 mt-2 minwidth100px"
            title="список фильмов">
 
@@ -100,14 +97,15 @@
               asp-area="Admin"
               asp-controller="Films"
               asp-action="Index"
-              asp-route-pageCard="true"
               class="text-center text-md-end mt-md-2">
 
             <input asp-for="SearchString"
                    class="d-inline-block align-middle mt-1 w-50"
-                   type="text" />
+                   type="text"
+                   aria-label="Поиск фильмов" />
 
-            <input asp-for="PageCard" type="hidden" value="true" />
+            <input type="hidden" name="pageCard" value="true" />
+            <input type="hidden" name="pageNumber" value="1" />
 
             <input class="btn btn-outline-success block-shadow py-1 me-md-3"
                    type="submit"
@@ -123,12 +121,12 @@
 </div>
 
 @* Разбивка на страницы *@
-@if (Model.TotalItems > DataConfig.NumberOfItemsPerPage)
+@if (showPagination)
 {
     <div pagination="@Model"></div>
 }
 
-@* Иконки страниц *@
+@* Карточки фильмов *@
 <div class="row row-cols-3 row-cols-md-4 row-cols-lg-5 row-cols-xl-7 row-cols-xxl-8 g-2 justify-content-center">
 
     @foreach (var film in Model.AllFilmFiles ?? Enumerable.Empty<FilmFileModel>())
@@ -143,7 +141,7 @@
 
                 <div class="card-body p-0 mt-2 block-shadow cardBodyBg">
 
-                    @if (!string.IsNullOrEmpty(film.FilmCaption))
+                    @if (!string.IsNullOrWhiteSpace(film.FilmCaption))
                     {
                         <p class="card-title lh-1 fontadaptive my-1 mt-2">@film.FilmCaption</p>
                     }
@@ -159,65 +157,49 @@
                     <hr class="liniya" />
 
                     <a asp-area="Admin"
-                           asp-controller="Films"
-                           asp-action="DetailsFilm"
-                           asp-route-filmId="@film.FilmFileModelId"
-                           class="@btn btn-outline-info"
-                           title="подробно">
+                       asp-controller="Films"
+                       asp-action="DetailsFilm"
+                       asp-route-filmId="@film.FilmFileModelId"
+                       class="@btn btn-outline-info"
+                       title="подробно">
 
                         Info
 
                     </a>
 
                     <a asp-area="Admin"
-                           asp-controller="Films"
-                           asp-action="EditFilm"
-                           asp-route-pageId="@film.FilmFileModelId"
-                           class="@btn btn-outline-dark"
-                           title="редактировать">
+                       asp-controller="Films"
+                       asp-action="EditFilm"
+                       asp-route-filmId="@film.FilmFileModelId"
+                       class="@btn btn-outline-dark"
+                       title="редактировать">
 
                         Edit
 
                     </a>
 
                     <a asp-area="Admin"
-                           asp-controller="Films"
-                           asp-action="DeleteFilm"
-                           asp-route-pageId="@film.FilmFileModelId"
-                           class="@btn btn-outline-danger"
-                           title="удалить">
+                       asp-controller="Films"
+                       asp-action="DeleteFilm"
+                       asp-route-filmId="@film.FilmFileModelId"
+                       class="@btn btn-outline-danger"
+                       title="удалить">
 
                         Del
 
                     </a>
 
                     <a asp-area=""
-                           asp-controller="Films"
-                           asp-action="Film"
-                           asp-route-filmCaption="@film.FilmCaption"
-                           asp-route-videoHosting="@film.FilmContentUrl"
-                           class="@btn btn-outline-primary"
-                           title="смотреть">
+                       asp-controller="Films"
+                       asp-action="Film"
+                       asp-route-filmCaption="@film.FilmCaption"
+                       asp-route-videoHosting="@film.FilmContentUrl"
+                       class="@btn btn-outline-primary"
+                       title="смотреть">
 
                         Go
 
                     </a>
-
-                    @if (film.PageInfoModel != null)
-                    {
-                        <a asp-area=""
-                               asp-controller="Films"
-                               asp-action="Film"
-                               asp-route-filmCaption="@film.FilmCaption"
-                               asp-route-videoHosting="@film.FilmContentUrl"
-                               class="@btn btn-outline-primary"
-                               title="смотреть">
-
-                            Go
-
-                        </a>
-                    }
-
                 </div>
 
             </div>
@@ -228,7 +210,7 @@
 </div>
 
 @* Разбивка на страницы *@
-@if (Model.TotalItems > DataConfig.NumberOfItemsPerPage)
+@if (showPagination)
 {
     <div pagination="@Model"></div>
 }

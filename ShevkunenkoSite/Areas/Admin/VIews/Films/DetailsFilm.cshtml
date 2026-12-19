@@ -1,7 +1,52 @@
-﻿@model FilmFileModel
+@model FilmFileModel
+
+@{
+    // Контроллер передаёт название именно того фильма, из которого взяты кадры.
+    var frameAlbumFilmCaption = ViewData["FrameAlbumFilmCaption"] as string
+        ?? Model.FilmForPictureAround?.FilmCaption
+        ?? Model.FilmCaption;
+    bool usesFallbackFrameAlbum = ViewData["UsesFallbackFrameAlbum"] is true;
+
+    var filmContentUrl = Model.FilmContentUrl?.ToString();
+
+    // Поля ссылок содержат адреса внешних сайтов или абсолютный адрес видеофайла.
+    static bool IsHttpUrl(string? value) =>
+        Uri.TryCreate(value, UriKind.Absolute, out var uri)
+        && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps);
+
+    var filmSite = IsHttpUrl(filmContentUrl)
+        && Uri.TryCreate(filmContentUrl, UriKind.Absolute, out var filmUri)
+        ? filmUri.Host
+        : "Файл фильма";
+
+    var filmLinks = new[]
+    {
+        (Site: filmSite, Url: filmContentUrl, Caption: "видеофайл на сайте"),
+        (Site: "youtube.com", Url: Model.FilmYouTube?.ToString(), Caption: "на сайте youtube.com"),
+        (Site: "vk.ru", Url: Model.FilmVkVideo?.ToString(), Caption: "на сайте vk.ru"),
+        (Site: "mail.ru", Url: Model.FilmMailRuVideo?.ToString(), Caption: "на сайте mail.ru"),
+        (Site: "ok.ru", Url: Model.FilmOkVideo?.ToString(), Caption: "на сайте ok.ru"),
+        (Site: "disk.yandex.ru", Url: Model.FilmYandexDiskVideo?.ToString(), Caption: "на disk.yandex.ru")
+    };
+
+    var infoLinks = new[]
+    {
+        (Site: "kino-teatr.ru", Url: Model.FilmKinoTeatrRu?.ToString()),
+        (Site: "kinopoisk.ru", Url: Model.FilmKinoPoisk?.ToString()),
+        (Site: "imdb.com", Url: Model.FilmImbd?.ToString())
+    };
+
+    var actors = new[]
+    {
+        Model.FilmActor01, Model.FilmActor02, Model.FilmActor03,
+        Model.FilmActor04, Model.FilmActor05, Model.FilmActor06,
+        Model.FilmActor07, Model.FilmActor08, Model.FilmActor09,
+        Model.FilmActor10
+    };
+}
 
 <partial name="_HeadingPartial"
-         model='("Информация о фильме", "H1")' />
+         model='("Информация о фильме", "h1")' />
 
 <hr class="liniya w-50" />
 
@@ -22,7 +67,7 @@
 
     </h1>
 
-    @if (!string.IsNullOrEmpty(Model.FilmCaptionOriginal))
+    @if (!string.IsNullOrWhiteSpace(Model.FilmCaptionOriginal))
     {
         <h2 class="fs-5 lh-base">
 
@@ -61,15 +106,14 @@
     @* Кадры слева *@
     <div class="d-none d-md-block col-md-2 mx-auto overflow-y-auto overflow-x-hidden foto-around">
 
-        @foreach (var item in Model.FramesOnTheLeft)
+        @foreach (var item in Model.FramesOnTheLeft ?? [])
         {
             <a asp-area=""
                asp-controller="Films"
                asp-action="FilmPhotoAlbum"
                asp-route-imageId="@item.ImageFileModelId"
-               asp-route-filmCaption="@(Model.FilmForPictureAround != null ? Model.FilmForPictureAround.FilmCaption : Model.FilmCaption)"
-               title="@item.ImageAltTitle"
-               class="">
+               asp-route-filmCaption="@frameAlbumFilmCaption"
+               title="@item.ImageAltTitle">
 
                 <vc:view-image image-id="@item.ImageFileModelId"
                                css-class="my-2 w-100 block-shadow imageref"
@@ -147,7 +191,7 @@
                             type="button"
                             data-bs-toggle="collapse"
                             data-bs-target="#FilmFile"
-                            aria-expanded="true"
+                            aria-expanded="false"
                             aria-controls="FilmFile">
 
                         <span class="form-label fs-5">
@@ -165,7 +209,7 @@
                     @* адрес файла на сайте *@
                     <div class="accordion-body text-indent-0 text-center fontadaptive">
 
-                        @if (Model.FilmContentUrl != null)
+                        @if (IsHttpUrl(filmContentUrl))
                         {
                             <p class="fs-5 mb-0">
 
@@ -176,9 +220,10 @@
                                 <br />
 
                                 <a class="btn btn-outline-info py-1 px-2 m-3 text-center block-shadow"
-                                   href="@Model.FilmContentUrl"
-                                   onclick="this.target='_blank'"
-                                   title="sergeyshef.ru"
+                                   href="@filmContentUrl"
+                                   target="_blank"
+                                   rel="noopener noreferrer"
+                                   title="открыть файл фильма"
                                    itemprop="relatedLink">
 
                                     Смотреть
@@ -191,6 +236,12 @@
                                     адрес файла на сайте
                                 </span>
 
+                            </p>
+                        }
+                        else if (!string.IsNullOrWhiteSpace(filmContentUrl))
+                        {
+                            <p class="fs-5 mb-0 text-danger">
+                                Некорректный адрес видеофайла: @filmContentUrl
                             </p>
                         }
                         else
@@ -219,7 +270,7 @@
                             type="button"
                             data-bs-toggle="collapse"
                             data-bs-target="#FilmImage"
-                            aria-expanded="true"
+                            aria-expanded="false"
                             aria-controls="FilmImage">
 
                         <span class="form-label fs-5">
@@ -234,43 +285,53 @@
                      aria-labelledby="headingFilmImage"
                      data-bs-parent="#accordionDetailsFilm">
 
-                    <div class="accordion-body text-indent-0  text-center">
+                    <div class="accordion-body text-indent-0 text-center">
 
-                        <vc:view-image image-id="@Model.FilmImageId"
-                                       css-class="card-img-top m-2 block-shadow maxwidth300px"
-                                       icon-type="webicon300" />
-
-                        @if (Model.FilmImage != null && !string.IsNullOrEmpty(Model.FilmImage.WebImageFileName))
+                        @if (Model.FilmImage != null)
                         {
-                            <p class="fs-5 mb-0 text_shadow">
-                                @Model.FilmImage.ImagePath/@Model.FilmImage.WebImageFileName
+                            <vc:view-image image-id="@Model.FilmImageId"
+                                           css-class="card-img-top m-2 block-shadow maxwidth300px"
+                                           icon-type="webicon300" />
+
+                            @if (!string.IsNullOrWhiteSpace(Model.FilmImage.WebImageFileName))
+                            {
+                                <p class="fs-5 mb-0 text_shadow">
+                                    @Model.FilmImage.ImagePath/@Model.FilmImage.WebImageFileName
+                                </p>
+                            }
+
+                            @if (!string.IsNullOrWhiteSpace(Model.FilmImage.ImageFileName))
+                            {
+                                <p class="fs-5 mb-0 text_shadow">
+                                    @Model.FilmImage.ImagePath/@Model.FilmImage.ImageFileName
+                                </p>
+                            }
+
+                            <a class="btn btn-outline-primary py-1 my-3 block-shadow"
+                               asp-area="Admin"
+                               asp-controller="ImageInfo"
+                               asp-action="DetailsImage"
+                               asp-route-imageId="@Model.FilmImageId"
+                               target="_blank"
+                               rel="noopener noreferrer"
+                               title="данные картинки">
+
+                                Картинка
+
+                            </a>
+
+                            <p>
+                                <span class="fs-6 form-text text-success px-2">
+                                    картинка для видео
+                                </span>
                             </p>
                         }
-
-                        @if (Model.FilmImage != null && !string.IsNullOrEmpty(Model.FilmImage.ImageFileName))
+                        else
                         {
-                            <p class="fs-5 mb-0 text_shadow">
-                                @Model.FilmImage.ImagePath/@Model.FilmImage.ImageFileName
+                            <p class="fs-5 text_shadow">
+                                картинка для видео отсутствует
                             </p>
                         }
-
-                        <a class="btn btn-outline-primary py-1 my-3 block-shadow"
-                           asp-area="Admin"
-                           asp-controller="ImageInfo"
-                           asp-action="DetailsImage"
-                           asp-route-imageId="@Model.FilmImageId"
-                           onclick="this.target='_blank'"
-                           title="данные картинки">
-
-                            Картинка
-
-                        </a>
-
-                        <p>
-                            <span class="fs-6 form-text text-success px-2">
-                                картинка для видео
-                            </span>
-                        </p>
 
                     </div>
 
@@ -279,7 +340,7 @@
             </div>
 
             @* Постер фильма *@
-            <div class="accordion-item  mb-3 block-shadow">
+            <div class="accordion-item mb-3 block-shadow">
 
                 @* заголовок группы «постер фильма» *@
                 <h2 class="accordion-header" id="headingFilmPoster">
@@ -287,7 +348,7 @@
                             type="button"
                             data-bs-toggle="collapse"
                             data-bs-target="#FilmPoster"
-                            aria-expanded="true"
+                            aria-expanded="false"
                             aria-controls="FilmPoster">
 
                         <span class="form-label fs-5">
@@ -302,7 +363,7 @@
                      aria-labelledby="headingFilmPoster"
                      data-bs-parent="#accordionDetailsFilm">
 
-                    <div class="accordion-body text-indent-0  text-center">
+                    <div class="accordion-body text-indent-0 text-center">
 
                         @if (Model.FilmPoster != null)
                         {
@@ -310,13 +371,13 @@
                                            css-class="card-img-top m-2 w-75 block-shadow maxwidth300px"
                                            icon-type="webicon300" />
 
-                            @if (!string.IsNullOrEmpty(Model.FilmPoster.WebImageFileName))
+                            @if (!string.IsNullOrWhiteSpace(Model.FilmPoster.WebImageFileName))
                             {
                                 <p class="fs-5 mb-0 text_shadow">
                                     @Model.FilmPoster.ImagePath/@Model.FilmPoster.WebImageFileName
                                 </p>
                             }
-                            else
+                            else if (!string.IsNullOrWhiteSpace(Model.FilmPoster.ImageFileName))
                             {
                                 <p class="fs-5 mb-0 text_shadow">
                                     @Model.FilmPoster.ImagePath/@Model.FilmPoster.ImageFileName
@@ -328,7 +389,8 @@
                                asp-controller="ImageInfo"
                                asp-action="DetailsImage"
                                asp-route-imageId="@Model.FilmPosterId"
-                               onclick="this.target='_blank'"
+                               target="_blank"
+                               rel="noopener noreferrer"
                                title="данные постера">
 
                                 Постер
@@ -365,7 +427,7 @@
                             type="button"
                             data-bs-toggle="collapse"
                             data-bs-target="#FilmForPicture"
-                            aria-expanded="true"
+                            aria-expanded="false"
                             aria-controls="FilmForPicture">
 
                         <span class="form-label fs-5">
@@ -387,6 +449,14 @@
                             <partial name="_LinkToFilmPartial" model="@Model.FilmForPictureAround" />
                         }
 
+                        @if (usesFallbackFrameAlbum || Model.FilmForPictureAround == null)
+                        {
+                            <p class="fs-6 text-danger mb-0">
+                                У выбранного фильма нет доступных кадров или фильм не найден.
+                                Используется альбом текущего фильма.
+                            </p>
+                        }
+
                     </div>
 
                 </div>
@@ -394,7 +464,7 @@
             </div>
 
             @* Многосерийный фильм *@
-            <div class="@(string.IsNullOrEmpty(Model.SeriesSearchFilter) ? "d-none" : "accordion-item mb-3 block-shadow")">
+            <div class="@((Model.FilmTotalParts > 1 || !string.IsNullOrWhiteSpace(Model.SeriesSearchFilter)) ? "accordion-item mb-3 block-shadow" : "d-none")">
 
                 @* заголовок группы «многосерийный фильм» *@
                 <h2 id="headingFilmSeries" class="accordion-header">
@@ -402,7 +472,7 @@
                             type="button"
                             data-bs-toggle="collapse"
                             data-bs-target="#FilmSeries"
-                            aria-expanded="true"
+                            aria-expanded="false"
                             aria-controls="FilmSeries">
 
                         <span class="form-label fs-5">
@@ -452,7 +522,7 @@
                             </span>
 
                             <span class="text_shadow">
-                                @Model.SeriesSearchFilter
+                                @(string.IsNullOrWhiteSpace(Model.SeriesSearchFilter) ? "не задан" : Model.SeriesSearchFilter)
                             </span>
 
                         </p>
@@ -472,7 +542,7 @@
                             type="button"
                             data-bs-toggle="collapse"
                             data-bs-target="#FilmDescription"
-                            aria-expanded="true"
+                            aria-expanded="false"
                             aria-controls="FilmDescription">
 
                         <span class="form-label fs-5">
@@ -522,6 +592,7 @@
 
                                     <div class="border border-2 border-primary p-2 my-2 text-justify text-indent-2em">
 
+                                        @* Перед Html.Raw описание должно быть очищено от опасного HTML при сохранении. *@
                                         @Html.Raw(Model.FilmDescriptionHtml)
 
                                     </div>
@@ -535,7 +606,7 @@
                                 </li>
 
                                 @* Примечания к фильму *@
-                                <li class="@(string.IsNullOrEmpty(Model.FilmNote) ? "d-none" : "list-group-item")">
+                                <li class="@(string.IsNullOrWhiteSpace(Model.FilmNote) ? "d-none" : "list-group-item")">
 
                                     <span class="fs-6">
                                         @Model.FilmNote
@@ -550,7 +621,7 @@
                                 </li>
 
                                 @* Примечания к фильму отсутствуют *@
-                                <li class="@(string.IsNullOrEmpty(Model.FilmNote) ? "list-group-item" : "d-none")">
+                                <li class="@(string.IsNullOrWhiteSpace(Model.FilmNote) ? "list-group-item" : "d-none")">
 
 
                                     <span class="fs-6 form-text text-success px-2">
@@ -570,7 +641,7 @@
             </div>
 
             @* Размер кадра *@
-            <div class="@((Model.FilmWidth == 0 && Model.FilmHeight == 0) ? "d-none" : "accordion-item mb-3 block-shadow")">
+            <div class="@((Model.FilmWidth <= 0 && Model.FilmHeight <= 0) ? "d-none" : "accordion-item mb-3 block-shadow")">
 
                 @* заголовок группы «размер кадра» *@
                 <h2 id="headingWidthHeight" class="accordion-header">
@@ -578,7 +649,7 @@
                             type="button"
                             data-bs-toggle="collapse"
                             data-bs-target="#WidthHeight"
-                            aria-expanded="true"
+                            aria-expanded="false"
                             aria-controls="WidthHeight">
 
                         <span class="form-label fs-5">
@@ -593,7 +664,7 @@
                      aria-labelledby="headingWidthHeight"
                      data-bs-parent="#accordionDetailsFilm">
 
-                    <div class="accordion-body text-indent-0  text-center">
+                    <div class="accordion-body text-indent-0 text-center">
 
                         <ul class="list-group list-group-flush text-center">
 
@@ -601,7 +672,7 @@
                             <li class="list-group-item">
 
                                 <span class="fs-5 text_shadow">
-                                    @Model.FilmWidth px x @Model.FilmHeight px
+                                    @(Model.FilmWidth > 0 ? $"{Model.FilmWidth} px" : "—") × @(Model.FilmHeight > 0 ? $"{Model.FilmHeight} px" : "—")
                                 </span>
 
                                 <br />
@@ -629,7 +700,7 @@
                             type="button"
                             data-bs-toggle="collapse"
                             data-bs-target="#FileSize"
-                            aria-expanded="true"
+                            aria-expanded="false"
                             aria-controls="FileSize">
 
                         <span class="form-label fs-5">
@@ -644,7 +715,7 @@
                      aria-labelledby="headingFileSize"
                      data-bs-parent="#accordionDetailsFilm">
 
-                    <div class="accordion-body text-indent-0  text-center">
+                    <div class="accordion-body text-indent-0 text-center">
 
                         <ul class="list-group list-group-flush text-center">
 
@@ -672,7 +743,7 @@
             </div>
 
             @* Продолжительность фильма *@
-            <div class="@(Model.FilmDuration.Seconds != 0 ? "accordion-item mb-3 block-shadow" : "d-none")">
+            <div class="@(Model.FilmDuration > TimeSpan.Zero ? "accordion-item mb-3 block-shadow" : "d-none")">
 
                 @* заголовок группы «продолжительность» *@
                 <h2 id="headingDuration" class="accordion-header">
@@ -680,7 +751,7 @@
                             type="button"
                             data-bs-toggle="collapse"
                             data-bs-target="#Duration"
-                            aria-expanded="true"
+                            aria-expanded="false"
                             aria-controls="Duration">
 
                         <span class="form-label fs-5">
@@ -703,7 +774,7 @@
                             <li class="list-group-item">
 
                                 <span class="fs-5 text_shadow">
-                                    @Model.FilmDuration.ToString(@"hh\:mm\:ss")
+                                    @($"{(long)Model.FilmDuration.TotalHours:00}:{Model.FilmDuration.Minutes:00}:{Model.FilmDuration.Seconds:00}")
                                 </span>
 
                                 <br />
@@ -731,7 +802,7 @@
                             type="button"
                             data-bs-toggle="collapse"
                             data-bs-target="#Date"
-                            aria-expanded="true"
+                            aria-expanded="false"
                             aria-controls="Date">
 
                         <span class="form-label fs-5">
@@ -767,7 +838,7 @@
 
                                 </li>
 
-                                @* Дата примьеры *@
+                                @* Дата премьеры *@
                                 <li class="list-group-item">
 
                                     <span class="fs-5 text_shadow">
@@ -777,7 +848,7 @@
                                     <br />
 
                                     <span class="fs-6 form-text text-success px-2">
-                                        дата примьеры
+                                        дата премьеры
                                     </span>
 
                                 </li>
@@ -816,7 +887,7 @@
                             type="button"
                             data-bs-toggle="collapse"
                             data-bs-target="#Filters"
-                            aria-expanded="true"
+                            aria-expanded="false"
                             aria-controls="Filters">
 
                         <span class="form-label fs-5">
@@ -842,9 +913,16 @@
 
                                     <div class="border border-1 border-secondary p-2 text_shadow fs-6 text-start mb-2">
 
-                                        @foreach (var filter in Model.FilmGenre.Split(',', StringSplitOptions.RemoveEmptyEntries))
+                                        @if (string.IsNullOrWhiteSpace(Model.FilmGenre))
                                         {
-                                            <p># @filter.TrimEnd(',')</p>
+                                            <p class="mb-0">жанр не задан</p>
+                                        }
+                                        else
+                                        {
+                                            foreach (var filter in Model.FilmGenre.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+                                            {
+                                                <p># @filter</p>
+                                            }
                                         }
 
                                     </div>
@@ -858,15 +936,15 @@
                                 </li>
 
                                 @* Фильтр поиска *@
-                                @if (!string.IsNullOrEmpty(Model.SearchFilterForFilm))
+                                @if (!string.IsNullOrWhiteSpace(Model.SearchFilterForFilm))
                                 {
                                     <li class="list-group-item">
 
                                         <div class="border border-1 border-secondary p-2 text_shadow fs-6 text-start mb-2">
 
-                                            @foreach (var filter in Model.SearchFilterForFilm.Split(',', StringSplitOptions.RemoveEmptyEntries))
+                                            @foreach (var filter in Model.SearchFilterForFilm.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
                                             {
-                                                <p># @filter.TrimEnd(',')</p>
+                                                <p># @filter</p>
                                             }
 
                                         </div>
@@ -907,7 +985,7 @@
                             type="button"
                             data-bs-toggle="collapse"
                             data-bs-target="#Restrict"
-                            aria-expanded="true"
+                            aria-expanded="false"
                             aria-controls="Restrict">
 
                         <span class="form-label fs-5">
@@ -931,11 +1009,8 @@
                                 @* Ограничения по возрасту *@
                                 <li class="list-group-item">
 
-                                    <span class="@(Model.FilmIsFamilyFriendly ? "fs-5 text_shadow" : "d-none")">
-                                        Нет
-                                    </span>
-                                    <span class="@(Model.FilmIsFamilyFriendly ? "d-none" : "fs-5 text_shadow")">
-                                        Да
+                                    <span class="fs-5 text_shadow">
+                                        @(Model.FilmIsFamilyFriendly ? "Нет" : "Да")
                                     </span>
 
                                     <br />
@@ -949,11 +1024,8 @@
                                 @* Фильм для взрослых *@
                                 <li class="list-group-item">
 
-                                    <span class="@(Model.FilmAdult ? "fs-5 text_shadow" : "d-none")">
-                                        Да
-                                    </span>
-                                    <span class="@(Model.FilmAdult ? "d-none" : "fs-5 text_shadow")">
-                                        Нет
+                                    <span class="fs-5 text_shadow">
+                                        @(Model.FilmAdult ? "Да" : "Нет")
                                     </span>
 
                                     <br />
@@ -967,11 +1039,8 @@
                                 @* Фильм в списке фильмов сайта *@
                                 <li class="list-group-item">
 
-                                    <span class="@(Model.FilmInMainList ? "fs-5 text_shadow" : "d-none")">
-                                        Да
-                                    </span>
-                                    <span class="@(Model.FilmInMainList ? "d-none" : "fs-5 text_shadow")">
-                                        Нет
+                                    <span class="fs-5 text_shadow">
+                                        @(Model.FilmInMainList ? "Да" : "Нет")
                                     </span>
 
                                     <br />
@@ -1001,7 +1070,7 @@
                             type="button"
                             data-bs-toggle="collapse"
                             data-bs-target="#Language"
-                            aria-expanded="true"
+                            aria-expanded="false"
                             aria-controls="Language">
 
                         <span class="form-label fs-5">
@@ -1036,7 +1105,7 @@
 
                                 </li>
 
-                                <li class="@(string.IsNullOrEmpty(Model.FilmInLanguage2) ? "d-none" : "list-group-item")">
+                                <li class="@(string.IsNullOrWhiteSpace(Model.FilmInLanguage2) ? "d-none" : "list-group-item")">
 
                                     <span class="fs-4 text_shadow">
                                         @Model.FilmInLanguage2
@@ -1050,7 +1119,7 @@
 
                                 </li>
 
-                                <li class="@(string.IsNullOrEmpty(Model.FilmSubtitles1) ? "d-none" : "list-group-item")">
+                                <li class="@(string.IsNullOrWhiteSpace(Model.FilmSubtitles1) ? "d-none" : "list-group-item")">
 
                                     <span class="fs-4 text_shadow">
                                         @Model.FilmSubtitles1
@@ -1064,7 +1133,7 @@
 
                                 </li>
 
-                                <li class="@(string.IsNullOrEmpty(Model.FilmSubtitles2) ? "d-none" : "list-group-item")">
+                                <li class="@(string.IsNullOrWhiteSpace(Model.FilmSubtitles2) ? "d-none" : "list-group-item")">
 
                                     <span class="fs-4 text_shadow">
                                         @Model.FilmSubtitles2
@@ -1097,7 +1166,7 @@
                             type="button"
                             data-bs-toggle="collapse"
                             data-bs-target="#FilmCrew"
-                            aria-expanded="true"
+                            aria-expanded="false"
                             aria-controls="FilmCrew">
 
                         <span class="form-label fs-5">
@@ -1132,7 +1201,7 @@
 
                                 </li>
 
-                                <li class="@(string.IsNullOrEmpty(Model.FilmDirector1) ? "d-none" : "list-group-item")">
+                                <li class="@(string.IsNullOrWhiteSpace(Model.FilmDirector1) ? "d-none" : "list-group-item")">
 
                                     <span class="fs-5 text_shadow">
                                         @Model.FilmDirector1
@@ -1146,7 +1215,7 @@
 
                                 </li>
 
-                                <li class="@(string.IsNullOrEmpty(Model.FilmDirector2) ? "d-none" : "list-group-item")">
+                                <li class="@(string.IsNullOrWhiteSpace(Model.FilmDirector2) ? "d-none" : "list-group-item")">
 
                                     <span class="fs-5 text_shadow">
                                         @Model.FilmDirector2
@@ -1160,7 +1229,7 @@
 
                                 </li>
 
-                                <li class="@(string.IsNullOrEmpty(Model.FilmMusicBy) ? "d-none" : "list-group-item")">
+                                <li class="@(string.IsNullOrWhiteSpace(Model.FilmMusicBy) ? "d-none" : "list-group-item")">
 
                                     <span class="fs-5 text_shadow">
                                         @Model.FilmMusicBy
@@ -1174,145 +1243,19 @@
 
                                 </li>
 
-                                <li class="@(string.IsNullOrEmpty(Model.FilmActor01) ? "d-none" : "list-group-item")">
-
-                                    <span class="fs-5 text_shadow">
-                                        @Model.FilmActor01
-                                    </span>
-
-                                    <br />
-
-                                    <span class="fs-6 form-text text-success px-2">
-                                        актёр (актриса)
-                                    </span>
-
-                                </li>
-
-                                <li class="@(string.IsNullOrEmpty(Model.FilmActor02) ? "d-none" : "list-group-item")">
-
-                                    <span class="fs-5 text_shadow">
-                                        @Model.FilmActor02
-                                    </span>
-
-                                    <br />
-
-                                    <span class="fs-6 form-text text-success px-2">
-                                        актёр (актриса)
-                                    </span>
-
-                                </li>
-
-                                <li class="@(string.IsNullOrEmpty(Model.FilmActor03) ? "d-none" : "list-group-item")">
-
-                                    <span class="fs-5 text_shadow">
-                                        @Model.FilmActor03
-                                    </span>
-
-                                    <br />
-
-                                    <span class="fs-6 form-text text-success px-2">
-                                        актёр (актриса)
-                                    </span>
-
-                                </li>
-
-                                <li class="@(string.IsNullOrEmpty(Model.FilmActor04) ? "d-none" : "list-group-item")">
-
-                                    <span class="fs-5 text_shadow">
-                                        @Model.FilmActor04
-                                    </span>
-
-                                    <br />
-
-                                    <span class="fs-6 form-text text-success px-2">
-                                        актёр (актриса)
-                                    </span>
-
-                                </li>
-
-                                <li class="@(string.IsNullOrEmpty(Model.FilmActor05) ? "d-none" : "list-group-item")">
-
-                                    <span class="fs-5 text_shadow">
-                                        @Model.FilmActor05
-                                    </span>
-
-                                    <br />
-
-                                    <span class="fs-6 form-text text-success px-2">
-                                        актёр (актриса)
-                                    </span>
-
-                                </li>
-
-                                <li class="@(string.IsNullOrEmpty(Model.FilmActor06) ? "d-none" : "list-group-item")">
-
-                                    <span class="fs-5 text_shadow">
-                                        @Model.FilmActor06
-                                    </span>
-
-                                    <br />
-
-                                    <span class="fs-6 form-text text-success px-2">
-                                        актёр (актриса)
-                                    </span>
-
-                                </li>
-
-                                <li class="@(string.IsNullOrEmpty(Model.FilmActor07) ? "d-none" : "list-group-item")">
-
-                                    <span class="fs-5 text_shadow">
-                                        @Model.FilmActor07
-                                    </span>
-
-                                    <br />
-
-                                    <span class="fs-6 form-text text-success px-2">
-                                        актёр (актриса)
-                                    </span>
-
-                                </li>
-
-                                <li class="@(string.IsNullOrEmpty(Model.FilmActor08) ? "d-none" : "list-group-item")">
-
-                                    <span class="fs-5 text_shadow">
-                                        @Model.FilmActor08
-                                    </span>
-
-                                    <br />
-
-                                    <span class="fs-6 form-text text-success px-2">
-                                        актёр (актриса)
-                                    </span>
-
-                                </li>
-
-                                <li class="@(string.IsNullOrEmpty(Model.FilmActor09) ? "d-none" : "list-group-item")">
-
-                                    <span class="fs-5 text_shadow">
-                                        @Model.FilmActor09
-                                    </span>
-
-                                    <br />
-
-                                    <span class="fs-6 form-text text-success px-2">
-                                        актёр (актриса)
-                                    </span>
-
-                                </li>
-
-                                <li class="@(string.IsNullOrEmpty(Model.FilmActor10) ? "d-none" : "list-group-item")">
-
-                                    <span class="fs-5 text_shadow">
-                                        @Model.FilmActor10
-                                    </span>
-
-                                    <br />
-
-                                    <span class="fs-6 form-text text-success px-2">
-                                        актёр (актриса)
-                                    </span>
-
-                                </li>
+                                @foreach (var actor in actors)
+                                {
+                                    if (!string.IsNullOrWhiteSpace(actor))
+                                    {
+                                        <li class="list-group-item">
+                                            <span class="fs-5 text_shadow">@actor</span>
+                                            <br />
+                                            <span class="fs-6 form-text text-success px-2">
+                                                актёр (актриса)
+                                            </span>
+                                        </li>
+                                    }
+                                }
 
                             </ul>
 
@@ -1333,7 +1276,7 @@
                             type="button"
                             data-bs-toggle="collapse"
                             data-bs-target="#Ref"
-                            aria-expanded="true"
+                            aria-expanded="false"
                             aria-controls="Ref">
 
                         <span class="form-label fs-5">
@@ -1349,269 +1292,47 @@
                      data-bs-parent="#accordionDetailsFilm">
 
                     <div class="text-indent-0 text-center fontadaptive">
+                        @for (int i = 0; i < filmLinks.Length; i++)
+                        {
+                            var link = filmLinks[i];
 
-                        @* sergeyshef.ru *@
-                        <p class="fs-5 mb-0">
-
-                            <span class="fw-bold fs-5 text-danger">
-                                sergeyshef.ru
-                            </span>
-
-                            <br />
-
-                            @if (Model.FilmContentUrl != null)
+                            if (i > 0)
                             {
-                                <span class="text_shadow">
-                                    @Model.FilmContentUrl
-                                </span>
+                                <hr class="liniya w-50" />
+                            }
 
+                            <p class="fs-5 mb-0">
+                                <span class="fw-bold fs-5 text-danger">@link.Site</span>
                                 <br />
 
-                                <a class="btn btn-outline-primary py-0 px-2 m-2 block-shadow"
-                                   href="@Model.FilmContentUrl"
-                                   onclick="this.target='_blank'"
-                                   title="sergeyshef.ru"
-                                   itemprop="relatedLink">
-
-                                    Смотреть
-
-                                </a>
-                            }
-                            else
-                            {
-                                <span class="text_shadow">
-                                    файл фильма отсутствует
-                                </span>
-                            }
-
-                            <br />
-
-                            <span class="fs-6 form-text text-success px-2">
-                                на сайте sergeyshef.ru
-                            </span>
-
-                        </p>
-
-                        <hr class="liniya w-50" />
-
-                        @* youtube.com *@
-                        <p class="fs-5 mb-0">
-
-                            <span class="fw-bold fs-5 text-danger">
-                                youtube.com
-                            </span>
-
-                            <br />
-
-                            @if (Model.FilmYouTube != null)
-                            {
-                                <span class="text_shadow">
-                                    @Model.FilmYouTube
-                                </span>
+                                @if (IsHttpUrl(link.Url))
+                                {
+                                    <span class="text_shadow">@link.Url</span>
+                                    <br />
+                                    <a class="btn btn-outline-primary py-0 px-2 m-2 block-shadow"
+                                       href="@link.Url"
+                                       target="_blank"
+                                       rel="noopener noreferrer"
+                                       title="@link.Site"
+                                       itemprop="relatedLink">
+                                        Смотреть
+                                    </a>
+                                }
+                                else if (!string.IsNullOrWhiteSpace(link.Url))
+                                {
+                                    <span class="text-danger">Некорректный адрес: @link.Url</span>
+                                }
+                                else
+                                {
+                                    <span class="text_shadow">
+                                        @(i == 0 ? "файл фильма отсутствует" : "ссылка отсутствует")
+                                    </span>
+                                }
 
                                 <br />
-
-                                <a class="btn btn-outline-primary py-0 px-2 m-2 block-shadow"
-                                   href="@Model.FilmYouTube"
-                                   onclick="this.target='_blank'"
-                                   title="youtube.com"
-                                   itemprop="relatedLink">
-
-                                    Смотреть
-
-                                </a>
-                            }
-                            else
-                            {
-                                <span class="text_shadow">
-                                    ссылка отсутствует
-                                </span>
-                            }
-
-                            <br />
-
-                            <span class="fs-6 form-text text-success px-2">
-                                на сайте youtube.com
-                            </span>
-
-                        </p>
-
-                        <hr class="liniya w-50" />
-
-                        @* vk.ru *@
-                        <p class="fs-5 mb-0">
-
-                            <span class="fw-bold fs-5 text-danger">
-                                vk.ru
-                            </span>
-
-                            <br />
-
-                            @if (Model.FilmVkVideo != null)
-                            {
-                                <span class="text_shadow">
-                                    @Model.FilmVkVideo
-                                </span>
-
-                                <br />
-
-                                <a class="btn btn-outline-primary py-0 px-2 m-2 block-shadow"
-                                   href="@Model.FilmVkVideo"
-                                   onclick="this.target='_blank'"
-                                   title="vk.ru"
-                                   itemprop="relatedLink">
-
-                                    Смотреть
-
-                                </a>
-                            }
-                            else
-                            {
-                                <span class="text_shadow">
-                                    ссылка отсутствует
-                                </span>
-                            }
-
-                            <br />
-
-                            <span class="fs-6 form-text text-success px-2">
-                                на сайте vk.ru
-                            </span>
-
-                        </p>
-
-                        <hr class="liniya w-50" />
-
-                        @* mail.ru *@
-                        <p class="fs-5 mb-0">
-
-                            <span class="fw-bold fs-5 text-danger">
-                                mail.ru
-                            </span>
-
-                            <br />
-
-                            @if (Model.FilmVkVideo != null)
-                            {
-                                <span class="text_shadow">
-                                    @Model.FilmMailRuVideo
-                                </span>
-
-                                <br />
-
-                                <a class="btn btn-outline-primary py-0 px-2 m-2 block-shadow"
-                                   href="@Model.FilmMailRuVideo"
-                                   onclick="this.target='_blank'"
-                                   title="mail.ru"
-                                   itemprop="relatedLink">
-
-                                    Смотреть
-
-                                </a>
-                            }
-                            else
-                            {
-                                <span class="text_shadow">
-                                    ссылка отсутствует
-                                </span>
-                            }
-
-                            <br />
-
-                            <span class="fs-6 form-text text-success px-2">
-                                на сайте mail.ru
-                            </span>
-
-                        </p>
-
-                        <hr class="liniya w-50" />
-
-                        @* ok.ru *@
-                        <p class="fs-5 mb-0">
-
-                            <span class="fw-bold fs-5 text-danger">
-                                ok.ru
-                            </span>
-
-                            <br />
-
-                            @if (Model.FilmOkVideo != null)
-                            {
-                                <span class="text_shadow">
-                                    @Model.FilmOkVideo
-                                </span>
-
-                                <br />
-
-                                <a class="btn btn-outline-primary py-0 px-2 m-2 block-shadow"
-                                   href="@Model.FilmOkVideo"
-                                   onclick="this.target='_blank'"
-                                   title="ok.ru"
-                                   itemprop="relatedLink">
-
-                                    Смотреть
-
-                                </a>
-                            }
-                            else
-                            {
-                                <span class="text_shadow">
-                                    ссылка отсутствует
-                                </span>
-                            }
-
-                            <br />
-
-                            <span class="fs-6 form-text text-success px-2">
-                                на сайте ok.ru
-                            </span>
-
-                        </p>
-
-                        <hr class="liniya w-50" />
-
-                        @* disk.yandex.ru *@
-                        <p class="fs-5 mb-0">
-
-                            <span class="fw-bold fs-5 text-danger">
-                                disk.yandex.ru
-                            </span>
-
-                            <br />
-
-                            @if (Model.FilmOkVideo != null)
-                            {
-                                <span class="text_shadow">
-                                    @Model.FilmYandexDiskVideo
-                                </span>
-
-                                <br />
-
-                                <a class="btn btn-outline-primary py-0 px-2 m-2 block-shadow"
-                                   href="@Model.FilmYandexDiskVideo"
-                                   onclick="this.target='_blank'"
-                                   title="disk.yandex.ru"
-                                   itemprop="relatedLink">
-
-                                    Смотреть
-
-                                </a>
-                            }
-                            else
-                            {
-                                <span class="text_shadow">
-                                    ссылка отсутствует
-                                </span>
-                            }
-
-                            <br />
-
-                            <span class="fs-6 form-text text-success px-2">
-                                на disk.yandex.ru
-                            </span>
-
-                        </p>
-
+                                <span class="fs-6 form-text text-success px-2">@link.Caption</span>
+                            </p>
+                        }
                     </div>
 
                 </div>
@@ -1627,7 +1348,7 @@
                             type="button"
                             data-bs-toggle="collapse"
                             data-bs-target="#infoRef"
-                            aria-expanded="true"
+                            aria-expanded="false"
                             aria-controls="infoRef">
 
                         <span class="form-label fs-5">
@@ -1643,137 +1364,45 @@
                      data-bs-parent="#accordionDetailsFilm">
 
                     <div class="text-indent-0 text-center fontadaptive">
+                        @for (int i = 0; i < infoLinks.Length; i++)
+                        {
+                            var link = infoLinks[i];
 
-                        @* kino-teatr.ru *@
-                        <p class="fs-5 mb-0">
-
-                            <span class="fw-bold fs-5 text-danger">
-                                kino-teatr.ru
-                            </span>
-
-                            <br />
-
-                            @if (Model.FilmKinoTeatrRu != null)
+                            if (i > 0)
                             {
-                                <span class="text_shadow">
-                                    @Model.FilmKinoTeatrRu
-                                </span>
+                                <hr class="liniya w-50" />
+                            }
 
+                            <p class="fs-5 mb-0">
+                                <span class="fw-bold fs-5 text-danger">@link.Site</span>
                                 <br />
 
-                                <a class="btn btn-outline-primary py-0 px-2 m-2 block-shadow"
-                                   href="@Model.FilmKinoTeatrRu"
-                                   onclick="this.target='_blank'"
-                                   title="kino-teatr.ru"
-                                   itemprop="relatedLink">
-
-                                    Смотреть
-
-                                </a>
-                            }
-                            else
-                            {
-                                <span class="text_shadow">
-                                    ссылка отсутствует
-                                </span>
-                            }
-
-                            <br />
-
-                            <span class="fs-6 form-text text-success px-2">
-                                сайт kino-teatr.ru
-                            </span>
-
-                        </p>
-
-                        <hr class="liniya w-50" />
-
-                        @* kinopoisk.ru *@
-                        <p class="fs-5 mb-0">
-
-                            <span class="fw-bold fs-5 text-danger">
-                                kinopoisk.ru
-                            </span>
-
-                            <br />
-
-                            @if (Model.FilmKinoPoisk != null)
-                            {
-                                <span class="text_shadow">
-                                    @Model.FilmKinoPoisk
-                                </span>
+                                @if (IsHttpUrl(link.Url))
+                                {
+                                    <span class="text_shadow">@link.Url</span>
+                                    <br />
+                                    <a class="btn btn-outline-primary py-0 px-2 m-2 block-shadow"
+                                       href="@link.Url"
+                                       target="_blank"
+                                       rel="noopener noreferrer"
+                                       title="@link.Site"
+                                       itemprop="relatedLink">
+                                        Смотреть
+                                    </a>
+                                }
+                                else if (!string.IsNullOrWhiteSpace(link.Url))
+                                {
+                                    <span class="text-danger">Некорректный адрес: @link.Url</span>
+                                }
+                                else
+                                {
+                                    <span class="text_shadow">ссылка отсутствует</span>
+                                }
 
                                 <br />
-
-                                <a class="btn btn-outline-primary py-0 px-2 m-2 block-shadow"
-                                   href="@Model.FilmKinoPoisk"
-                                   onclick="this.target='_blank'"
-                                   title="kinopoisk.ru"
-                                   itemprop="relatedLink">
-
-                                    Смотреть
-
-                                </a>
-                            }
-                            else
-                            {
-                                <span class="text_shadow">
-                                    ссылка отсутствует
-                                </span>
-                            }
-
-                            <br />
-
-                            <span class="fs-6 form-text text-success px-2">
-                                сайт kinopoisk.ru
-                            </span>
-
-                        </p>
-
-                        <hr class="liniya w-50" />
-
-                        @* imbd.com *@
-                        <p class="fs-5 mb-0">
-
-                            <span class="fw-bold fs-5 text-danger">
-                                imbd.com
-                            </span>
-
-                            <br />
-
-                            @if (Model.FilmImbd != null)
-                            {
-                                <span class="text_shadow">
-                                    @Model.FilmImbd
-                                </span>
-
-                                <br />
-
-                                <a class="btn btn-outline-primary py-0 px-2 m-2 block-shadow"
-                                   href="@Model.FilmImbd"
-                                   onclick="this.target='_blank'"
-                                   title="imbd.com"
-                                   itemprop="relatedLink">
-
-                                    Смотреть
-
-                                </a>
-                            }
-                            else
-                            {
-                                <span class="text_shadow">
-                                    ссылка отсутствует
-                                </span>
-                            }
-
-                            <br />
-
-                            <span class="fs-6 form-text text-success px-2">
-                                сайт imbd.com
-                            </span>
-
-                        </p>
-
+                                <span class="fs-6 form-text text-success px-2">сайт @link.Site</span>
+                            </p>
+                        }
                     </div>
 
                 </div>
@@ -1839,15 +1468,14 @@
     @* Кадры справа *@
     <div class="d-none d-md-block col-md-2 mx-auto overflow-y-auto overflow-x-hidden foto-around">
 
-        @foreach (var item in Model.FramesOnTheRight)
+        @foreach (var item in Model.FramesOnTheRight ?? [])
         {
             <a asp-area=""
                asp-controller="Films"
                asp-action="FilmPhotoAlbum"
                asp-route-imageId="@item.ImageFileModelId"
-               asp-route-filmCaption="@(Model.FilmForPictureAround != null ? Model.FilmForPictureAround.FilmCaption : Model.FilmCaption)"
-               title="@item.ImageAltTitle"
-               class="">
+               asp-route-filmCaption="@frameAlbumFilmCaption"
+               title="@item.ImageAltTitle">
 
                 <vc:view-image image-id="@item.ImageFileModelId"
                                css-class="my-2 w-100 block-shadow imageref"

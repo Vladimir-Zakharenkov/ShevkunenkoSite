@@ -1,4 +1,4 @@
-﻿@model FilmFileModel
+@model FilmFileModel
 
 @{
     string cssForLabel = "col-form-label text-primary fs-5 me-2";
@@ -45,15 +45,15 @@
 
 @* Идентификатор в базе данных *@
 <h2 class="fs-5 lh-base">
+
     <span class="text_shadow">
         @Model.FilmFileModelId
     </span>
-
     <br />
-
     <span class="fs-6 form-text text-success">
         идентификатор в базе данных (GUID)
     </span>
+
 </h2>
 
 <hr class="liniya w-50" />
@@ -134,7 +134,7 @@
                 @* Файл фильма *@
                 <div class="accordion-item mb-3 block-shadow">
 
-                    @* заголовок группы «файл фильма» *@
+                    @* Заголовок группы «файл фильма» *@
                     <h2 id="headingInputFile" class="accordion-header">
                         <button class="accordion-button collapsed py-0 stranicy"
                                 type="button"
@@ -157,7 +157,7 @@
 
                         <div class="accordion-body text-indent-0 text-center">
 
-                            @* адрес файла на сайте *@
+                            @* Адрес файла на сайте *@
                             <div class="accordion-body text-indent-0 text-center fontadaptive">
 
                                 @if (Model.FilmContentUrl != null)
@@ -203,7 +203,7 @@
 
                             </div>
 
-                            @* выбрать файл фильма и полную версию фильма *@
+                            @* Выбрать файл фильма и полную версию фильма *@
                             <div class="row g-2 justify-content-center">
 
                                 <div class="col-auto">
@@ -243,7 +243,7 @@
 
                             </div>
 
-                            @* выбрать файл полной версии фильма *@
+                            @* Выбрать файл полной версии фильма *@
                             <div class="row g-2 justify-content-center">
 
                                 <div class="col-auto">
@@ -285,7 +285,7 @@
                 @* Заголовок и оригинальное название *@
                 <div class="accordion-item mb-3 block-shadow">
 
-                    @* заголовок группы «описание фильма» *@
+                    @* Заголовок группы «описание фильма» *@
                     <h2 id="headingCaption" class="accordion-header">
                         <button class="accordion-button collapsed py-0 stranicy"
                                 type="button"
@@ -308,7 +308,7 @@
 
                         <div class="accordion-body text-indent-0 text-center">
 
-                            @* название фильма *@
+                            @* Название фильма *@
                             <div class="row g-2 justify-content-center">
 
                                 <div class="col-auto">
@@ -339,7 +339,7 @@
 
                             </div>
 
-                            @* оригинальное название фильма *@
+                            @* Оригинальное название фильма *@
                             <div class="row g-2 justify-content-center">
 
                                 <div class="col-auto">
@@ -375,7 +375,7 @@
                 @* Описание фильма *@
                 <div class="accordion-item mb-3 block-shadow">
 
-                    @* заголовок группы «описание фильма» *@
+                    @* Заголовок группы «описание фильма» *@
                     <h2 id="headingDescription" class="accordion-header">
                         <button class="accordion-button collapsed py-0 stranicy"
                                 type="button"
@@ -398,7 +398,7 @@
 
                         <div class="accordion-body text-indent-0 text-center">
 
-                            @* краткое содержание (SchemaOrg TXT) *@
+                            @* Краткое содержание (SchemaOrg TXT) *@
                             <div>
 
                                 <label asp-for="FilmDescriptionForSchemaOrg" class="@cssForLabel"></label>
@@ -427,7 +427,7 @@
 
                             </div>
 
-                            @* краткое содержание (HTML) *@
+                            @* Краткое содержание (HTML) *@
                             <div>
 
                                 <label asp-for="FilmDescriptionHtml" class="@cssForLabel"></label>
@@ -456,7 +456,7 @@
 
                             </div>
 
-                            @* примечания админа *@
+                            @* Примечания админа *@
                             <div>
 
                                 <label asp-for="FilmNote" class="@cssForLabel"></label>
@@ -1961,3 +1961,29 @@
     </div>
 
 </div>
+
+@section Scripts {
+    <script src="~/js/ckeditor5/ckeditor.js"></script>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function(event) {
+            ClassicEditor.create(
+                document.querySelector('#FilmDescriptionHtmlInput'),
+                {
+                    link: {
+                        decorators: {
+                            addCssClass: {
+                                mode: 'manual',
+                                label: 'Добавить класс atext',
+                                defaultValue: true,
+                                attributes: {
+                                    class: 'atext'
+                                }
+                            }
+                        }
+                    }
+                }
+            );
+        });
+    </script>
+}

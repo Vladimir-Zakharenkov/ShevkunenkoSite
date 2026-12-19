@@ -7,34 +7,38 @@
 
     @if (Model.LinksToPagesByGuid != null && Model.LinksToPagesByGuid.Count > 0)
     {
-        @if (Model.LinksToPagesByGuid.Count < 4)
-        {
-            @* Если ссылок меньше 3 - укрупняем картинку ссылки *@
-            <div data-ref-pagination class="row row-cols-3 g-sm-1 g-md-2 g-lg-3 gy-2 justify-content-center mt-3">
+        <section class="related-materials-block">
 
-                <hr class="liniya" />
+            @if (Model.LinksToPagesByGuid.Count < 4)
+            {
+                @* Если ссылок меньше 3 - укрупняем картинку ссылки *@
+                <div data-ref-pagination class="row row-cols-3 g-sm-1 g-md-2 g-lg-3 gy-2 justify-content-center mt-3">
 
-                @foreach (var item in Model.LinksToPagesByGuid)
-                {
-                    <vc:card-of-page page="@item" />
-                }
+                    <hr class="liniya" />
 
-            </div>
-        }
-        else
-        {
-            @* Стандартный размер картинки ссылки *@
-            <div data-ref-pagination class="row row-cols-3 row-cols-lg-4 row-cols-xxl-5 g-sm-1 g-md-2 g-lg-3 gy-2 justify-content-center mt-3">
+                    @foreach (var item in Model.LinksToPagesByGuid)
+                    {
+                        <vc:card-of-page page="@item" />
+                    }
 
-                <hr class="liniya" />
+                </div>
+            }
+            else
+            {
+                @* Стандартный размер картинки ссылки *@
+                <div data-ref-pagination class="row row-cols-3 row-cols-lg-4 row-cols-xxl-5 g-sm-1 g-md-2 g-lg-3 gy-2 justify-content-center mt-3">
 
-                @foreach (var item in Model.LinksToPagesByGuid)
-                {
-                    <vc:card-of-page page="@item" />
-                }
+                    <hr class="liniya" />
 
-            </div>
-        }
+                    @foreach (var item in Model.LinksToPagesByGuid)
+                    {
+                        <vc:card-of-page page="@item" />
+                    }
+
+                </div>
+            }
+
+        </section>
     }
 
 </div>
@@ -44,34 +48,38 @@
 
     @if (Model.LinksToPagesByGuid2 != null && Model.LinksToPagesByGuid2.Count > 0)
     {
-        @* Если ссылок меньше 3 - укрупняем картинку ссылки *@
-        @if (Model.LinksToPagesByGuid2.Count < 3)
-        {
-            <div data-ref-pagination class="row row-cols-2 row-cols-lg-3 g-sm-1 g-md-2 g-lg-3 gy-2 justify-content-center mt-3">
+        <section class="related-materials-block">
 
-                <hr class="liniya" />
+            @* Если ссылок меньше 3 - укрупняем картинку ссылки *@
+            @if (Model.LinksToPagesByGuid2.Count < 3)
+            {
+                <div data-ref-pagination class="row row-cols-2 row-cols-lg-3 g-sm-1 g-md-2 g-lg-3 gy-2 justify-content-center mt-3">
 
-                @foreach (var item in Model.LinksToPagesByGuid2)
-                {
-                    <vc:card-of-page page="@item" />
-                }
+                    <hr class="liniya" />
 
-            </div>
-        }
-        @* Стандартный размер картинки ссылки *@
-        else
-        {
-            <div data-ref-pagination class="row row-cols-3 row-cols-lg-4 row-cols-xxl-5 g-sm-1 g-md-2 g-lg-3 gy-2 justify-content-center mt-3">
+                    @foreach (var item in Model.LinksToPagesByGuid2)
+                    {
+                        <vc:card-of-page page="@item" />
+                    }
 
-                <hr class="liniya" />
+                </div>
+            }
+            @* Стандартный размер картинки ссылки *@
+            else
+            {
+                <div data-ref-pagination class="row row-cols-3 row-cols-lg-4 row-cols-xxl-5 g-sm-1 g-md-2 g-lg-3 gy-2 justify-content-center mt-3">
 
-                @foreach (var item in Model.LinksToPagesByGuid2)
-                {
-                    <vc:card-of-page page="@item" />
-                }
+                    <hr class="liniya" />
 
-            </div>
-        }
+                    @foreach (var item in Model.LinksToPagesByGuid2)
+                    {
+                        <vc:card-of-page page="@item" />
+                    }
+
+                </div>
+            }
+
+        </section>
     }
 
 </div>
@@ -87,23 +95,38 @@
 
                 @foreach (var (caption, listOfFilms) in Model.DictionaryOfFilms)
                 {
-                    <partial name="_HeadingPartial"
-                             model='(caption, "H2")' />
+                    <section class="related-materials-block block-shadow">
 
-                    <div data-ref-pagination class="row row-cols-3 row-cols-lg-4 row-cols-xxl-5 g-3 p-2 my-3 bg-primary-subtle justify-content-center block-shadow">
+                        <partial name="_HeadingPartial"
+                                 model='(caption, "H2")' />
 
-                        @foreach (var item in listOfFilms)
-                        {
-                            <partial name="_LinkToFilmPartial" model="item" />
-                        }
+                        <div data-ref-pagination
+                             class="row
+                            row-cols-3
+                            row-cols-lg-4
+                            row-cols-xxl-5
+                            g-1
+                            p-1
+                            bg-warning bg-opacity-25
+                            justify-content-center
+                            block-shadow">
 
-                    </div>
+                            @foreach (var item in listOfFilms)
+                            {
+                                <partial name="_LinkToFilmPartial" model="item" />
+                            }
+
+                        </div>
+
+                    </section>
+
                 }
 
             </div>
 
         </div>
     }
+
 </div>
 
 @* Ссылки на связанные видео (movies) *@
@@ -130,24 +153,36 @@
     {
         <div id="blockForRefPages" class="mt-3 d-print-none">
 
-            <div id="refPages" class="">
+            <div id="refPages">
 
                 @foreach (var (caption, listOfPages) in Model.DictionaryOfPages)
                 {
                     if (listOfPages.Count > 0)
                     {
-                        <partial name="_HeadingPartial"
-                                 model='(caption, "H2")' />
+                        <section class="related-materials-block block-shadow">
 
-                        <div data-ref-pagination
-                             class="row row-cols-3 row-cols-lg-4 row-cols-xxl-5 g-3 p-2 my-3 bg-info-subtle justify-content-center border border-2 border-success-subtle block-shadow">
+                            <partial name="_HeadingPartial"
+                                     model='(caption, "H2")' />
 
-                            @foreach (var itemOfList in listOfPages)
-                            {
-                                <vc:card-of-page page="@itemOfList" />
-                            }
+                            <div data-ref-pagination
+                                 class="row
+                                row-cols-3
+                                row-cols-lg-4
+                                row-cols-xxl-5
+                                g-1
+                                p-1
+                                bg-success bg-opacity-25
+                                justify-content-center
+                                block-shadow">
 
-                        </div>
+                                @foreach (var itemOfList in listOfPages)
+                                {
+                                    <vc:card-of-page page="@itemOfList" />
+                                }
+
+                            </div>
+
+                        </section>
                     }
                 }
 
