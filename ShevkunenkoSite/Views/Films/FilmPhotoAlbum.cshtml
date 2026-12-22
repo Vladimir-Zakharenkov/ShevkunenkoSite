@@ -80,15 +80,80 @@ else if (currentPicture is not null)
 
                 <div class="film-photo-navigation p-1 pb-0 rounded-3">
 
-                    <div class="film-photo-image">
+                    <div class="film-photo-image"
+                         data-photo-id="@currentPicture.ImageFileModelId"
+                         data-photo-title="@currentPicture.ImageDescription">
 
                         <vc:view-image image-item="@currentPicture"
                                        css-class="d-block mx-auto"
                                        icon-type="@(Model.ShowAI && Model.CurrentImageHasAI ? "webimageAI" : "webimage")"
                                        priority="true" />
 
-                    </div>
+                        <div class="photo-actions">
 
+                            @* Поделиться *@
+                            <button type="button"
+                                    class="photo-action"
+                                    data-photo-action="share"
+                                    title="Поделиться"
+                                    aria-label="Поделиться фотографией">
+
+                                <svg width="22" height="22"
+                                     viewBox="0 0 24 24"
+                                     fill="none"
+                                     stroke="currentColor"
+                                     stroke-width="1.7"
+                                     stroke-linecap="round"
+                                     stroke-linejoin="round"
+                                     aria-hidden="true">
+
+                                    <path d="M12 15V3
+                                    M8 7L12 3L16 7
+                                    M5 12V19
+                                    A2 2 0 0 0 7 21
+                                    H17
+                                    A2 2 0 0 0 19 19
+                                    V12" />
+
+                                </svg>
+
+                            </button>
+
+                            @* Избранное *@
+                            <a class="photo-action"
+                               data-photo-action="bookmark"
+                               href="@Url.Action("FilmPhotoAlbum", "Films", new
+                               {
+                                   filmCaption = Model.FilmCaption,
+                                   imageId = currentPicture.ImageFileModelId,
+                                   pageNumber = Model.CurrentPage,
+                                   showAI = Model.ShowAI
+                               })"
+                               draggable="true"
+                               title="Добавить в закладки (Ctrl+D)"
+                               aria-label="Добавить фотографию в закладки браузера">
+
+                                <svg width="22" height="22"
+                                     viewBox="0 0 24 24"
+                                     fill="none"
+                                     stroke="currentColor"
+                                     stroke-width="1.7"
+                                     stroke-linejoin="round"
+                                     aria-hidden="true">
+
+                                    <path d="M6 5
+                                    A2 2 0 0 1 8 3
+                                    H16
+                                    A2 2 0 0 1 18 5
+                                    V21L12 17L6 21Z" />
+
+                                </svg>
+
+                            </a>
+
+                        </div>
+
+                    </div>
                     @* Url.Action сохраняет маршруты сайта и параметр showAI.
                        Настоящие кнопки не вызывают предпросмотр ссылок Firefox.
                        Не добавляем data-bs-slide: переход выполняется на сервер. *@
@@ -316,3 +381,9 @@ else
 <vc:film-picture-carousel caption-for-picture-carousel="@Model.FilmCaption" />
 
 <hr class="liniya" />
+
+@section Scripts {
+    <script src="~/js/film-photo-actions.js"
+            asp-append-version="true"
+            defer></script>
+}
