@@ -13400,3 +13400,48 @@ button.btn.pagination-jump-button:hover, button.btn.pagination-jump-button:activ
     border-radius: 6px;
   }
 }
+
+.film-photo-navigation {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) 40px;
+  align-items: center;
+  gap: 10px;
+}
+.film-photo-navigation > .film-photo-image {
+  grid-column: 2;
+  grid-row: 1;
+  min-width: 0;
+}
+.film-photo-navigation > .carousel-control-prev {
+  grid-column: 1;
+  grid-row: 1;
+}
+.film-photo-navigation > .carousel-control-next {
+  grid-column: 3;
+  grid-row: 1;
+}
+.film-photo-navigation > .carousel-control-prev,
+.film-photo-navigation > .carousel-control-next {
+  position: static;
+  width: 100%;
+  min-width: 0;
+  height: 50px;
+  padding: 0;
+  opacity: 0.8;
+}
+.film-photo-navigation > .carousel-control-prev:hover, .film-photo-navigation > .carousel-control-prev:focus-visible,
+.film-photo-navigation > .carousel-control-next:hover,
+.film-photo-navigation > .carousel-control-next:focus-visible {
+  opacity: 1;
+}
+@media (max-width: 576px) {
+  .film-photo-navigation {
+    grid-template-columns: 25px minmax(0, 1fr) 25px;
+    gap: 3px;
+  }
+  .film-photo-navigation .carousel-control-prev-icon,
+  .film-photo-navigation .carousel-control-next-icon {
+    width: 25px;
+    height: 25px;
+  }
+}

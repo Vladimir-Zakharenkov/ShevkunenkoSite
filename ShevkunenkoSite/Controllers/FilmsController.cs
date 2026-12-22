@@ -1,4 +1,4 @@
-﻿namespace ShevkunenkoSite.Controllers;
+namespace ShevkunenkoSite.Controllers;
 
 public class FilmsController
     (
@@ -187,7 +187,7 @@ public class FilmsController
     #region Альбом из кадров фильма
 
     /// <summary>
-    /// Альбом из кадров фильма
+    /// Альбом из кадров фильма или отдельный кадр.
     /// </summary>
     [HttpGet]
     public async Task<IActionResult> FilmPhotoAlbum(
@@ -196,141 +196,116 @@ public class FilmsController
         int pageNumber = 1,
         bool showAI = true)
     {
-        #region Инициализация PhotoAlbumViewModel
-
-        PhotoAlbumViewModel photoAlbumView = new()
-        {
-            ShowAI = showAI
-        };
-
-        #endregion
-
-        #region Разделители в фильтре картинки
-
-        string album = "#film-album#";
-        string note = "#film-note#";
-
-        #endregion
-
-        #region Если не задан filmCaption
-
-        if (string.IsNullOrEmpty(filmCaption))
+        if (string.IsNullOrWhiteSpace(filmCaption))
         {
             return RedirectToAction(nameof(Index));
         }
 
-        #endregion
+        const string albumMarker = "#film-album#";
+        const string noteMarker = "#film-note#";
 
-        #region Полный массив картинок по filmCaption из URL
+        // Не заменяем ключ URL отображаемым заголовком.
+        string albumFilter = (filmCaption + albumMarker).ToLowerInvariant();
+        int itemsPerPage = Math.Max(1, DataConfig.NumberOfItemsPerPage);
 
-        var allItemsQuery = from m in imageContext.ImageFiles
-                            .Where(p => p.SearchFilter != null &&
-                                        p.SearchFilter.ToLower().Contains((filmCaption + album).ToLower()))
-                            .OrderBy(p => p.SortOfPicture)
-                            .ThenBy(p => p.ImageFileModelId)
-                            select m;
+        // Одна выборка для альбома. Сохраняем исходный порядок и правила фильтра.
+        // AllImageFiles остаётся полным списком для совместимости с базовой моделью.
+        ImageFileModel[] allItems = await imageContext.ImageFiles
+            .AsNoTracking()
+            .Where(p => p.SearchFilter != null &&
+                        p.SearchFilter.ToLower().Contains(albumFilter))
+            .OrderBy(p => p.SortOfPicture)
+            .ThenBy(p => p.ImageFileModelId)
+            .ToArrayAsync();
 
-        var arrayOfItems = await allItemsQuery.ToArrayAsync();
-
-        if (arrayOfItems.Length == 0)
+        if (allItems.Length == 0)
         {
             return RedirectToAction(nameof(Film), new { filmCaption, host = "ok" });
         }
 
-        photoAlbumView.AllImageFiles = [.. arrayOfItems];
-        photoAlbumView.TotalItems = arrayOfItems.Length;
+        var (displayCaption, displayNote) = ParseAlbumFilter(
+            allItems[0].SearchFilter,
+            filmCaption,
+            albumMarker,
+            noteMarker);
 
-        #endregion
+        int totalPages = (allItems.Length - 1) / itemsPerPage + 1;
 
-        #region Ключ выборки = filmCaption из URL (НЕ перезаписывается)
-
-        // ✅ Ключевое: FilmCaption всегда равен filmCaption из URL.
-        // Все ссылки (иконки, карусель, пагинация) строятся по нему.
-        // CaptionOfAlbum — только «красивый заголовок» для отображения.
-        photoAlbumView.FilmCaption = filmCaption;
-
-        #endregion
-
-        #region Красивый заголовок и подзаголовок — только для отображения
-
-        // Берём из первой картинки полного массива — консистентно для всех страниц.
-        var (displayCaption, displayNote) = ParseAlbumFilter(arrayOfItems[0].SearchFilter, filmCaption, album, note);
-
-        photoAlbumView.CaptionOfAlbum = displayCaption ?? filmCaption;
-        photoAlbumView.NoteForCaptionOfAlbum = displayNote;
-
-        #endregion
-
-        #region Если картинка не найдена в полном массиве
-
-        if (imageId != null && !arrayOfItems.Any(item => item.ImageFileModelId == imageId))
+        PhotoAlbumViewModel photoAlbumView = new()
         {
-            return RedirectToAction(nameof(Film), new { filmCaption });
-        }
+            FilmCaption = filmCaption,
+            CaptionOfAlbum = displayCaption ?? filmCaption,
+            NoteForCaptionOfAlbum = displayNote,
+            ShowAI = showAI,
+            AlbumOrPhoto = !imageId.HasValue,
+            AllImageFiles = [.. allItems],
+            TotalItems = allItems.Length,
+            ItemsPerPage = itemsPerPage
+        };
 
-        #endregion
-
-        #region Просмотр картинки
-
-        if (imageId != null)
+        if (imageId.HasValue)
         {
-            photoAlbumView.AlbumOrPhoto = false;
+            // Страница определяется по GUID, а не по параметру pageNumber.
+            // Это гарантирует, что выбранный кадр входит в ItemsOnPage.
+            Guid requestedId = imageId.Value;
+            int currentIndex = Array.FindIndex(
+                allItems,
+                item => item.ImageFileModelId == requestedId);
 
-            ImageFileModel imageItem = arrayOfItems.First(item => item.ImageFileModelId == imageId);
+            if (currentIndex < 0)
+            {
+                return RedirectToAction(nameof(Film), new { filmCaption });
+            }
 
-            photoAlbumView.CurrentImageId = imageId;
+            ImageFileModel currentImage = allItems[currentIndex];
+            pageNumber = currentIndex / itemsPerPage + 1;
 
+            photoAlbumView.CurrentImageId = currentImage.ImageFileModelId;
+
+            // Переключатель относится к большому изображению.
+            // AI-миниатюра сама по себе не означает наличие AI-версии кадра.
             photoAlbumView.CurrentImageHasAI =
-                !string.IsNullOrEmpty(imageItem.WebImageFileNameAI) ||
-                !string.IsNullOrEmpty(imageItem.WebImageHDFileNameAI) ||
-                !string.IsNullOrEmpty(imageItem.WebIconFileNameAI) ||
-                !string.IsNullOrEmpty(imageItem.WebIcon200FileNameAI) ||
-                !string.IsNullOrEmpty(imageItem.WebIcon100FileNameAI);
+                !string.IsNullOrWhiteSpace(currentImage.WebImageFileNameAI) ||
+                !string.IsNullOrWhiteSpace(currentImage.WebImageHDFileNameAI);
 
-            int indexZeroBased = Array.FindIndex(arrayOfItems, item => item.ImageFileModelId == imageId);
-
-            if (indexZeroBased < 0)
+            // Стрелки работают по всему альбому, включая границы страниц.
+            // Сохраняем циклическое перелистывание.
+            if (allItems.Length > 1)
             {
-                return RedirectToAction(nameof(Film), new { filmCaption, host = "ok" });
+                int previousIndex = currentIndex == 0
+                    ? allItems.Length - 1
+                    : currentIndex - 1;
+
+                int nextIndex = currentIndex == allItems.Length - 1
+                    ? 0
+                    : currentIndex + 1;
+
+                photoAlbumView.PreviousImageId =
+                    allItems[previousIndex].ImageFileModelId;
+                photoAlbumView.PreviousImagePage =
+                    previousIndex / itemsPerPage + 1;
+
+                photoAlbumView.NextImageId =
+                    allItems[nextIndex].ImageFileModelId;
+                photoAlbumView.NextImagePage =
+                    nextIndex / itemsPerPage + 1;
             }
-
-            int indexOfItem = indexZeroBased + 1;
-
-            pageNumber = (indexOfItem - 1) / photoAlbumView.ItemsPerPage + 1;
-
-            photoAlbumView.CurrentPage = pageNumber;
-
-            photoAlbumView.ItemsOnPage = [.. arrayOfItems
-                .Skip((pageNumber - 1) * photoAlbumView.ItemsPerPage)
-                .Take(photoAlbumView.ItemsPerPage)];
         }
-
-        #endregion
-
-        #region Просмотр страницы альбома
-
-        else
+        else if (pageNumber < 1 || pageNumber > totalPages)
         {
-            photoAlbumView.AlbumOrPhoto = true;
-
-            int maxPage = (arrayOfItems.Length + photoAlbumView.ItemsPerPage - 1) / photoAlbumView.ItemsPerPage;
-
-            if (pageNumber < 1 || pageNumber > maxPage)
-            {
-                return RedirectToAction(nameof(FilmPhotoAlbum), new { filmCaption, pageNumber = 1, showAI });
-            }
-
-            photoAlbumView.ItemsOnPage = [.. arrayOfItems
-                .Skip((pageNumber - 1) * photoAlbumView.ItemsPerPage)
-                .Take(photoAlbumView.ItemsPerPage)];
-
-            photoAlbumView.CurrentPage = pageNumber;
+            // Сохраняем прежнее поведение: неверный номер — первая страница.
+            return RedirectToAction(nameof(FilmPhotoAlbum),
+                new { filmCaption, pageNumber = 1, showAI });
         }
 
-        #endregion
+        photoAlbumView.CurrentPage = pageNumber;
+        photoAlbumView.ItemsOnPage = [.. allItems
+            .Skip((pageNumber - 1) * itemsPerPage)
+            .Take(itemsPerPage)];
 
         return View(photoAlbumView);
     }
+
     #endregion
 
     #region Скачать файл
@@ -364,48 +339,50 @@ public class FilmsController
         string album,
         string note)
     {
-        if (string.IsNullOrEmpty(searchFilter))
+        if (string.IsNullOrWhiteSpace(searchFilter))
+        {
             return (null, null);
+        }
+
+        string key = filmCaption + album;
 
         string[] filters = searchFilter.Split(',',
             StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
 
-        // ✅ Ищем фильтр ИМЕННО текущего фильма, а не первый попавшийся с album
+        // Ищем именно фильтр текущего альбома, не изменяя регистр текста.
         string? filterForCaption = Array.Find(filters,
-            p => p.Contains(filmCaption + album, StringComparison.OrdinalIgnoreCase));
+            filter => filter.Contains(key, StringComparison.OrdinalIgnoreCase));
 
         if (filterForCaption is null)
-            return (null, null);
-
-        filterForCaption = filterForCaption.ToLowerInvariant();
-
-        // caption — это часть фильтра ДО filmCaption + album (может быть пустой,
-        // если фильтр начинается с filmCaption, как обычно и бывает)
-        int foundForCaption = filterForCaption.IndexOf(
-            filmCaption.ToLowerInvariant() + album,
-            StringComparison.OrdinalIgnoreCase);
-
-        if (foundForCaption < 0)
-            return (null, null);
-
-        string caption = foundForCaption > 0
-            ? filterForCaption[..foundForCaption]
-            : filmCaption;
-
-        string? noteText = null;
-
-        if (filterForCaption.Contains(note))
         {
-            int foundForNote = filterForCaption.IndexOf(note);
-
-            // note идёт сразу после filmCaption + album
-            int noteStart = foundForCaption + filmCaption.Length + album.Length;
-
-            if (foundForNote > noteStart)
-                noteText = filterForCaption[noteStart..foundForNote];
+            return (null, null);
         }
 
-        return (caption, noteText);
+        int captionIndex = filterForCaption.IndexOf(
+            key, StringComparison.OrdinalIgnoreCase);
+
+        if (captionIndex < 0)
+        {
+            return (null, null);
+        }
+
+        string caption = filterForCaption[..captionIndex].Trim();
+
+        if (string.IsNullOrWhiteSpace(caption))
+        {
+            caption = filmCaption;
+        }
+
+        int noteStart = captionIndex + key.Length;
+        int noteIndex = filterForCaption.IndexOf(
+            note, noteStart, StringComparison.OrdinalIgnoreCase);
+
+        string? noteText = noteIndex > noteStart
+            ? filterForCaption[noteStart..noteIndex].Trim()
+            : null;
+
+        return (caption, string.IsNullOrWhiteSpace(noteText) ? null : noteText);
     }
+
     #endregion
 }

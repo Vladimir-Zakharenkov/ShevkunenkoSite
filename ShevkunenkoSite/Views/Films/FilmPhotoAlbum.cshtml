@@ -1,13 +1,25 @@
-﻿@model PhotoAlbumViewModel
+@model PhotoAlbumViewModel
+
+@{
+    var items = Model.ItemsOnPage ?? [];
+    var currentPicture = Model.AlbumOrPhoto
+        ? null
+        : Array.Find(items, picture =>
+            picture.ImageFileModelId == Model.CurrentImageId);
+
+    string heading = string.IsNullOrWhiteSpace(Model.CaptionOfAlbum)
+        ? Model.FilmCaption
+        : Model.CaptionOfAlbum;
+}
 
 @* Заголовок *@
 <div class="row bg-secondary-subtle block-shadow mb-3 mx-0">
 
     <h1 class="col h2 text_shadow mb-0 py-1">
 
-        @Model.CaptionOfAlbum.Replace("--", " ").ToUpperInvariant()
+        @heading.Replace("--", " ").ToUpperInvariant()
 
-        @if (Model.NoteForCaptionOfAlbum != null)
+        @if (!string.IsNullOrWhiteSpace(Model.NoteForCaptionOfAlbum))
         {
             <br />
 
@@ -20,12 +32,16 @@
 
 </div>
 
+@if (items.Length == 0)
+{
+    <p class="text-center my-3">В альбоме нет фотографий.</p>
+}
 @* Просмотр страницы альбома *@
-@if (Model.AlbumOrPhoto)
+else if (Model.AlbumOrPhoto)
 {
     <div class="row row-cols-2 row-cols-sm-3 row-cols-lg-4 row-cols-xxl-6 g-2 justify-content-center mb-3">
 
-        @foreach (var imageItem in Model.ItemsOnPage)
+        @foreach (var imageItem in items)
         {
             <div class="col p-sm-1 p-0 rounded-3 block-shadow borderforitem">
 
@@ -34,12 +50,13 @@
                    asp-action="FilmPhotoAlbum"
                    asp-route-filmCaption="@Model.FilmCaption"
                    asp-route-imageId="@imageItem.ImageFileModelId"
+                   asp-route-pageNumber="@Model.CurrentPage"
                    asp-route-showAI="@Model.ShowAI"
                    title="смотреть фото">
 
-                    <vc:view-image image-id="@imageItem.ImageFileModelId"
+                    <vc:view-image image-item="@imageItem"
                                    css-class=""
-                                   icon-type="webicon300AI" />
+                                   icon-type="@(Model.ShowAI ? "webicon300AI" : "webicon300")" />
 
                 </a>
 
@@ -48,99 +65,112 @@
 
     </div>
 }
-@* Просмотр картинки *@
-else
+@* Просмотр отдельного кадра *@
+else if (currentPicture is not null)
 {
     <div class="row py-3 justify-content-center block-shadow bg-info-subtle">
 
         <div class="col col-lg-11 col-xl-10 maxwidth900px">
 
-            @* Карусель: картинка + описание + стрелки *@
-            <div id="fotoAlbumCarousel" class="carousel slide carousel-dark rounded-3 block-shadow">
+            @* Отображаем только выбранный кадр. Стрелки выполняют серверный переход.
+               Не инициализируем JS-карусель Bootstrap: URL, CurrentImageId,
+               миниатюры и AI/Оригинал должны меняться одновременно. *@
+            <div id="fotoAlbumCarousel"
+                 class="carousel carousel-dark rounded-3 block-shadow">
 
-                <div class="carousel-inner">
+                <div class="film-photo-navigation p-1 pb-0 rounded-3">
 
-                    @foreach (var picture in Model.ItemsOnPage)
+                    <div class="film-photo-image">
+
+                        <vc:view-image image-item="@currentPicture"
+                                       css-class="d-block mx-auto"
+                                       icon-type="@(Model.ShowAI && Model.CurrentImageHasAI ? "webimageAI" : "webimage")"
+                                       priority="true" />
+
+                    </div>
+
+                    @* Url.Action сохраняет маршруты сайта и параметр showAI.
+                       Настоящие кнопки не вызывают предпросмотр ссылок Firefox.
+                       Не добавляем data-bs-slide: переход выполняется на сервер. *@
+                    @{
+                        string? previousPhotoUrl = Model.PreviousImageId.HasValue
+                            ? Url.Action("FilmPhotoAlbum", "Films", new
+                            {
+                                area = "",
+                                filmCaption = Model.FilmCaption,
+                                imageId = Model.PreviousImageId.Value,
+                                pageNumber = Model.PreviousImagePage,
+                                showAI = Model.ShowAI
+                            })
+                            : null;
+
+                        string? nextPhotoUrl = Model.NextImageId.HasValue
+                            ? Url.Action("FilmPhotoAlbum", "Films", new
+                            {
+                                area = "",
+                                filmCaption = Model.FilmCaption,
+                                imageId = Model.NextImageId.Value,
+                                pageNumber = Model.NextImagePage,
+                                showAI = Model.ShowAI
+                            })
+                            : null;
+                    }
+
+                    @if (!string.IsNullOrEmpty(previousPhotoUrl))
                     {
-                        @if (Model.CurrentImageId == picture.ImageFileModelId)
-                        {
-                            <div class="carousel-item active p-1 rounded-3 block-shadow">
+                        <button type="button"
+                                class="carousel-control-prev"
+                                data-photo-url="@previousPhotoUrl"
+                                onclick="window.location.assign(this.dataset.photoUrl)"
+                                aria-label="Предыдущий кадр"
+                                title="Предыдущий кадр">
 
-                                <vc:view-image image-id=@picture.ImageFileModelId
-                                               css-class="d-block mx-auto"
-                                               icon-type="@(Model.ShowAI ? "webimageAI" : "webimage")" />
+                            <span class="carousel-control-prev-icon"
+                                  aria-hidden="true"></span>
 
-                                <p class="d-none d-md-block fs-4 mt-3 text_shadow maxwidth700px mx-auto">
-                                    @picture.ImageDescription.TrimEnd('.')
-                                </p>
+                            <span class="visually-hidden">Предыдущий кадр</span>
 
-                            </div>
-                        }
-                        else
-                        {
-                            <div class="carousel-item p-1 rounded-3 block-shadow">
+                        </button>
+                    }
 
-                                <vc:view-image image-id=@picture.ImageFileModelId
-                                               css-class="d-block mx-auto"
-                                               icon-type="@(Model.ShowAI ? "webimageAI" : "webimage")" />
+                    @if (!string.IsNullOrEmpty(nextPhotoUrl))
+                    {
+                        <button type="button"
+                                class="carousel-control-next"
+                                data-photo-url="@nextPhotoUrl"
+                                onclick="window.location.assign(this.dataset.photoUrl)"
+                                aria-label="Следующий кадр"
+                                title="Следующий кадр">
 
-                                <p class="d-none d-md-block fs-4 mt-3 text_shadow maxwidth700px mx-auto">
+                            <span class="carousel-control-next-icon"
+                                  aria-hidden="true"></span>
 
-                                    @picture.ImageDescription
+                            <span class="visually-hidden">Следующий кадр</span>
 
-                                </p>
-
-                            </div>
-                        }
+                        </button>
                     }
 
                 </div>
 
-                <button class="carousel-control-prev"
-                        type="button"
-                        data-bs-target="#fotoAlbumCarousel"
-                        data-bs-slide="prev">
+                @if (!string.IsNullOrWhiteSpace(currentPicture.ImageDescription))
+                {
+                    <p class="d-none d-md-block fs-4 my-0 py-2 text-center text_shadow maxwidth700px mx-auto">
 
-                    <span class="carousel-control-prev-icon" aria-hidden="true">
+                        @currentPicture.ImageDescription.TrimEnd('.')
 
-                    </span>
-
-                    <span class="visually-hidden">
-                        Previous
-                    </span>
-
-                </button>
-
-                <button class="carousel-control-next"
-                        type="button"
-                        data-bs-target="#fotoAlbumCarousel"
-                        data-bs-slide="next">
-
-                    <span class="carousel-control-next-icon" aria-hidden="true">
-
-                    </span>
-
-                    <span class="visually-hidden">
-                        Next
-                    </span>
-
-                </button>
+                    </p>
+                }
 
             </div>
 
-            @* Иконки под картинкой — ссылки на отдельные страницы картинок *@
-            @* Вынесены ВНЕ .carousel, чтобы стрелки не наезжали на иконки *@
+            @* Миниатюры текущей страницы *@
             <div class="d-flex flex-wrap justify-content-center gap-1 mt-2">
-
-                @{
-                    var items = Model.ItemsOnPage;
-                }
 
                 @for (int k = 0; k < items.Length; k++)
                 {
                     var picture = items[k];
-
                     bool isActive = Model.CurrentImageId == picture.ImageFileModelId;
+                    long photoNumber = (long)(Model.CurrentPage - 1) * Model.ItemsPerPage + k + 1;
 
                     <a asp-area=""
                        asp-controller="Films"
@@ -150,11 +180,11 @@ else
                        asp-route-pageNumber="@Model.CurrentPage"
                        asp-route-showAI="@Model.ShowAI"
                        class="width9percent d-inline-block p-0 @(isActive ? "border border-2 border-danger rounded" : "")"
-                       aria-current="@(isActive ? "true" : "false")"
-                       aria-label="Фото @k"
+                       aria-current="@(isActive ? "page" : null)"
+                       aria-label="Фото @photoNumber"
                        title="смотреть фото">
 
-                        <vc:view-image image-id="@picture.ImageFileModelId"
+                        <vc:view-image image-item="@picture"
                                        css-class="d-block mx-auto imageref p-0"
                                        icon-type="@(Model.ShowAI ? "webicon100AI" : "webicon100")" />
 
@@ -163,13 +193,30 @@ else
 
             </div>
 
+            @* Возврат к сетке текущей страницы альбома *@
+            <div class="text-center mt-3">
+
+                <a asp-area=""
+                   asp-controller="Films"
+                   asp-action="FilmPhotoAlbum"
+                   asp-route-filmCaption="@Model.FilmCaption"
+                   asp-route-imageId=""
+                   asp-route-pageNumber="@Model.CurrentPage"
+                   asp-route-showAI="@Model.ShowAI"
+                   class="btn btn-sm btn-outline-dark ten">
+
+                    К альбому
+
+                </a>
+
+            </div>
+
         </div>
 
     </div>
 
-    @* Переключение режимов AI < - > Оригинал *@
-    @* Показываем только если у текущей картинки есть AI-варианты *@
-    @if (Model.CurrentImageHasAI)
+    @* Переключение между AI-кадром и оригиналом *@
+    if (Model.CurrentImageHasAI)
     {
         <hr class="liniya w-25 my-3" />
 
@@ -179,9 +226,10 @@ else
                asp-controller="Films"
                asp-action="FilmPhotoAlbum"
                asp-route-filmCaption="@Model.FilmCaption"
-               asp-route-imageId="@Model.CurrentImageId"
+               asp-route-imageId="@currentPicture.ImageFileModelId"
                asp-route-pageNumber="@Model.CurrentPage"
                asp-route-showAI="true"
+               aria-current="@(Model.ShowAI ? "page" : null)"
                class="btn btn-sm fw-bold minwidth100px ten @(Model.ShowAI ? "btn-success" : "btn-outline-success")">
 
                 AI
@@ -192,9 +240,10 @@ else
                asp-controller="Films"
                asp-action="FilmPhotoAlbum"
                asp-route-filmCaption="@Model.FilmCaption"
-               asp-route-imageId="@Model.CurrentImageId"
+               asp-route-imageId="@currentPicture.ImageFileModelId"
                asp-route-pageNumber="@Model.CurrentPage"
                asp-route-showAI="false"
+               aria-current="@(!Model.ShowAI ? "page" : null)"
                class="btn btn-sm minwidth100px ten @(!Model.ShowAI ? "btn-primary" : "btn-outline-dark")">
 
                 Оригинал
@@ -203,53 +252,65 @@ else
 
         </div>
 
-        @* Подпись под кнопками — только в режиме AI *@
-        @if (Model.ShowAI)
+        if (Model.ShowAI)
         {
             <p class="text-center fs-6 text_shadow mx-auto maxwidth700px mb-3">
-
                 Картинка отредактирована AI, возможны неточности и расхождения с
-
                 <a asp-area=""
                    asp-controller="Films"
                    asp-action="FilmPhotoAlbum"
                    asp-route-filmCaption="@Model.FilmCaption"
-                   asp-route-imageId="@Model.CurrentImageId"
+                   asp-route-imageId="@currentPicture.ImageFileModelId"
                    asp-route-pageNumber="@Model.CurrentPage"
                    asp-route-showAI="false"
-                   class="text-decoration-none atext">
-
-                    оригиналом
-
-                </a>
-
-                .
-
+                   class="text-decoration-none atext">оригиналом</a>.
             </p>
         }
 
         <hr class="liniya w-25 my-3" />
     }
 }
+else
+{
+    @* Защитная ветка на случай несогласованной модели *@
+    <p class="text-center my-3">Кадр не найден на странице альбома.</p>
 
-@* Кнопки страниц альбома *@
-<div class="bg-dark-subtle my-4 block-shadow @(Model.AllImageFiles.Count <= DataConfig.NumberOfItemsPerPage ? "d-none" : "")">
+    <div class="text-center my-3">
 
-    <h2 class="text_shadow fs-3 p-0 mb-0">
+        <a asp-area=""
+           asp-controller="Films"
+           asp-action="FilmPhotoAlbum"
+           asp-route-filmCaption="@Model.FilmCaption"
+           asp-route-pageNumber="@Model.CurrentPage"
+           asp-route-imageId=""
+           asp-route-showAI="@Model.ShowAI"
+           class="btn btn-sm btn-outline-dark ten">
 
-        страницы альбома
+            К альбому
 
-    </h2>
+        </a>
 
-    <div pagination="@Model"
-         album-caption="@Model.CaptionOfAlbum"
-         show-ai="@Model.ShowAI"
-         data-toggle="buttons"
-         role="group"
-         aria-label="фотоальбом">
     </div>
+}
 
-</div>
+@* Кнопки страниц. Передаём ключ URL, а не отображаемый заголовок. *@
+@if (Model.ItemsPerPage > 0 && Model.TotalPages > 1)
+{
+    <div class="bg-dark-subtle my-4 block-shadow">
+
+        <h2 class="text_shadow fs-3 p-0 mb-0">
+
+            страницы альбома
+
+        </h2>
+
+        <div pagination="@Model"
+             film-caption="@Model.FilmCaption"
+             show-ai="@Model.ShowAI">
+        </div>
+
+    </div>
+}
 
 @* Тройная карусель из кадров *@
 <vc:film-picture-carousel caption-for-picture-carousel="@Model.FilmCaption" />

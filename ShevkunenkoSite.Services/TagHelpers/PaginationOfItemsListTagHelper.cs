@@ -1,4 +1,4 @@
-﻿
+
 namespace ShevkunenkoSite.Services.TagHelpers;
 
 [HtmlTargetElement("div", Attributes = "pagination")]
@@ -13,6 +13,10 @@ public class PaginationOfItemsListTagHelper(
     public PagingInfoViewModel? Paging { get; set; }
 
     public string? AlbumCaption { get; set; }
+
+    // Для FilmPhotoAlbum ключ URL может отличаться от заголовка альбома.
+    [HtmlAttributeName("film-caption")]
+    public string? FilmCaption { get; set; }
 
     [HtmlAttributeName("show-ai")]
     public bool? ShowAI { get; set; }
@@ -30,15 +34,19 @@ public class PaginationOfItemsListTagHelper(
     {
         if (ViewContext is null
             || Paging is null
+            || Paging.ItemsPerPage <= 0
             || Paging.TotalPages <= 1)
         {
             output.SuppressOutput();
             return;
         }
 
+        ViewContext.ActionDescriptor.RouteValues.TryGetValue(
+            "action", out string? descriptorAction);
+
         string actionName =
             ViewContext.RouteData.Values["action"]?.ToString()
-            ?? ViewContext.ActionDescriptor.RouteValues["action"]
+            ?? descriptorAction
             ?? string.Empty;
 
         if (string.IsNullOrWhiteSpace(actionName))
@@ -58,9 +66,9 @@ public class PaginationOfItemsListTagHelper(
         int startPage = Math.Max(
             1, currentPage - VisiblePagesAroundCurrent);
 
-        int endPage = Math.Min(
+        int endPage = (int)Math.Min(
             totalPages,
-            currentPage + VisiblePagesAroundCurrent);
+            (long)currentPage + VisiblePagesAroundCurrent);
 
         output.TagName = "nav";
         output.Attributes.Clear();
@@ -94,9 +102,30 @@ public class PaginationOfItemsListTagHelper(
                 FilmPhotoAlbumAction,
                 StringComparison.OrdinalIgnoreCase))
             {
+                // Приоритет: явный ключ -> текущий маршрут -> query string.
+                // AlbumCaption оставляем как резерв для старых представлений.
+                string? routeCaption =
+                    ViewContext.RouteData.Values["filmCaption"]?.ToString();
+
+                string queryCaption =
+                    ViewContext.HttpContext.Request.Query["filmCaption"].ToString();
+
+                string? filmCaption = !string.IsNullOrWhiteSpace(FilmCaption)
+                    ? FilmCaption
+                    : !string.IsNullOrWhiteSpace(routeCaption)
+                        ? routeCaption
+                        : !string.IsNullOrWhiteSpace(queryCaption)
+                            ? queryCaption
+                            : AlbumCaption;
+
+                if (string.IsNullOrWhiteSpace(filmCaption))
+                {
+                    return null;
+                }
+
                 return urlHelper.Action(actionName, new
                 {
-                    filmCaption = AlbumCaption,
+                    filmCaption,
                     pageNumber,
                     imageId = string.Empty,
                     showAI = ShowAI ?? true
@@ -117,10 +146,18 @@ public class PaginationOfItemsListTagHelper(
             string text,
             string? title = null)
         {
-            TagBuilder link = new("a");
+            string? url = GetPageUrl(pageNumber);
+            TagBuilder link = new(url is null ? "span" : "a");
 
-            link.Attributes["href"] =
-                GetPageUrl(pageNumber) ?? "#";
+            if (url is not null)
+            {
+                link.Attributes["href"] = url;
+            }
+            else
+            {
+                link.Attributes["aria-disabled"] = "true";
+                link.AddCssClass("disabled");
+            }
 
             link.Attributes["title"] =
                 title ?? $"Страница {pageNumber}";
@@ -181,9 +218,9 @@ public class PaginationOfItemsListTagHelper(
         }
 
         // Страницы вокруг текущей
-        for (int i = startPage; i <= endPage; i++)
+        for (long i = startPage; i <= endPage; i++)
         {
-            AddPageLink(i, i.ToString());
+            AddPageLink((int)i, i.ToString());
         }
 
         // Последняя страница
@@ -212,9 +249,9 @@ public class PaginationOfItemsListTagHelper(
         int totalItems = Paging.TotalItems;
         int itemsPerPage = Paging.ItemsPerPage;
 
-        int firstItem = totalItems == 0
+        long firstItem = totalItems == 0
             ? 0
-            : (currentPage - 1) * itemsPerPage + 1;
+            : (long)(currentPage - 1) * itemsPerPage + 1;
 
         int lastItem = (int)Math.Min(
             (long)currentPage * itemsPerPage,

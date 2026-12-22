@@ -1,0 +1,51 @@
+// Боковые стрелки навигации фотоальбома фильма.
+// Стили применяются только к контейнеру выбранного кадра.
+
+.film-photo-navigation {
+    display: grid;
+    grid-template-columns: 40px minmax(0, 1fr) 40px;
+    align-items: center;
+    gap: 10px;
+
+    > .film-photo-image {
+        grid-column: 2;
+        grid-row: 1;
+        min-width: 0;
+    }
+
+    > .carousel-control-prev {
+        grid-column: 1;
+        grid-row: 1;
+    }
+
+    > .carousel-control-next {
+        grid-column: 3;
+        grid-row: 1;
+    }
+
+    > .carousel-control-prev,
+    > .carousel-control-next {
+        position: static;
+        width: 100%;
+        min-width: 0;
+        height: 50px;
+        padding: 0;
+        opacity: 0.8;
+
+        &:hover,
+        &:focus-visible {
+            opacity: 1;
+        }
+    }
+    // На небольших экранах уменьшаем боковые колонки и промежутки.
+    @media (max-width: 576px) {
+        grid-template-columns: 25px minmax(0, 1fr) 25px;
+        gap: 3px;
+
+        .carousel-control-prev-icon,
+        .carousel-control-next-icon {
+            width: 25px;
+            height: 25px;
+        }
+    }
+}
