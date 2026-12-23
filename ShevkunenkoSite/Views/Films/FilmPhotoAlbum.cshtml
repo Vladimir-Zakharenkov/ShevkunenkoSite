@@ -280,6 +280,91 @@ else if (currentPicture is not null)
 
     </div>
 
+    @* Уведомления для кнопок фотографии *@
+    <div class="toast-container position-fixed bottom-0 end-0 p-3"
+         aria-live="polite"
+         aria-atomic="true">
+
+        <div id="bookmarkToast"
+             class="toast shadow"
+             role="status"
+             data-bs-autohide="true"
+             data-bs-delay="7000">
+
+            <div class="toast-header">
+                <strong class="me-auto">Добавление в закладки</strong>
+
+                <button type="button"
+                        class="btn-close"
+                        data-bs-dismiss="toast"
+                        aria-label="Закрыть"></button>
+            </div>
+
+            <div class="toast-body">
+                Для добавления фотографии в закладки нажмите:
+                <ul class="mb-2 mt-2 ps-3">
+                    <li>Windows / Linux — <kbd>Ctrl</kbd> + <kbd>D</kbd></li>
+                    <li>macOS — <kbd>Cmd</kbd> + <kbd>D</kbd></li>
+                </ul>
+                На смартфоне воспользуйтесь меню браузера.
+            </div>
+
+        </div>
+
+        @* Уведомление об успешном копировании ссылки *@
+        <div id="shareToast"
+             class="toast shadow"
+             role="status"
+             data-bs-autohide="true"
+             data-bs-delay="5000">
+
+            <div class="toast-header">
+                <strong class="me-auto">Поделиться фотографией</strong>
+
+                <button type="button"
+                        class="btn-close"
+                        data-bs-dismiss="toast"
+                        aria-label="Закрыть"></button>
+            </div>
+
+            <div class="toast-body">
+                Ссылка на фотографию скопирована в буфер обмена.
+            </div>
+
+        </div>
+
+        @* Ручное копирование, если буфер обмена недоступен *@
+        <div id="shareManualToast"
+             class="toast shadow"
+             role="status"
+             data-bs-autohide="false">
+
+            <div class="toast-header">
+                <strong class="me-auto">Поделиться фотографией</strong>
+
+                <button type="button"
+                        class="btn-close"
+                        data-bs-dismiss="toast"
+                        aria-label="Закрыть"></button>
+            </div>
+
+            <div class="toast-body">
+
+                <label for="shareLinkInput" class="form-label">
+                    Скопируйте ссылку на фотографию вручную:
+                </label>
+
+                <input id="shareLinkInput"
+                       type="text"
+                       class="form-control form-control-sm"
+                       readonly />
+
+            </div>
+
+        </div>
+
+    </div>
+
     @* Переключение между AI-кадром и оригиналом *@
     if (Model.CurrentImageHasAI)
     {

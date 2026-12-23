@@ -13,6 +13,23 @@
         '[data-photo-action="bookmark"]'
     );
 
+    const shareLinkInput = document.getElementById(
+        "shareLinkInput"
+    );
+
+    function getToast(id) {
+        const element = document.getElementById(id);
+
+        return element
+            ? bootstrap.Toast.getOrCreateInstance(element)
+            : null;
+    }
+
+    // Выделение ссылки при фокусировке для ручного копирования.
+    shareLinkInput?.addEventListener("focus", () => {
+        shareLinkInput.select();
+    });
+
     // Поделиться фотографией.
     shareButton?.addEventListener("click", async () => {
         const url = window.location.href;
@@ -29,21 +46,25 @@
 
         try {
             await navigator.clipboard.writeText(url);
-            alert("Ссылка скопирована.");
         } catch {
-            prompt("Скопируйте ссылку:", url);
+            if (shareLinkInput) {
+                shareLinkInput.value = url;
+            }
+
+            getToast("shareToast")?.hide();
+            getToast("shareManualToast")?.show();
+
+            return;
         }
+
+        getToast("shareManualToast")?.hide();
+        getToast("shareToast")?.show();
     });
 
-    // Добавление в закладки браузера.
+    // Подсказка для добавления в закладки браузера.
     bookmarkButton?.addEventListener("click", (event) => {
         event.preventDefault();
 
-        alert(
-            "Для добавления фотографии в закладки нажмите:\n\n" +
-            "Windows / Linux — Ctrl+D\n" +
-            "macOS — Cmd+D\n\n" +
-            "На смартфоне воспользуйтесь меню браузера."
-        );
+        getToast("bookmarkToast")?.show();
     });
 })();
