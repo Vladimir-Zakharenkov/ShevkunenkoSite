@@ -1,6 +1,10 @@
 @* data-ap-blacklist  - атрибут блока запрещающий подстановку рекламы *@
 
+@using Microsoft.AspNetCore.Mvc.ViewFeatures
+
 @model FilmFileModel
+
+@inject IFileVersionProvider FileVersionProvider
 
 @{
     // Адаптивный экран Video-JS
@@ -155,33 +159,33 @@
 
                                         @* YouTube *@
                                         <vc:view-image image-id="@DataConfig.YoutubeImage"
-                                                       css-class="border border-secondary rounded @(Context.Request.QueryString.ToString().Contains("yt", StringComparison.InvariantCultureIgnoreCase) ? "border-danger" : string.Empty)"
-                                                       icon-type="webicon100" />
+                                                       css-class="border border-secondary @(Context.Request.QueryString.ToString().Contains("yt", StringComparison.InvariantCultureIgnoreCase) ? "border-danger" : string.Empty)"
+                                                       icon-type="webicon100AI" />
 
                                         @* VkVideo *@
                                         <vc:view-image image-id="@DataConfig.VkVideoImage"
-                                                       css-class="border border-secondary rounded @(Context.Request.QueryString.ToString().Contains("vk", StringComparison.InvariantCultureIgnoreCase) ? "border-danger" : string.Empty)"
-                                                       icon-type="webicon100" />
+                                                       css-class="border border-secondary @(Context.Request.QueryString.ToString().Contains("vk", StringComparison.InvariantCultureIgnoreCase) ? "border-danger" : string.Empty)"
+                                                       icon-type="webicon100AI" />
 
                                         @* MailRuVideo *@
                                         <vc:view-image image-id="@DataConfig.MailRuVideoImage"
-                                                       css-class="border border-secondary rounded @(Context.Request.QueryString.ToString().Contains("ml", StringComparison.InvariantCultureIgnoreCase) ? "border-danger" : string.Empty)"
-                                                       icon-type="webicon100" />
+                                                       css-class="border border-secondary @(Context.Request.QueryString.ToString().Contains("ml", StringComparison.InvariantCultureIgnoreCase) ? "border-danger" : string.Empty)"
+                                                       icon-type="webicon100AI" />
 
                                         @* OkVideo *@
                                         <vc:view-image image-id="@DataConfig.OkVideoImage"
-                                                       css-class="border border-secondary rounded @(Context.Request.QueryString.ToString().Contains("ok", StringComparison.InvariantCultureIgnoreCase) ? "border-danger" : string.Empty)"
-                                                       icon-type="webicon100" />
+                                                       css-class="border border-secondary @(Context.Request.QueryString.ToString().Contains("ok", StringComparison.InvariantCultureIgnoreCase) ? "border-danger" : string.Empty)"
+                                                       icon-type="webicon100AI" />
 
                                         @* AsusVideo *@
                                         <vc:view-image image-id="@DataConfig.AsusVideoImage"
-                                                       css-class="border border-secondary rounded @(Context.Request.QueryString.ToString().Contains("ss", StringComparison.InvariantCultureIgnoreCase) ? "border-danger" : string.Empty)"
-                                                       icon-type="webicon100" />
+                                                       css-class="border border-secondary @(Context.Request.QueryString.ToString().Contains("ss", StringComparison.InvariantCultureIgnoreCase) ? "border-danger" : string.Empty)"
+                                                       icon-type="webicon100AI" />
 
                                         @* Скачать фильм *@
                                         <vc:view-image image-id="@DataConfig.DownloadFilmImage"
-                                                       css-class="border border-secondary rounded"
-                                                       icon-type="webicon100" />
+                                                       css-class="border border-secondary"
+                                                       icon-type="webicon100AI" />
 
                                     </div>
 
@@ -301,24 +305,24 @@
 
                                     <div class="d-flex flex-nowrap align-items-center justify-content-start gap-2 overflow-x-auto">
 
-                                        <span class="d-none d-sm-inline-block me-2">
+                                        <span class="d-none d-sm-inline-block me-2 flex-shrink-0 pb-1">
                                             О фильме :
                                         </span>
 
                                         @* Kino-Teatr.Ru *@
                                         <vc:view-image image-id="@DataConfig.KinoTeatrImage"
-                                                       css-class="border border-secondary rounded"
-                                                       icon-type="webicon100" />
+                                                       css-class="border border-secondary"
+                                                       icon-type="webicon100AI" />
 
                                         @* Kinopoisk.Ru *@
                                         <vc:view-image image-id="@DataConfig.KinopoiskImage"
-                                                       css-class="border border-secondary rounded"
-                                                       icon-type="webicon100" />
+                                                       css-class="border border-secondary"
+                                                       icon-type="webicon100AI" />
 
                                         @* IMDB.com *@
                                         <vc:view-image image-id="@DataConfig.ImdbImage"
-                                                       css-class="border border-secondary rounded"
-                                                       icon-type="webicon100" />
+                                                       css-class="border border-secondary"
+                                                       icon-type="webicon100AI" />
 
                                     </div>
 
@@ -447,7 +451,7 @@
 
                                     <div class="d-flex flex-nowrap align-items-center justify-content-start gap-2 overflow-x-auto">
 
-                                        <span class="d-none d-sm-inline-block me-2">
+                                        <span class="d-none d-sm-inline-block d-md-none d-lg-inline-block me-2">
                                             Кадры фильма :
                                         </span>
 
@@ -462,7 +466,7 @@
                                             foreach (int rndIndex in randomIndices)
                                             {
                                                 <vc:view-image image-id="@Model.ListOfPictures[rndIndex].ImageFileModelId"
-                                                               css-class="border border-secondary rounded"
+                                                               css-class="border border-secondary"
                                                                icon-type="webicon100AI" />
                                             }
                                         }
@@ -482,11 +486,10 @@
 
                             <div id="accordionBodyFilmStills" class="accordion-body text-indent-0 p-0 pt-2">
 
-                                <div class="row row-cols-2 row-cols-sm-4 row-cols-md-5 row-cols-lg-6 g-4 pb-2 justify-content-center">
+                                <div class="row row-cols-3 row-cols-sm-4 row-cols-lg-5 row-cols-xxl-6 g-1 g-xxl-2 p-1 pb-2 justify-content-center">
 
                                     @if (Model.ListOfPictures != null)
                                     {
-
                                         @foreach (var item in Model.ListOfPictures)
                                         {
                                             <a asp-area=""
@@ -494,11 +497,104 @@
                                                asp-action="FilmPhotoAlbum"
                                                asp-route-imageId="@item.ImageFileModelId"
                                                asp-route-filmCaption="@(Model.FilmForPictureAround == null ? Model.FilmCaption : Model.FilmForPictureAround.FilmCaption)"
-                                               class="col w-auto rounded-3 text-center">
+                                               class="img-fluid rounded-3 text-center">
 
-                                                <vc:view-image image-id="@item.ImageFileModelId.ToString()"
-                                                               css-class="rounded-3 block-shadow imageref"
-                                                               icon-type="webicon100AI" />
+                                                @{
+                                                    var smallImage = new ViewImageViewModel
+                                                    {
+                                                        ImageItem = item,
+                                                        IconType = "webicon100AI"
+                                                    };
+
+                                                    var largeImage = new ViewImageViewModel
+                                                    {
+                                                        ImageItem = item,
+                                                        IconType = "webicon200AI"
+                                                    };
+
+                                                    var smallUrl = smallImage.GetContentUrl();
+                                                    var largeUrl = largeImage.GetContentUrl();
+
+                                                    var usePicture =
+                                                        !string.IsNullOrWhiteSpace(item.WebIcon100FileNameAI)
+                                                        && !string.IsNullOrWhiteSpace(item.WebIcon200FileNameAI)
+                                                        && !string.IsNullOrWhiteSpace(smallUrl)
+                                                        && !string.IsNullOrWhiteSpace(largeUrl)
+                                                        && smallUrl != largeUrl;
+                                                }
+
+                                                @if (usePicture)
+                                                {
+                                                    var data = smallImage.GetImageData();
+                                                    var thumbnailUrl = smallImage.GetThumbnailUrl();
+
+                                                    var largeSrc = FileVersionProvider.AddFileVersionToPath(
+                                                        Context.Request.PathBase,
+                                                        largeUrl!);
+
+                                                    <div class="d-flex justify-content-center align-items-center rounded"
+                                                         itemscope
+                                                         itemtype="https://schema.org/ImageObject">
+
+                                                        <meta itemprop="name"
+                                                              content="@item.ImageCaption" />
+
+                                                        <meta itemprop="caption"
+                                                              content="@item.ImageCaption" />
+
+                                                        @if (!string.IsNullOrWhiteSpace(item.ImageDescription))
+                                                        {
+                                                            <meta itemprop="description"
+                                                                  content="@item.ImageDescription" />
+                                                        }
+
+                                                        <link itemprop="contentUrl"
+                                                              href="@($"https://shevkunenko.ru{smallUrl}")" />
+
+                                                        @if (thumbnailUrl is not null)
+                                                        {
+                                                            <link itemprop="thumbnailUrl"
+                                                                  href="@($"https://shevkunenko.ru{thumbnailUrl}")" />
+                                                        }
+
+                                                        @if (data.Width is > 0)
+                                                        {
+                                                            <meta itemprop="width"
+                                                                  content="@data.Width" />
+                                                        }
+
+                                                        @if (data.Height is > 0)
+                                                        {
+                                                            <meta itemprop="height"
+                                                                  content="@data.Height" />
+                                                        }
+
+                                                        <picture class="d-block w-100">
+
+                                                            <source media="(min-width: 1400px)"
+                                                                    srcset="@largeSrc" />
+
+                                                            <img class="text-indent-0 img-fluid w-100 rounded-1 block-shadow imageref"
+                                                                 src="@smallUrl"
+                                                                 asp-append-version="true"
+                                                                 width="@(data.Width is > 0 ? data.Width : null)"
+                                                                 height="@(data.Height is > 0 ? data.Height : null)"
+                                                                 alt="@smallImage.AltText"
+                                                                 title="@smallImage.TitleText"
+                                                                 loading="@smallImage.Loading"
+                                                                 fetchpriority="@smallImage.FetchPriority"
+                                                                 decoding="async" />
+
+                                                        </picture>
+
+                                                    </div>
+                                                }
+                                                else
+                                                {
+                                                    <vc:view-image image-item="@item"
+                                                                   css-class="rounded-1 block-shadow imageref"
+                                                                   icon-type="webicon100AI" />
+                                                }
                                             </a>
                                         }
                                     }
@@ -561,13 +657,13 @@
 
         <script>
             document.getElementById('my-video')
-                ?.addEventListener('error', function () {
-                        console.error('Video error:', {
-                                code: this.error?.code,
-                                message: this.error?.message,
-                                source: this.currentSrc,
-                                networkState: this.networkState,
-                                readyState: this.readyState
+                ?.addEventListener('error', function() {
+                    console.error('Video error:', {
+                        code: this.error?.code,
+                        message: this.error?.message,
+                        source: this.currentSrc,
+                        networkState: this.networkState,
+                        readyState: this.readyState
                     });
 
                 });

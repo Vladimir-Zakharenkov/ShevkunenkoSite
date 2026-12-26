@@ -1,4 +1,4 @@
-﻿@* data-ap-blacklist - атрибут блока запрещающий подстановку рекламы *@
+@* data-ap-blacklist - атрибут блока запрещающий подстановку рекламы *@
 
 @model PictureCarouselForFilmViewModel
 
@@ -16,7 +16,7 @@
 
                 @foreach (var picture in pictures)
                 {
-                    <div class="carousel-item @(isFirst ? "active" : "") p-0 rounded-3 block-shadow borderforitem">
+                    <div class="carousel-item @(isFirst ? "active" : "") p-0 rounded-1 block-shadow borderforitem">
 
                         <a asp-area=""
                            asp-controller="Films"
@@ -45,7 +45,7 @@
     }
 }
 
-<div class="row justify-content-center">
+<div class="row gx-1 gy-0 justify-content-center">
 
     <div class="col">
         @{
