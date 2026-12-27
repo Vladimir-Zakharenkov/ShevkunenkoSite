@@ -181,8 +181,11 @@ public class PageInfoController(
                     }
                 }
 
-                pageItem.ClearText = await ReadPageTextAsync(textItem.TxtFileName, "TXT");
-                pageItem.HtmlText = await ReadPageTextAsync(textItem.HtmlFileName, "HTML");
+                pageItem.ClearText = textItem.ClearText
+                                        ?? await ReadPageTextAsync(textItem.TxtFileName, "TXT");
+
+                pageItem.HtmlText = textItem.HtmlText
+                                        ?? await ReadPageTextAsync(textItem.HtmlFileName, "HTML");
             }
 
             ViewData["TextReadWarnings"] = textReadWarnings;

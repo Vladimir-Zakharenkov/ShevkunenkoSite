@@ -1,4 +1,7 @@
-﻿namespace ShevkunenkoSite.Controllers;
+using ShevkunenkoSite.Services.Extensions;
+using System.Text;
+
+namespace ShevkunenkoSite.Controllers;
 
 public class BooksController(
     IBooksAndArticlesRepository articleContext,
@@ -10,8 +13,6 @@ public class BooksController(
     IWebHostEnvironment hostEnvironment
     ) : Controller
 {
-    private readonly string rootPath = hostEnvironment.WebRootPath;
-
     public IActionResult Index() => View();
 
     public IActionResult AudioBookIndex() => View(); // TODO: Написать страницу списка аудиокниг
@@ -78,13 +79,10 @@ public class BooksController(
 
         #region HTML текст
 
-        if (System.IO.File.Exists(rootPath + DataConfig.TextsFolderPath + articleViewModel.TextForBookOrArticle.FolderForText + articleViewModel.TextForBookOrArticle.HtmlFileName))
-        {
-            using StreamReader htmlText = new(rootPath + DataConfig.TextsFolderPath + articleViewModel.TextForBookOrArticle.FolderForText + articleViewModel.TextForBookOrArticle.HtmlFileName);
+        articleViewModel.HtmlText = await articleViewModel.TextForBookOrArticle
+            .ReadHtmlTextAsync(hostEnvironment, HttpContext.RequestAborted);
 
-            articleViewModel.HtmlText = htmlText.ReadToEnd();
-        }
-        else
+        if (articleViewModel.HtmlText == null)
         {
             return RedirectToAction(nameof(Index));
         }
@@ -284,18 +282,20 @@ public class BooksController(
         {
             var firstNumberInTextList = listOfTexts.Min(text => text.SequenceNumber);
 
-            var transcriptTextSize = listOfTexts.Max(text => text.TxtFileSize);
-
             audioBookViewModel.TextForBookOrArticle = listOfTexts
                 .First(text => text.SequenceNumber == firstNumberInTextList);
 
+            // Сохраняем прежний выбор транскрипта по размеру TXT-файла.
+            // Если у новой записи нет файла и его размера, учитываем размер
+            // текста из БД в байтах UTF-8 (при условии, что TxtFileSize в байтах).
             var textInfoForTranscript = listOfTexts
-                .First(text => text.TxtFileSize == transcriptTextSize);
+                .OrderByDescending(text => text.TxtFileSize > 0
+                    ? text.TxtFileSize
+                    : Encoding.UTF8.GetByteCount(text.ClearText ?? string.Empty))
+                .First();
 
-            using StreamReader transcriptText = new(rootPath + DataConfig.TextsFolderPath
-                + textInfoForTranscript.FolderForText + textInfoForTranscript.TxtFileName);
-
-            audioBookViewModel.Transcript = transcriptText.ReadToEnd();
+            audioBookViewModel.Transcript = await textInfoForTranscript
+                .ReadClearTextAsync(hostEnvironment, HttpContext.RequestAborted);
         }
 
         #endregion

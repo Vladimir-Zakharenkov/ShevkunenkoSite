@@ -16,7 +16,7 @@ partial class SiteDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261213205358_13-12-2026-23-52";
+    public override string LastMigrationId => "20261227133434_27-12-2026-16-33";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1434,6 +1434,9 @@ partial class SiteDbContextModelSnapshot : ModelSnapshot
                 b.Property<Guid?>("BooksAndArticlesModelId")
                     .HasColumnType("uniqueidentifier");
 
+                b.Property<string>("ClearText")
+                    .HasColumnType("nvarchar(max)");
+
                 b.Property<string>("FolderForText")
                     .IsRequired()
                     .HasColumnType("nvarchar(max)");
@@ -1444,6 +1447,9 @@ partial class SiteDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<int>("HtmlFileSize")
                     .HasColumnType("int");
+
+                b.Property<string>("HtmlText")
+                    .HasColumnType("nvarchar(max)");
 
                 b.Property<int?>("SequenceNumber")
                     .HasColumnType("int");

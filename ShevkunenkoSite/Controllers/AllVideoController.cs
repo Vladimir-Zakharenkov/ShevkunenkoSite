@@ -1,4 +1,6 @@
-﻿// Ignore Spelling: Programmy Lihie
+// Ignore Spelling: Programmy Lihie
+
+using ShevkunenkoSite.Services.Extensions;
 
 namespace ShevkunenkoSite.Controllers;
 
@@ -11,8 +13,6 @@ public class AllVideoController(
     IWebHostEnvironment hostEnvironment
     ) : Controller
 {
-    private readonly string rootPath = hostEnvironment.WebRootPath;
-
     #region Фильмы на сайте
 
     public async Task<ViewResult> Index(Guid? topicId, int pageNumber = 1)
@@ -232,9 +232,9 @@ public class AllVideoController(
 
                 if (movieItem.TextInfoModel != null)
                 {
-                    StreamReader htmlText = new(rootPath + DataConfig.TextsFolderPath + movieItem.TextInfoModel.HtmlFileName);
-
-                    articleAboutMovie1 = htmlText.ReadToEnd();
+                    articleAboutMovie1 = await movieItem.TextInfoModel
+                        .ReadHtmlTextAsync(hostEnvironment, HttpContext.RequestAborted, preferLegacyRoot: true)
+                        ?? string.Empty;
                 }
 
                 #endregion

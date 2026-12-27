@@ -1,4 +1,6 @@
-﻿namespace ShevkunenkoSite.Controllers;
+using ShevkunenkoSite.Services.Extensions;
+
+namespace ShevkunenkoSite.Controllers;
 
 public class ArticlesController(
     IBooksAndArticlesRepository articleContext,
@@ -7,8 +9,6 @@ public class ArticlesController(
     IImageFileRepository imageFileContext,
     IWebHostEnvironment hostEnvironment) : Controller
 {
-    private readonly string rootPath = hostEnvironment.WebRootPath;
-
     public IActionResult Index() => View();
 
     public async Task<IActionResult> Article(Guid? articleId, int? pageNumber, bool? scan)
@@ -47,14 +47,21 @@ public class ArticlesController(
 
             #region Если для статьи или книги отсутствует текст
 
-            if (!await textContext.Texts.Where(text => text.BooksAndArticlesModelId == articleId & text.SequenceNumber == pageNumber).AnyAsync())
+            var textForBookOrArticle = await textContext.Texts
+                .FirstOrDefaultAsync(text => text.BooksAndArticlesModelId == articleId &&
+                                            text.SequenceNumber == pageNumber,
+                    HttpContext.RequestAborted);
+
+            if (textForBookOrArticle == null)
             {
                 return RedirectToAction(nameof(Index));
             }
 
-            var textForBookOrArticle = await textContext.Texts.FirstAsync(text => text.BooksAndArticlesModelId == articleId & text.SequenceNumber == pageNumber);
+            // Сначала HTML из БД, при отсутствии — существующий HTML-файл.
+            var textWithMarkUp = await textForBookOrArticle
+                .ReadHtmlTextAsync(hostEnvironment, HttpContext.RequestAborted);
 
-            if (!System.IO.File.Exists(rootPath + DataConfig.TextsFolderPath + textForBookOrArticle.FolderForText + textForBookOrArticle.HtmlFileName))
+            if (textWithMarkUp == null)
             {
                 return RedirectToAction(nameof(Index));
             }
@@ -69,14 +76,6 @@ public class ArticlesController(
                         .Include(movie => movie.VideoForBookOrArticle)
                         .Include(film => film.FilmForBookOrArticle)
                         .FirstAsync(article => article.BooksAndArticlesModelId == articleId);
-
-            #endregion
-
-            #region Html текст
-
-            using StreamReader htmlText = new(rootPath + DataConfig.TextsFolderPath + textForBookOrArticle.FolderForText + textForBookOrArticle.HtmlFileName);
-
-            var textWithMarkUp = htmlText.ReadToEnd();
 
             #endregion
 

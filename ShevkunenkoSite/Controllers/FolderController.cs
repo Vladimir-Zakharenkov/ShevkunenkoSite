@@ -1,4 +1,4 @@
-﻿namespace ShevkunenkoSite.Controllers;
+namespace ShevkunenkoSite.Controllers;
 
 [Authorize]
 public class FolderController(SiteDbContext db, IFolderOpener opener) : Controller
@@ -20,7 +20,9 @@ public class FolderController(SiteDbContext db, IFolderOpener opener) : Controll
             case "text":
                 var text = await _db.TextFile
                     .AsNoTracking()
-                    .FirstOrDefaultAsync(t => t.TextInfoModelId == entityId);
+                    .Where(t => t.TextInfoModelId == entityId)
+                    .Select(t => new { t.FolderForText })
+                    .FirstOrDefaultAsync(HttpContext.RequestAborted);
 
                 if (text == null)
                     return NotFound(new { error = "TextInfoModel не найден" });

@@ -1,4 +1,4 @@
-﻿namespace ShevkunenkoSite.Models.DataModels;
+namespace ShevkunenkoSite.Models.DataModels;
 
 public class TextInfoModel
 {
@@ -17,6 +17,24 @@ public class TextInfoModel
     [DataType(DataType.MultilineText)]
     [Display(Name = "Описание текста :")]
     public string TextDescription { get; set; } = string.Empty;
+
+    #endregion
+
+    #region Текст без разметки TXT
+
+    [Column(TypeName = "nvarchar(max)")]
+    [DataType(DataType.MultilineText)]
+    [Display(Name = "Текст без разметки :")]
+    public string? ClearText { get; set; }
+
+    #endregion
+
+    #region Текст с разметкой HTML
+
+    [Column(TypeName = "nvarchar(max)")]
+    [DataType(DataType.MultilineText)]
+    [Display(Name = "Текст с HTML-разметкой :")]
+    public string? HtmlText { get; set; }
 
     #endregion
 
@@ -92,20 +110,6 @@ public class TextInfoModel
     #endregion
 
     #region NotMapped
-
-    #region Текст без разметки TXT (NotMapped)
-
-    [NotMapped]
-    public string? ClearText { get; set; }
-
-    #endregion
-
-    #region Текст с разметкой HTML (NotMapped)
-
-    [NotMapped]
-    public string? HtmlText { get; set; }
-
-    #endregion
 
     #region Новый каталог для текста (NotMapped)
 

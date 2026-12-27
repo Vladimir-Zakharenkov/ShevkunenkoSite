@@ -221,18 +221,19 @@ app.UseStatusCodePagesWithReExecute(
 
 #endregion
 
-#region Перенаправление на основной домен shevkunenko.ru
+#region Перенаправление на основной домен shevkunenko.ru (кроме shevkunenko.site)
 
 if (!app.Environment.IsDevelopment())
 {
     app.Use(async (context, next) =>
     {
         const string mainDomain = "shevkunenko.ru";
+        const string additionalDomain = "shevkunenko.site";
 
-        if (!string.Equals(
-            context.Request.Host.Host,
-            mainDomain,
-            StringComparison.OrdinalIgnoreCase))
+        var host = context.Request.Host.Host;
+
+        if (!string.Equals(host, mainDomain, StringComparison.OrdinalIgnoreCase) &&
+            !string.Equals(host, additionalDomain, StringComparison.OrdinalIgnoreCase))
         {
             var redirectUrl =
                 $"https://{mainDomain}" +
