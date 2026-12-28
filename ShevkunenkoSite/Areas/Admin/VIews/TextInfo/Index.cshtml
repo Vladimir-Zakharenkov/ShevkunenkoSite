@@ -1,72 +1,72 @@
-﻿@model ItemsListViewModel
+@model ItemsListViewModel
 
 @* Значение строки поиска *@
 <div>
-	@if (!String.IsNullOrEmpty(Model.SearchString))
-	{
-		<div class="row mb-0">
-			<p class="col-12 fs-5 text-primary">
-				Поиск по строке: <span class="text-black text_shadow">@Model.SearchString</span>
-			</p>
-		</div>
-	}
+    @if (!String.IsNullOrEmpty(Model.SearchString))
+    {
+        <div class="row mb-0">
+            <p class="col-12 fs-5 text-primary">
+                Поиск по строке: <span class="text-black text_shadow">@Model.SearchString</span>
+            </p>
+        </div>
+    }
 </div>
 
 @* Количество текстов *@
 <div>
 
-	@if (Model.TotalItems == 0)
-	{
-		<div class="row">
-			<div class="col text-center p-2">
-				<p class="fs-5 text_shadow mb-0">В базе данных нет текстов</p>
-			</div>
-		</div>
-	}
-	else
-	{
-		<div class="row">
-			<div class="col-12 text-center">
-				<p class="fs-5 text-primary mb-0">Количество текстов:&nbsp;<span class="text-black text_shadow">@Model.TotalItems</span></p>
-			</div>
-		</div>
-	}
+    @if (Model.TotalItems == 0)
+    {
+        <div class="row">
+            <div class="col text-center p-2">
+                <p class="fs-5 text_shadow mb-0">В базе данных нет текстов</p>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="row">
+            <div class="col-12 text-center">
+                <p class="fs-5 text-primary mb-0">Количество текстов:&nbsp;<span class="text-black text_shadow">@Model.TotalItems</span></p>
+            </div>
+        </div>
+    }
 
-	<hr class="liniya" />
+    <hr class="liniya" />
 
 </div>
 
 @* Добавить текст - Поиск текста *@
 <div class="row">
 
-	<div class="col-12 col-md-3">
-		<a class="btn btn-outline-danger block-shadow py-1 mt-2"
-		   asp-area="Admin"
-		   asp-controller="TextInfo"
-		   asp-action="AddText"
-		   title="добавить текст">
-			Добавить
-		</a>
-	</div>
+    <div class="col-12 col-md-3">
+        <a class="btn btn-outline-danger block-shadow py-1 mt-2"
+           asp-area="Admin"
+           asp-controller="TextInfo"
+           asp-action="AddText"
+           title="добавить текст">
+            Добавить
+        </a>
+    </div>
 
-	<hr class="col-12 w-75 mt-3 d-md-none mx-auto" />
+    <hr class="col-12 w-75 mt-3 d-md-none mx-auto" />
 
-	<div class="col-12 col-md-9 mb-2">
+    <div class="col-12 col-md-9 mb-2">
 
-		<form method="get" class="text-center text-md-end mt-md-2"
-			  asp-area="Admin"
-			  asp-controller="TextInfo"
-			  asp-action="Index">
+        <form method="get" class="text-center text-md-end mt-md-2"
+              asp-area="Admin"
+              asp-controller="TextInfo"
+              asp-action="Index">
 
-			<input type="text" class="d-inline-block align-middle mt-1 w-50" asp-for="SearchString" />
+            <input type="text" class="d-inline-block align-middle mt-1 w-50" asp-for="SearchString" />
 
-			<input type="submit" class="btn btn-outline-success block-shadow py-1 me-md-3" value="Поиск" title="поиск текста" />
+            <input type="submit" class="btn btn-outline-success block-shadow py-1 me-md-3" value="Поиск" title="поиск текста" />
 
-		</form>
+        </form>
 
-	</div>
+    </div>
 
-	<hr class="liniya" />
+    <hr class="liniya" />
 
 </div>
 
@@ -98,87 +98,87 @@
 @* Таблица данных *@
 <div class="row">
 
-	<div class="col m-1 block-shadow">
+    <div class="col m-1 block-shadow">
 
-		<div class="table-responsive">
+        <div class="table-responsive">
 
-			<table class="table table-sm table-hover caption-top align-middle">
+            <table class="table table-sm table-hover caption-top align-middle">
 
-				<thead>
+                <thead>
 
-					<tr class="d-flex table-secondary text-center">
+                    <tr class="d-flex table-secondary text-center">
 
-						<th scope="col" class="col-9 col-sm-4 col-lg-3 text-primary border border-black border-end-2 border-start-0 border-top-0 border-bottom-0">Файл</th>
-						<th scope="col" class="d-none d-sm-table-cell col-sm-6 col-xxl-7 text-primary border border-black border-end-2 border-start-0 border-top-0 border-bottom-0">Описание</th>
-						<th scope="col" class="col-3 col-sm-2 col-lg-3 col-xxl-2"></th>
+                        <th scope="col" class="col-9 col-sm-4 col-lg-3 text-primary border border-black border-end-2 border-start-0 border-top-0 border-bottom-0">Файл / текст</th>
+                        <th scope="col" class="d-none d-sm-table-cell col-sm-6 col-xxl-7 text-primary border border-black border-end-2 border-start-0 border-top-0 border-bottom-0">Описание</th>
+                        <th scope="col" class="col-3 col-sm-2 col-lg-3 col-xxl-2"></th>
 
-					</tr>
+                    </tr>
 
-				</thead>
+                </thead>
 
-				<tbody>
+                <tbody>
 
-					@foreach (var text in Model.AllTextFiles!)
-					{
-						<tr class="d-flex text-start">
+                    @foreach (var text in Model.AllTextFiles!)
+                    {
+                        <tr class="d-flex text-start">
 
-							<td scope="col" class="col-9 col-sm-4 col-lg-3 align-content-center text_shadow">@text.TxtFileName</td>
+                            <td scope="col" class="col-9 col-sm-4 col-lg-3 align-content-center text_shadow">@(string.IsNullOrEmpty(text.TxtFileName) ? (string.IsNullOrEmpty(text.HtmlFileName) ? text.TextDescription : text.HtmlFileName) : text.TxtFileName)</td>
 
-							<td scope="col" class="d-none d-sm-table-cell col-sm-6 col-xxl-7 align-content-center text_shadow">@text.TextDescription</td>
+                            <td scope="col" class="d-none d-sm-table-cell col-sm-6 col-xxl-7 align-content-center text_shadow">@text.TextDescription</td>
 
-							@* Кнопки Информация - Изменить - Удалить*@
-							<td scope="col" class="col-3 col-sm-2 col-lg-3 col-xxl-2 align-content-center text-center">
+                            @* Кнопки Информация - Изменить - Удалить*@
+                            <td scope="col" class="col-3 col-sm-2 col-lg-3 col-xxl-2 align-content-center text-center">
 
-								<a class="btn btn-outline-primary p-1 m-1 block-shadow minwidth40px"
-								   asp-area="Admin"
-								   asp-controller="TextInfo"
-								   asp-action="DetailsText"
-								   asp-route-textId="@text.TextInfoModelId"
-								   title="информация о тексте">
+                                <a class="btn btn-outline-primary p-1 m-1 block-shadow minwidth40px"
+                                   asp-area="Admin"
+                                   asp-controller="TextInfo"
+                                   asp-action="DetailsText"
+                                   asp-route-textId="@text.TextInfoModelId"
+                                   title="информация о тексте">
 
-									Info
+                                    Info
 
-								</a>
+                                </a>
 
-								<a class="btn btn-outline-success p-1 m-1 block-shadow minwidth40px"
-								   asp-area="Admin"
-								   asp-controller="TextInfo"
-								   asp-action="EditText"
-								   asp-route-textId="@text.TextInfoModelId"
-								   title="изменить текст">
+                                <a class="btn btn-outline-success p-1 m-1 block-shadow minwidth40px"
+                                   asp-area="Admin"
+                                   asp-controller="TextInfo"
+                                   asp-action="EditText"
+                                   asp-route-textId="@text.TextInfoModelId"
+                                   title="изменить текст">
 
-									Edit
+                                    Edit
 
-								</a>
+                                </a>
 
-								<a class="btn btn-outline-danger p-1 m-1 block-shadow minwidth40px"
-								   asp-area="Admin"
-								   asp-controller="TextInfo"
-								   asp-action="DeleteText"
-								   asp-route-textId="@text.TextInfoModelId"
-								   title="удалить текст">
+                                <a class="btn btn-outline-danger p-1 m-1 block-shadow minwidth40px"
+                                   asp-area="Admin"
+                                   asp-controller="TextInfo"
+                                   asp-action="DeleteText"
+                                   asp-route-textId="@text.TextInfoModelId"
+                                   title="удалить текст">
 
-									Del
+                                    Del
 
-								</a>
+                                </a>
 
-							</td>
+                            </td>
 
-						</tr>
-					}
+                        </tr>
+                    }
 
-				</tbody>
+                </tbody>
 
-			</table>
+            </table>
 
-		</div>
+        </div>
 
-	</div>
+    </div>
 
 </div>
 
 @* Разбивка на страницы *@
 @if (Model.TotalItems > DataConfig.NumberOfItemsPerPage)
 {
-	<div pagination="@Model"></div>
+    <div pagination="@Model"></div>
 }

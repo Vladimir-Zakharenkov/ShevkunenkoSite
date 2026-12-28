@@ -25,31 +25,14 @@
 
 	<div class="col col-sm-11 col-lg-10 col-xl-9 col-xxl-7 mx-auto lay1">
 
+		<p class="form-text text-center">Редактирование сохраняется в БД. Пустое поле возвращает чтение резервного файла.</p>
 		<form method="post"
 			  asp-area="Admin"
 			  asp-controller="TextInfo"
 			  asp-action="EditText"
 			  enctype="multipart/form-data">
 
-			@* Скрытые свойства *@
-			<div>
-
-				<input asp-for="TextInfoModelId" type="hidden" />
-				<input asp-for="CurrentTextFolder" type="hidden" />
-				<input asp-for="TxtFileName" type="hidden" />
-				<input asp-for="HtmlFileName" type="hidden" />
-				<input asp-for="TxtFileSize" type="hidden" />
-				<input asp-for="HtmlFileSize" type="hidden" />
-
-				@if (Model.BooksAndArticlesModel != null)
-				{
-					<input asp-for="BooksAndArticlesModel.CaptionOfText" type="hidden" />
-					<input asp-for="BooksAndArticlesModel.BookDescription" type="hidden" />
-					<input asp-for="BooksAndArticlesModel.TagsForBook" type="hidden" />
-					<input asp-for="BooksAndArticlesModel.TypeOfText" type="hidden" />
-				}
-
-			</div>
+			<input asp-for="TextInfoModelId" type="hidden" />
 
 			@* Показ всех ошибок ввода данных *@
 			@if (Context.Request.Method == "POST")
@@ -88,13 +71,13 @@
 
 							<label asp-for="TxtFileName" class="@cssForLabel"></label>
 							<br class="d-lg-none" />
-							<span class="text_shadow fs-5">@Model.TxtFileName</span>
+							<span class="text_shadow fs-5">@(string.IsNullOrEmpty(Model.TxtFileName) ? "нет файла" : Model.TxtFileName)</span>
 
 							<hr class="w-50 mx-auto" />
 
 							<label asp-for="HtmlFileName" class="@cssForLabel"></label>
 							<br class="d-lg-none" />
-							<span class="text_shadow fs-5">@Model.HtmlFileName</span>
+							<span class="text_shadow fs-5">@(string.IsNullOrEmpty(Model.HtmlFileName) ? "нет файла" : Model.HtmlFileName)</span>
 
 							<hr class="w-50 mx-auto" />
 
@@ -108,13 +91,13 @@
 										class="col-12 col-sm-7 col-lg-6"
 										aria-describedby="FolderForTxtHtmlFileInputHelpBlock">
 
-									<option value="@Model.FolderForText.Trim('/')" selected>@Model.FolderForText.Trim('/')</option>
+									<option value="texts">texts</option>
 
 								</select>
 
 								<div id="FolderForTxtHtmlFileInputHelpBlock" class="form-text bg-light mt-sm-0">
 
-									<span class="fs-6 text-success">выбрать каталог текста</span>
+									<span class="fs-6 text-success">выбрать каталог резервных файлов (при смене исходные файлы сохраняются)</span>
 
 								</div>
 
@@ -241,7 +224,7 @@
 										class="col-12 col-sm-7 col-lg-6"
 										aria-describedby="BookForTextInputHelpBlock">
 
-									<option selected value="@null">no-book</option>
+									<option value="">no-book</option>
 
 								</select>
 
@@ -314,8 +297,12 @@
 
 							<label asp-for="TxtFileName" class="col-form-label text-primary fs-5 me-2"></label>
 							<br class="d-sm-none" />
-							<span class="fs-5 text_shadow">@Model.TxtFileName</span>
-							<p class="fs-5 text-primary">(@Model.TxtFileSize байт)</p>
+							<span class="fs-5 text_shadow">@(string.IsNullOrEmpty(Model.TxtFileName) ? "нет файла" : Model.TxtFileName)</span>
+							<p class="fs-5 text-primary">(резервный файл: @Model.TxtFileSize байт)</p>
+@if (ViewData["ClearTextSource"] is string clearSourceName)
+{
+    <p class="text-success fs-6">Источник: @clearSourceName</p>
+}
 
 							<textarea id="ClearTextInput" class="form-control fordetails fs-6 my-2 maxwidth90percent mx-auto"
 									  asp-for="ClearText"
@@ -325,7 +312,7 @@
 
 							<div id="ClearTextInputHelpBlock" class="form-text">
 								<span class="d-none d-sm-inline-block fs-6 text-success">тег «ClearText» - </span>
-								<span class="fs-6 text-success">текст без разметки</span>
+								<span class="fs-6 text-success">текст без разметки; сохраняется в БД</span>
 							</div>
 
 							<span asp-validation-for="ClearText" class="text-danger"></span>
@@ -339,12 +326,12 @@
 								</div>
 
 								<div class="col-auto text-start">
-									<input id="TxtFileFormFile" asp-for="TxtFileFormFile" class="form-control" aria-describedby="TxtFileFormFileInputHelpBlock" />
+									<input id="TxtFileFormFile" asp-for="TxtFileFormFile" accept=".txt" class="form-control" aria-describedby="TxtFileFormFileInputHelpBlock" />
 								</div>
 
 								<div id="TxtFileFormFileInputHelpBlock" class="form-text mt-2">
 
-									<span class="fs-6 text-success">выбрать новый файл (txt)</span>
+									<span class="fs-6 text-success">импортировать TXT в БД вместо текста редактора</span>
 
 								</div>
 
@@ -389,17 +376,28 @@
 
 							<label asp-for="HtmlFileName" class="col-form-label text-primary fs-5 me-2"></label>
 							<br class="d-sm-none" />
-							<span class="fs-5 text_shadow">@Model.HtmlFileName</span>
-							<p class="fs-5 text-primary">(@Model.HtmlFileSize байт)</p>
+							<span class="fs-5 text_shadow">@(string.IsNullOrEmpty(Model.HtmlFileName) ? "нет файла" : Model.HtmlFileName)</span>
+							<p class="fs-5 text-primary">(резервный файл: @Model.HtmlFileSize байт)</p>
+@if (ViewData["HtmlTextSource"] is string htmlSourceName)
+{
+    <p class="text-success fs-6">Источник: @htmlSourceName</p>
+}
 
-							@* вид текста на сайте*@
+							@* вид текста до редактирования*@
 							<div>
 
 								<div class="bookpages lay1">
 
 									<div class="descr lay1 overflow-y-scroll height400">
 
-										@Html.Raw(Model.HtmlText)
+										@if (Context.Request.Method == "GET")
+                                    {
+                                        @Html.Raw(Model.HtmlText)
+                                    }
+                                    else
+                                    {
+                                        <p>Предпросмотр доступен после сохранения.</p>
+                                    }
 
 									</div>
 
@@ -407,7 +405,7 @@
 
 								<div class="form-text mt-3">
 
-									<span class="fs-6 text-success">вид текста на сайте</span>
+									<span class="fs-6 text-success">вид текста до редактирования</span>
 
 								</div>
 
@@ -415,18 +413,31 @@
 
 							</div>
 
-							<textarea id="HtmlTextInput" class="form-control fordetails fs-6 my-2 maxwidth90percent mx-auto"
-									  asp-for="HtmlText"
-									  rows="10"
-									  aria-describedby="HtmlTextInputHelpBlock">
-							</textarea>
-
-							<div id="HtmlTextInputHelpBlock" class="form-text">
-								<span class="d-none d-sm-inline-block fs-6 text-success">тег «HtmlText» - </span>
-								<span class="fs-6 text-success">текст с разметкой</span>
-							</div>
-
-							<span asp-validation-for="HtmlText" class="text-danger"></span>
+							<div class="text-start mx-auto" style="max-width:95%;">
+    <label for="HtmlTextInput" class="col-form-label text-primary fs-5">HTML-код</label>
+    <textarea id="HtmlTextInput" asp-for="HtmlText" class="form-control fordetails fs-6 my-2"
+              rows="12" aria-describedby="HtmlTextInputHelpBlock"></textarea>
+    <button id="TextHtmlOpenEditor" type="button" class="btn btn-outline-primary btn-sm my-2">
+        Открыть CKEditor
+    </button>
+    <div id="TextHtmlVisualPanel" class="d-none" hidden>
+        <div id="TextHtmlCkEditor"></div>
+        <div class="d-flex flex-wrap gap-2 mt-2">
+            <button id="TextHtmlApplyEditor" type="button" class="btn btn-outline-success btn-sm">
+                Применить и показать HTML
+            </button>
+            <button id="TextHtmlCancelEditor" type="button" class="btn btn-outline-secondary btn-sm">
+                Отменить изменения CKEditor
+            </button>
+        </div>
+    </div>
+    <div id="TextHtmlEditorStatus" class="form-text" role="status"></div>
+    <div id="HtmlTextInputHelpBlock" class="form-text">
+        HTML сохраняется в БД. Визуальный редактор может изменить неподдерживаемые теги и атрибуты;
+        исходный код остаётся доступным.
+    </div>
+    <span asp-validation-for="HtmlText" class="text-danger"></span>
+</div>
 
 							<hr class="w-50 mx-auto" />
 
@@ -437,12 +448,12 @@
 								</div>
 
 								<div class="col-auto text-start">
-									<input id="HtmlFileFormFile" asp-for="TxtFileFormFile" class="form-control" aria-describedby="HtmlFileFormFileInputHelpBlock" />
+									<input id="HtmlFileFormFile" asp-for="HtmlFileFormFile" accept=".html" class="form-control" aria-describedby="HtmlFileFormFileInputHelpBlock" />
 								</div>
 
 								<div id="HtmlFileFormFileInputHelpBlock" class="form-text mt-2">
 
-									<span class="fs-6 text-success">выбрать новый файл (html)</span>
+									<span class="fs-6 text-success">импортировать HTML в БД вместо текста редактора</span>
 
 								</div>
 
@@ -495,7 +506,7 @@
 										class="col-12 col-sm-7 col-lg-6"
 										aria-describedby="AudioFileForTextIdInputHelpBlock">
 
-									<option selected value="@null">no-audio</option>
+									<option value="">no-audio</option>
 
 								</select>
 
@@ -548,3 +559,10 @@
 	</div>
 
 </div>
+
+@section Scripts {
+    <link rel="stylesheet" href="~/js/ckeditor5-text/ckeditor5.css" asp-append-version="true" />
+    <script src="~/js/ckeditor5-text/ckeditor5.umd.js" asp-append-version="true"></script>
+    <script src="~/js/ckeditor5-text/translations/ru.umd.js" asp-append-version="true"></script>
+    <script src="~/js/text-info-editor.js" asp-append-version="true"></script>
+}

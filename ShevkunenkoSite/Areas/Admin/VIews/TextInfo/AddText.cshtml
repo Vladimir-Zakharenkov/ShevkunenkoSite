@@ -33,14 +33,14 @@
 					@* заголовок группы «Выбрать txt и html файлы» *@
 					<h2 id="headingInputTxtHtmlFile" class="accordion-header">
 
-						<button class="accordion-button collapsed pb-1 stranicy"
+						<button class="accordion-button pb-1 stranicy"
 								type="button"
 								data-bs-toggle="collapse"
 								data-bs-target="#InputTextHtmlFile"
 								aria-expanded="true"
 								aria-controls="InputTextHtmlFile">
 
-							<span class="form-label fs-5">TXT и HTML файлы :</span>
+							<span class="form-label fs-5">Текст TXT и HTML :</span>
 
 						</button>
 
@@ -48,11 +48,18 @@
 
 					@* выбрать txt и html файлы *@
 					<div id="InputTextHtmlFile"
-						 class="accordion-collapse collapse"
+						 class="accordion-collapse collapse show"
 						 aria-labelledby="headingInputTxtHtmlFile"
 						 data-bs-parent="#accordionAddTextFile">
 
 						<div class="accordion-body text-indent-0 text-center">
+<p class="form-text">Введите текст вручную или загрузите файл. Достаточно одного формата; результат сохраняется в БД.</p>
+                            <div class="text-start mx-auto" style="max-width:95%;">
+                                <label asp-for="ClearText" class="col-form-label text-primary fs-5"></label>
+                                <textarea asp-for="ClearText" id="ClearTextInput" class="form-control fordetails fs-6 my-2" rows="10"></textarea>
+                                <span asp-validation-for="ClearText" class="text-danger"></span>
+                            </div>
+                            <hr class="w-50 mx-auto" />
 
 							<div class="row g-2 justify-content-center">
 
@@ -65,7 +72,7 @@
 								<div class="col-auto text-start">
 
 									<input asp-for="TxtFileFormFile"
-										   id="TxtFileFormFile"
+										   id="TxtFileFormFile" accept=".txt"
 										   class="form-control"
 										   aria-describedby="TxtFileFormInputHelpBlock" />
 
@@ -73,9 +80,8 @@
 
 								<div id="TxtFileFormInputHelpBlock" class="form-text">
 
-									<span class="fs-6 text-success">выбрать TXT файл - </span>
-									<br class="d-sm-none" />
-									<span class="fs-6 text-danger">обязательное поле</span>
+									<span class="fs-6 text-success">импортировать TXT в БД вместо текста редактора</span>
+									
 
 								</div>
 
@@ -88,7 +94,33 @@
 
 							</div>
 
-							<div class="row g-2 justify-content-center">
+							<div class="text-start mx-auto" style="max-width:95%;">
+    <label for="HtmlTextInput" class="col-form-label text-primary fs-5">HTML-код</label>
+    <textarea id="HtmlTextInput" asp-for="HtmlText" class="form-control fordetails fs-6 my-2"
+              rows="12" aria-describedby="HtmlTextInputHelpBlock"></textarea>
+    <button id="TextHtmlOpenEditor" type="button" class="btn btn-outline-primary btn-sm my-2">
+        Открыть CKEditor
+    </button>
+    <div id="TextHtmlVisualPanel" class="d-none" hidden>
+        <div id="TextHtmlCkEditor"></div>
+        <div class="d-flex flex-wrap gap-2 mt-2">
+            <button id="TextHtmlApplyEditor" type="button" class="btn btn-outline-success btn-sm">
+                Применить и показать HTML
+            </button>
+            <button id="TextHtmlCancelEditor" type="button" class="btn btn-outline-secondary btn-sm">
+                Отменить изменения CKEditor
+            </button>
+        </div>
+    </div>
+    <div id="TextHtmlEditorStatus" class="form-text" role="status"></div>
+    <div id="HtmlTextInputHelpBlock" class="form-text">
+        HTML сохраняется в БД. Визуальный редактор может изменить неподдерживаемые теги и атрибуты;
+        исходный код остаётся доступным.
+    </div>
+    <span asp-validation-for="HtmlText" class="text-danger"></span>
+</div>
+<hr class="w-50 mx-auto" />
+<div class="row g-2 justify-content-center">
 
 								<div class="col-auto">
 
@@ -99,7 +131,7 @@
 								<div class="col-auto text-start">
 
 									<input asp-for="HtmlFileFormFile"
-										   id="HtmlFileFormFile"
+										   id="HtmlFileFormFile" accept=".html"
 										   class="form-control"
 										   aria-describedby="HtmlFileFormInputHelpBlock" />
 
@@ -107,9 +139,8 @@
 
 								<div id="HtmlFileFormInputHelpBlock" class="form-text">
 
-									<span class="fs-6 text-success">выбрать HTML файл - </span>
-									<br class="d-sm-none" />
-									<span class="fs-6 text-danger">обязательное поле</span>
+									<span class="fs-6 text-success">импортировать HTML в БД вместо текста редактора</span>
+									
 
 								</div>
 
@@ -162,7 +193,7 @@
 										class="col-12 col-sm-7 col-lg-6"
 										aria-describedby="AudioFileInputHelpBlock">
 
-									<option selected value="@null">no-audio</option>
+									<option value="">no-audio</option>
 
 								</select>
 
@@ -221,7 +252,7 @@
 										class="col-12 col-sm-7 col-lg-6"
 										aria-describedby="FolderForTxtHtmlFileInputHelpBlock">
 
-									<option selected value="texts">texts</option>
+									<option value="texts">texts</option>
 
 								</select>
 
@@ -300,10 +331,10 @@
 							@* Описание текста *@
 							<div class="row g-2 justify-content-center">
 
-								<label asp-for="TextDescription" class="@cssForLabel"></label>
+								<label asp-for="TextDescription" for="TextDescriptionField" class="@cssForLabel"></label>
 
 								<textarea asp-for="TextDescription"
-										  id="TextDescriptionInput"
+										  id="TextDescriptionField"
 										  class="form-control fordetails maxwidth700px border border-1 border-primary mt-0"
 										  rows="5"
 										  aria-describedby="TextDescriptionInputHelpBlock">
@@ -366,7 +397,7 @@
 										class="col-12 col-sm-7 col-lg-6"
 										aria-describedby="RefBookInputHelpBlock">
 
-									<option selected value="@null">текст без книги</option>
+									<option value="">текст без книги</option>
 
 								</select>
 
@@ -393,7 +424,7 @@
 				<div class="accordion-item mb-3 mt-2 block-shadow">
 
 					@* заголовок группы «Номер страницы книги (статьи)» *@
-					<h2 id="headingTextDescriptionInput" class="accordion-header">
+					<h2 id="headingSequenceNumber" class="accordion-header">
 
 						<button class="accordion-button collapsed pb-1 stranicy"
 								type="button"
@@ -420,14 +451,14 @@
 
 								<div class="col-auto">
 
-									<label asp-for="SequenceNumber" class="col-form-label text-primary fs-5 py-0"></label>
+									<label asp-for="SequenceNumber" for="SequenceNumberField" class="col-form-label text-primary fs-5 py-0"></label>
 
 								</div>
 
 								<div class="col-5 col-sm-3 col-lg-2 text-start">
 
 									<input asp-for="SequenceNumber"
-										   id="SequenceNumber"
+										   id="SequenceNumberField"
 										   class="form-control text-center"
 										   aria-describedby="SequenceNumberInputHelpBlock" />
 
@@ -458,8 +489,8 @@
 			<div class="card-footer p-0 pb-2 mt-4 mx-auto maxwidth700px">
 
 				<button type="submit" class="btn btn-outline-success mt-2 me-3 text-center block-shadow"
-						title="Сохранить">
-					Сохранить
+						title="Сохранить в БД">
+					Сохранить в БД
 				</button>
 
 				<a class="btn btn-outline-danger mt-2 block-shadow"
@@ -479,3 +510,10 @@
 	</div>
 
 </div>
+
+@section Scripts {
+    <link rel="stylesheet" href="~/js/ckeditor5-text/ckeditor5.css" asp-append-version="true" />
+    <script src="~/js/ckeditor5-text/ckeditor5.umd.js" asp-append-version="true"></script>
+    <script src="~/js/ckeditor5-text/translations/ru.umd.js" asp-append-version="true"></script>
+    <script src="~/js/text-info-editor.js" asp-append-version="true"></script>
+}

@@ -1,4 +1,4 @@
-﻿@model TextInfoModel
+@model TextInfoModel
 
 <h1 class="fs-3 text_shadow">Удалить текст</h1>
 
@@ -78,15 +78,9 @@
             </div>
 
             <p class="fs-5 my-5">
-                Файлы
+                Будет удалена запись текста из базы данных (включая ClearText и HtmlText).
                 <br />
-                <span class="text_shadow">@Model.TxtFileName</span>
-                <br />
-                <span class="text_shadow">@Model.HtmlFileName</span>
-                <br />
-                будут перенесены в папку
-                <br />
-                <span class="text_shadow">«Archive/Texts»</span>
+                Старые файлы на диске останутся без изменений.
             </p>
 
         </div>

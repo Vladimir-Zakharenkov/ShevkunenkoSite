@@ -1,7 +1,7 @@
-﻿@model TextInfoModel
+@model TextInfoModel
 
 @{
-	string cssForLabel = "col-form-label text-primary fs-5 me-2";
+    string cssForLabel = "col-form-label text-primary fs-5 me-2";
 }
 
 <h1 class="fs-3 text_shadow">Информация о тексте</h1>
@@ -11,300 +11,308 @@
 @* Id аудиофайла *@
 <div>
 
-	<p class="fs-5 mb-3">
-		<span class="text-primary">TextInfoModelId :</span>
-		<br />
-		<span class="text_shadow">
-			@Model.TextInfoModelId
-		</span>
-		<br />
-		<span class="fs-6 form-text text-success">
-			идентификатор в базе данных (GUID)
-		</span>
-	</p>
+    <p class="fs-5 mb-3">
+        <span class="text-primary">TextInfoModelId :</span>
+        <br />
+        <span class="text_shadow">
+            @Model.TextInfoModelId
+        </span>
+        <br />
+        <span class="fs-6 form-text text-success">
+            идентификатор в базе данных (GUID)
+        </span>
+    </p>
 
-	<hr class="liniya" />
+    <hr class="liniya" />
 
 </div>
 
 @* Информация о тексте *@
 <div class="card col col-lg-10 col-xl-9 col-xxl-8 mx-auto p-2">
 
-	<div class="card-body">
+    <div class="card-body">
 
-		@* Кнопки «список», «изменить», «удалить» *@
-		<div class="card-footer mb-2">
+        @* Кнопки «список», «изменить», «удалить» *@
+        <div class="card-footer mb-2">
 
-			@* Список текстов сайта *@
-			<a class="btn btn-outline-primary minwidth100px m-2 block-shadow"
-			   asp-area="Admin"
-			   asp-controller="TextInfo"
-			   asp-action="Index"
-			   title="список текстов">
+            @* Список текстов сайта *@
+            <a class="btn btn-outline-primary minwidth100px m-2 block-shadow"
+               asp-area="Admin"
+               asp-controller="TextInfo"
+               asp-action="Index"
+               title="список текстов">
 
-				Список
+                Список
 
-			</a>
+            </a>
 
-			@* Изменить текст *@
-			<a class="btn btn-outline-success minwidth100px m-2 block-shadow"
-			   asp-area="Admin"
-			   asp-controller="TextInfo"
-			   asp-action="EditText"
-			   asp-route-textId="@Model.TextInfoModelId"
-			   title="изменить текст">
+            @* Изменить текст *@
+            <a class="btn btn-outline-success minwidth100px m-2 block-shadow"
+               asp-area="Admin"
+               asp-controller="TextInfo"
+               asp-action="EditText"
+               asp-route-textId="@Model.TextInfoModelId"
+               title="изменить текст">
 
-				Изменить
+                Изменить
 
-			</a>
+            </a>
 
-			@* Удалить текст *@
-			<a class="btn btn-outline-danger minwidth100px m-2 block-shadow"
-			   asp-area="Admin"
-			   asp-controller="TextInfo"
-			   asp-action="DeleteText"
-			   asp-route-textId="@Model.TextInfoModelId"
-			   title="удалить текст">
+            @* Удалить текст *@
+            <a class="btn btn-outline-danger minwidth100px m-2 block-shadow"
+               asp-area="Admin"
+               asp-controller="TextInfo"
+               asp-action="DeleteText"
+               asp-route-textId="@Model.TextInfoModelId"
+               title="удалить текст">
 
-				Удалить
+                Удалить
 
-			</a>
+            </a>
 
-		</div>
+        </div>
 
-		@* Информация о связанной книге статье *@
-		<div class="@(Model.BooksAndArticlesModelId != null ? "d-block" : "d-none")">
+        @* Информация о связанной книге статье *@
+        <div class="@(Model.BooksAndArticlesModelId != null ? "d-block" : "d-none")">
 
-			<p class="fs-4 text-center">
-				<span class="text-primary"> @(Model.BooksAndArticlesModel?.TypeOfText == "book" ? "Книга : " : "Статья : ")</span>
-				<br class="d-sm-none" />
-				<span class="text_shadow">«@Model.BooksAndArticlesModel?.CaptionOfText»</span>
-				<br />
-				<span class="text-primary">Страница : </span>
-				<span class="text_shadow">«@Model.SequenceNumber»</span>
-			</p>
+            <p class="fs-4 text-center">
+                <span class="text-primary"> @(Model.BooksAndArticlesModel?.TypeOfText == "book" ? "Книга : " : "Статья : ")</span>
+                <br class="d-sm-none" />
+                <span class="text_shadow">«@Model.BooksAndArticlesModel?.CaptionOfText»</span>
+                <br />
+                <span class="text-primary">Страница : </span>
+                <span class="text_shadow">«@Model.SequenceNumber»</span>
+            </p>
 
-			<hr class="w-50 mx-auto" />
+            <hr class="w-50 mx-auto" />
 
-		</div>
+        </div>
 
-		@* Информация о файлах TXT и HTML *@
-		<div class="col col-xxl-10 mx-auto">
+        @* Информация о файлах TXT и HTML *@
+        <div class="col col-xxl-10 mx-auto">
 
-			@* Каталог текста *@
-			<div>
+            @* Каталог текста *@
+            <div>
 
-				<label asp-for="FolderForText" class="@cssForLabel"></label>
+                <label asp-for="FolderForText" class="@cssForLabel"></label>
 
-				<p class="text_shadow text-indent-0 text-center fs-5">
-					@DataConfig.TextsFolderPath.Replace('\\', '/')@Model.FolderForText
-				</p>
+                <p class="text_shadow text-indent-0 text-center fs-5">
+                    @DataConfig.TextsFolderPath.Replace('\\', '/')@Model.FolderForText
+                </p>
 
-				<hr class="w-25 mx-auto" />
+                <hr class="w-25 mx-auto" />
 
-			</div>
+            </div>
 
-			@* Описание текста *@
-			<div>
+            @* Описание текста *@
+            <div>
 
-				<label asp-for="TextDescription" class="@cssForLabel"></label>
-				<textarea id="TextDescriptionInput" class="form-control fordetails fs-5 text_shadow"
-						  asp-for="TextDescription"
-						  readonly
-						  rows="4"
-						  aria-describedby="TextDescriptionInputHelpBlock">
+                <label asp-for="TextDescription" class="@cssForLabel"></label>
+                <textarea id="TextDescriptionInput" class="form-control fordetails fs-5 text_shadow"
+                          asp-for="TextDescription"
+                          readonly
+                          rows="4"
+                          aria-describedby="TextDescriptionInputHelpBlock">
                  </textarea>
 
-				<div id="TextDescriptionInputHelpBlock" class="form-text">
-					<span class="d-none d-sm-inline-block fs-6 text-success">тег «TextDescription» - </span>
-					<span class="fs-6 text-success">описание текста</span>
-				</div>
+                <div id="TextDescriptionInputHelpBlock" class="form-text">
+                    <span class="d-none d-sm-inline-block fs-6 text-success">тег «TextDescription» - </span>
+                    <span class="fs-6 text-success">описание текста</span>
+                </div>
 
-				<hr class="w-25 mx-auto" />
+                <hr class="w-25 mx-auto" />
 
-			</div>
+            </div>
 
-			@* Аккордион *@
-			<div id="accordionForTextFile" class="accordion">
+            @* Аккордион *@
+            <div id="accordionForTextFile" class="accordion">
 
-				@* Файл TXT *@
-				<div class="accordion-item my-3 block-shadow">
+                @* Файл TXT *@
+                <div class="accordion-item my-3 block-shadow">
 
-					@* Заголовок группы «файл TXT» *@
-					<h2 id="headingTxtText" class="accordion-header block-shadow">
-						<button class="accordion-button collapsed py-0 stranicy" type="button" data-bs-toggle="collapse" data-bs-target="#TxtText" aria-expanded="true" aria-controls="TxtText">
-							<span class="form-label fs-5">Файл TXT :</span>
-						</button>
-					</h2>
+                    @* Заголовок группы «файл TXT» *@
+                    <h2 id="headingTxtText" class="accordion-header block-shadow">
+                        <button class="accordion-button collapsed py-0 stranicy" type="button" data-bs-toggle="collapse" data-bs-target="#TxtText" aria-expanded="true" aria-controls="TxtText">
+                            <span class="form-label fs-5">Текст TXT :</span>
+                        </button>
+                    </h2>
 
-					<div id="TxtText" class="accordion-collapse collapse pb-2 px-2" aria-labelledby="headingTxtText" data-bs-parent="#accordionForTextFile">
+                    <div id="TxtText" class="accordion-collapse collapse pb-2 px-2" aria-labelledby="headingTxtText" data-bs-parent="#accordionForTextFile">
 
-						<label asp-for="TxtFileName" class="@cssForLabel"></label>
-						<br class="d-md-none" />
-						<span class="fs-5 text_shadow">@Model.TxtFileName</span>
-						<p class="fs-5 text-primary mb-2">(@Model.TxtFileSize байт)</p>
+                        <label asp-for="TxtFileName" class="@cssForLabel"></label>
+                        <br class="d-md-none" />
+                        <span class="fs-5 text_shadow">@(string.IsNullOrEmpty(Model.TxtFileName) ? "нет файла" : Model.TxtFileName)</span>
+                        <p class="fs-5 text-primary mb-2">(резервный файл: @Model.TxtFileSize байт)</p>
+                        @if (ViewData["ClearTextSource"] is string clearSourceName)
+                        {
+                            <p class="text-success fs-6">Источник: @clearSourceName</p>
+                        }
 
-						<textarea id="ClearTextInput" class="form-control fordetails fs-6 mb-2"
-								  asp-for="ClearText"
-								  readonly
-								  rows="10"
-								  aria-describedby="ClearTextInputHelpBlock">
+                        <textarea id="ClearTextInput" class="form-control fordetails fs-6 mb-2"
+                                  asp-for="ClearText"
+                                  readonly
+                                  rows="10"
+                                  aria-describedby="ClearTextInputHelpBlock">
 						 </textarea>
 
-						<div id="ClearTextInputHelpBlock" class="form-text">
-							<span class="d-none d-sm-inline-block fs-6 text-success">тег «ClearText» - </span>
-							<span class="fs-6 text-success">текст без разметки</span>
-						</div>
+                        <div id="ClearTextInputHelpBlock" class="form-text">
+                            <span class="d-none d-sm-inline-block fs-6 text-success">тег «ClearText» - </span>
+                            <span class="fs-6 text-success">текст без разметки</span>
+                        </div>
 
-					</div>
+                    </div>
 
-				</div>
+                </div>
 
-				@* Файл HTML *@
-				<div class="accordion-item my-3 block-shadow">
+                @* Файл HTML *@
+                <div class="accordion-item my-3 block-shadow">
 
-					@* Заголовок группы «файл HTML» *@
-					<h2 id="headingHtmlText" class="accordion-header block-shadow">
-						<button class="accordion-button collapsed py-0 stranicy" type="button" data-bs-toggle="collapse" data-bs-target="#HtmlText" aria-expanded="true" aria-controls="HtmlText">
-							<span class="form-label fs-5">Файл HTML :</span>
-						</button>
-					</h2>
+                    @* Заголовок группы «файл HTML» *@
+                    <h2 id="headingHtmlText" class="accordion-header block-shadow">
+                        <button class="accordion-button collapsed py-0 stranicy" type="button" data-bs-toggle="collapse" data-bs-target="#HtmlText" aria-expanded="true" aria-controls="HtmlText">
+                            <span class="form-label fs-5">Текст HTML :</span>
+                        </button>
+                    </h2>
 
-					<div id="HtmlText" class="accordion-collapse collapse pb-2 px-2" aria-labelledby="headingHtmlText" data-bs-parent="#accordionForTextFile">
+                    <div id="HtmlText" class="accordion-collapse collapse pb-2 px-2" aria-labelledby="headingHtmlText" data-bs-parent="#accordionForTextFile">
 
-						<label asp-for="HtmlFileName" class="@cssForLabel"></label>
-						<br class="d-md-none" />
-						<span class="fs-5 text_shadow">@Model.HtmlFileName</span>
-						<p class="fs-5 text-primary mb-2">
-							(@Model.HtmlFileSize байт)
-						</p>
+                        <label asp-for="HtmlFileName" class="@cssForLabel"></label>
+                        <br class="d-md-none" />
+                        <span class="fs-5 text_shadow">@(string.IsNullOrEmpty(Model.HtmlFileName) ? "нет файла" : Model.HtmlFileName)</span>
+                        <p class="fs-5 text-primary mb-2">
+                            (резервный файл: @Model.HtmlFileSize байт)
+                        </p>
+                        @if (ViewData["HtmlTextSource"] is string htmlSourceName)
+                        {
+                            <p class="text-success fs-6">Источник: @htmlSourceName</p>
+                        }
 
-						<textarea id="HtmlTextInput" class="form-control fordetails fs-6 mb-2"
-								  asp-for="HtmlText"
-								  readonly
-								  rows="10"
-								  aria-describedby="HtmlTextInputHelpBlock">
+                        <textarea id="HtmlTextInput" class="form-control fordetails fs-6 mb-2"
+                                  asp-for="HtmlText"
+                                  readonly
+                                  rows="10"
+                                  aria-describedby="HtmlTextInputHelpBlock">
                          </textarea>
 
-						<div id="HtmlTextInputHelpBlock" class="form-text">
+                        <div id="HtmlTextInputHelpBlock" class="form-text">
 
-							<span class="d-none d-sm-inline-block fs-6 text-success">тег «HtmlText» - </span>
-							<span class="fs-6 text-success">текст с разметкой</span>
+                            <span class="d-none d-sm-inline-block fs-6 text-success">тег «HtmlText» - </span>
+                            <span class="fs-6 text-success">текст с разметкой</span>
 
-						</div>
+                        </div>
 
-						<hr class="w-25 mx-auto" />
+                        <hr class="w-25 mx-auto" />
 
-						<div class="bookpages lay1">
+                        <div class="bookpages lay1">
 
-							<div class="descr lay1 overflow-y-scroll height400">
+                            <div class="descr lay1 overflow-y-scroll height400">
 
-								@Html.Raw(Model.HtmlText)
+                                @Html.Raw(Model.HtmlText)
 
-							</div>
+                            </div>
 
-						</div>
+                        </div>
 
-						<div class="form-text mt-3">
+                        <div class="form-text mt-3">
 
-							<span class="fs-6 text-success">вид текста на сайте</span>
+                            <span class="fs-6 text-success">вид текста на сайте</span>
 
-						</div>
+                        </div>
 
-					</div>
+                    </div>
 
-				</div>
+                </div>
 
-				@* Аудиофайл *@
-				<div class="accordion-item my-3 block-shadow">
+                @* Аудиофайл *@
+                <div class="accordion-item my-3 block-shadow">
 
-					@* Заголовок группы «аудиофайл» *@
-					<h2 id="headingAudioFile" class="accordion-header block-shadow">
-						<button class="accordion-button collapsed py-0 stranicy" type="button" data-bs-toggle="collapse" data-bs-target="#AudioFile" aria-expanded="true" aria-controls="AudioFile">
-							<span class="form-label fs-5">Аудиофайл :</span>
-						</button>
-					</h2>
+                    @* Заголовок группы «аудиофайл» *@
+                    <h2 id="headingAudioFile" class="accordion-header block-shadow">
+                        <button class="accordion-button collapsed py-0 stranicy" type="button" data-bs-toggle="collapse" data-bs-target="#AudioFile" aria-expanded="true" aria-controls="AudioFile">
+                            <span class="form-label fs-5">Аудиофайл :</span>
+                        </button>
+                    </h2>
 
-					<div id="AudioFile" class="accordion-collapse collapse pb-2 px-2" aria-labelledby="headingAudioFile" data-bs-parent="#accordionForTextFile">
+                    <div id="AudioFile" class="accordion-collapse collapse pb-2 px-2" aria-labelledby="headingAudioFile" data-bs-parent="#accordionForTextFile">
 
-						@if (Model.AudioInfoModelId != null)
-						{
-							<p class="d-sm-none my-2 text_shadow ">
-								плейер отображается при разрешении от 576px
-							</p>
+                        @if (Model.AudioInfoModelId != null)
+                        {
+                            <p class="d-sm-none my-2 text_shadow ">
+                                плейер отображается при разрешении от 576px
+                            </p>
 
-							<div class="d-none d-sm-flex my-2">
+                            <div class="d-none d-sm-flex my-2">
 
-								@Html.Raw(Model.AudioInfoModel?.PlayerPodsterFm)
+                                @Html.Raw(Model.AudioInfoModel?.PlayerPodsterFm)
 
-							</div>
+                            </div>
 
-							<a class="btn btn-outline-primary minwidth100px m-2 block-shadow"
-							   asp-area="Admin"
-							   asp-controller="AudioInfo"
-							   asp-action="DetailsAudioFile"
-							   asp-route-audioFileId="@Model.AudioInfoModel?.AudioInfoModelId"
-							   title="инфо об аудиофайле">
+                            <a class="btn btn-outline-primary minwidth100px m-2 block-shadow"
+                               asp-area="Admin"
+                               asp-controller="AudioInfo"
+                               asp-action="DetailsAudioFile"
+                               asp-route-audioFileId="@Model.AudioInfoModel?.AudioInfoModelId"
+                               title="инфо об аудиофайле">
 
-								Инфо
+                                Инфо
 
-							</a>
-						}
-						else
-						{
-							<p class="text_shadow fs-4 mt-2">
-								аудиофайл для текста не задан
-							</p>
-						}
+                            </a>
+                        }
+                        else
+                        {
+                            <p class="text_shadow fs-4 mt-2">
+                                аудиофайл для текста не задан
+                            </p>
+                        }
 
-					</div>
+                    </div>
 
-				</div>
+                </div>
 
-			</div>
+            </div>
 
-		</div>
+        </div>
 
-		@* Кнопки «список», «изменить», «удалить» *@
-		<div class="card-footer mb-2">
+        @* Кнопки «список», «изменить», «удалить» *@
+        <div class="card-footer mb-2">
 
-			@* Список текстов сайта *@
-			<a class="btn btn-outline-primary minwidth100px m-2 block-shadow"
-			   asp-area="Admin"
-			   asp-controller="TextInfo"
-			   asp-action="Index"
-			   title="список текстов">
+            @* Список текстов сайта *@
+            <a class="btn btn-outline-primary minwidth100px m-2 block-shadow"
+               asp-area="Admin"
+               asp-controller="TextInfo"
+               asp-action="Index"
+               title="список текстов">
 
-				Список
+                Список
 
-			</a>
+            </a>
 
-			@* Изменить текст *@
-			<a class="btn btn-outline-success minwidth100px m-2 block-shadow"
-			   asp-area="Admin"
-			   asp-controller="TextInfo"
-			   asp-action="EditText"
-			   asp-route-textId="@Model.TextInfoModelId"
-			   title="изменить текст">
+            @* Изменить текст *@
+            <a class="btn btn-outline-success minwidth100px m-2 block-shadow"
+               asp-area="Admin"
+               asp-controller="TextInfo"
+               asp-action="EditText"
+               asp-route-textId="@Model.TextInfoModelId"
+               title="изменить текст">
 
-				Изменить
+                Изменить
 
-			</a>
+            </a>
 
-			@* Удалить текст *@
-			<a class="btn btn-outline-danger minwidth100px m-2 block-shadow"
-			   asp-area="Admin"
-			   asp-controller="TextInfo"
-			   asp-action="DeleteText"
-			   asp-route-textId="@Model.TextInfoModelId"
-			   title="удалить текст">
+            @* Удалить текст *@
+            <a class="btn btn-outline-danger minwidth100px m-2 block-shadow"
+               asp-area="Admin"
+               asp-controller="TextInfo"
+               asp-action="DeleteText"
+               asp-route-textId="@Model.TextInfoModelId"
+               title="удалить текст">
 
-				Удалить
+                Удалить
 
-			</a>
+            </a>
 
-		</div>
+        </div>
 
-	</div>
+    </div>
 
 </div>

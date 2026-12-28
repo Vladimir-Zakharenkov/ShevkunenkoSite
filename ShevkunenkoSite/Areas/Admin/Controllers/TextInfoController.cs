@@ -1,4 +1,6 @@
-﻿using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.EntityFrameworkCore;
+using ShevkunenkoSite.Services.Extensions;
 using System.Text;
 
 namespace ShevkunenkoSite.Areas.Admin.Controllers;
@@ -10,39 +12,82 @@ public class TextInfoController(
     IBooksAndArticlesRepository bookContext,
     IMovieFileRepository movieContext,
     IAudioInfoRepository audioFIleContext,
-    IWebHostEnvironment hostEnvironment
-    ) : Controller
+    IWebHostEnvironment hostEnvironment) : Controller
 {
-    private readonly string rootPath = hostEnvironment.WebRootPath;
+    private const string EditableFields =
+        "TextDescription,ClearText,HtmlText,TxtFileFormFile,HtmlFileFormFile," +
+        "FolderForText,NewTextFolder,BooksAndArticlesModelId,SequenceNumber,AudioInfoModelId";
+
+    // Ограничение размера одного загружаемого текстового файла (16 МиБ).
+    private const int MaxTextFileBytes = 16 * 1024 * 1024;
+    private const long MaxRequestBytes = 40L * 1024 * 1024;
+
+    private CancellationToken RequestToken => HttpContext.RequestAborted;
+
+    private string TextsRoot => Path.GetFullPath(Path.Combine(
+        hostEnvironment.WebRootPath,
+        NormalizeSeparators(DataConfig.TextsFolderPath).TrimStart(Path.DirectorySeparatorChar)));
 
     #region Список текстов
 
     public async Task<IActionResult> Index(string? searchString, int pageNumber = 1)
     {
-        var allTextFiles = await textContext.Texts.ToListAsync();
+        pageNumber = Math.Max(1, pageNumber);
+        int pageSize = DataConfig.NumberOfItemsPerPage;
+        int totalItems;
+        TextInfoModel[] texts;
 
-        if (!string.IsNullOrEmpty(searchString))
+        var query = textContext.Texts.AsNoTracking();
+
+        if (string.IsNullOrWhiteSpace(searchString))
         {
-            allTextFiles = [.. allTextFiles.TextSearch(searchString, hostEnvironment).OrderBy(text => text.TextDescription)];
+            // Не загружаем nvarchar(max) для обычного списка.
+            totalItems = await query.CountAsync(RequestToken);
+            texts = await query
+                .OrderBy(t => t.TextDescription)
+                .ThenBy(t => t.TextInfoModelId)
+                .Skip((pageNumber - 1) * pageSize)
+                .Take(pageSize)
+                .Select(t => new TextInfoModel
+                {
+                    TextInfoModelId = t.TextInfoModelId,
+                    TextDescription = t.TextDescription,
+                    TxtFileName = t.TxtFileName,
+                    HtmlFileName = t.HtmlFileName
+                })
+                .ToArrayAsync(RequestToken);
+        }
+        else
+        {
+            // Поиск использует ClearText; HTML для поиска не нужен.
+            var candidates = await query
+                .Select(t => new TextInfoModel
+                {
+                    TextInfoModelId = t.TextInfoModelId,
+                    TextDescription = t.TextDescription,
+                    FolderForText = t.FolderForText,
+                    TxtFileName = t.TxtFileName,
+                    HtmlFileName = t.HtmlFileName,
+                    ClearText = t.ClearText
+                })
+                .ToListAsync(RequestToken);
+
+            var matches = candidates.TextSearch(searchString, hostEnvironment)
+                .OrderBy(t => t.TextDescription)
+                .ThenBy(t => t.TextInfoModelId)
+                .ToArray();
+
+            totalItems = matches.Length;
+            texts = matches.Skip((pageNumber - 1) * pageSize).Take(pageSize).ToArray();
         }
 
         return View(new ItemsListViewModel
         {
-            AllTextFiles = [.. allTextFiles
-                     .Skip((pageNumber - 1)* DataConfig.NumberOfItemsPerPage)
-                     .Take(DataConfig.NumberOfItemsPerPage)],
-
-            #region Свойства PagingInfoViewModel
-
-            TotalItems = allTextFiles.Count,
-
-            ItemsPerPage = DataConfig.NumberOfItemsPerPage,
-
+            AllTextFiles = texts,
+            TotalItems = totalItems,
+            ItemsPerPage = pageSize,
             CurrentPage = pageNumber,
-
             SearchString = searchString ?? string.Empty
-
-            #endregion
         });
     }
 
@@ -52,30 +97,12 @@ public class TextInfoController(
 
     public async Task<IActionResult> DetailsText(Guid? textId)
     {
-        if (textId.HasValue & await textContext.Texts
-                                        .Where(p => p.TextInfoModelId == textId)
-                                        .AnyAsync())
-        {
-            var textItem = await textContext.Texts
-                .Include(book => book.BooksAndArticlesModel)
-                .Include(audiofile => audiofile.AudioInfoModel)
-                .AsNoTracking()
-                .FirstAsync(p => p.TextInfoModelId == textId);
-
-            using StreamReader clearText = new(rootPath + DataConfig.TextsFolderPath + textItem.FolderForText + textItem.TxtFileName);
-
-            textItem.ClearText = clearText.ReadToEnd();
-
-            using StreamReader htmlText = new(rootPath + DataConfig.TextsFolderPath + textItem.FolderForText + textItem.HtmlFileName);
-
-            textItem.HtmlText = htmlText.ReadToEnd();
-
-            return View(textItem);
-        }
-        else
-        {
+        var text = await FindForDisplayAsync(textId);
+        if (text == null)
             return RedirectToAction(nameof(Index));
-        }
+
+        await LoadEffectiveTextAsync(text);
+        return View(text);
     }
 
     #endregion
@@ -85,637 +112,55 @@ public class TextInfoController(
     [HttpGet]
     public IActionResult AddText()
     {
-        TextInfoModel newText = new();
-
-        #region Список папок для текстов
-
-        var folders = System.IO.Directory.GetDirectories(System.IO.Directory.GetCurrentDirectory() + "\\wwwroot" + DataConfig.TextsFolderPath, "*", SearchOption.AllDirectories);
-
-        var trimDirectorieFolder = folders[0].IndexOf("texts") + 6;
-
-        ViewData["TextFileFolders"] = new SelectList(folders
-                .Select(x => new { value = x[trimDirectorieFolder..], text = x[trimDirectorieFolder..] }), "value", "text");
-
-        #endregion
-
-        #region Список книг и статей
-
-        ViewData["BooksAndArticles"] = new SelectList(
-            bookContext.BooksAndArticles
-                    .OrderBy(book => book.CaptionOfText),
-            "BooksAndArticlesModelId",
-            "CaptionOfText");
-
-        #endregion
-
-        #region Список аудиофайлов
-
-        ViewData["AudioFiles"] = new SelectList(
-           audioFIleContext.AudioFiles
-                .OrderBy(audioFile => audioFile.CaptionOfTextInAudioFile),
-            "AudioInfoModelId",
-            "CaptionOfTextInAudioFile");
-
-        #endregion
-
-        return View(newText);
+        var text = new TextInfoModel();
+        PrepareForm(text);
+        return View(text);
     }
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    [DisableRequestSizeLimit]
-    [RequestSizeLimit(5_268_435_456)]
-    [RequestFormLimits(MultipartBodyLengthLimit = 5268435456)]
-    public async Task<IActionResult> AddText(
-                    [Bind(
-                    "NewTextFolder," +
-                    "TxtFileFormFile," +
-                    "HtmlFileFormFile," +
-                    "TextDescription," +
-                    "FolderForText," +
-                    "BooksAndArticlesModelId," +
-                    "SequenceNumber"
-        )]
-        TextInfoModel addText)
+    [RequestSizeLimit(MaxRequestBytes)]
+    [RequestFormLimits(MultipartBodyLengthLimit = MaxRequestBytes, ValueLengthLimit = MaxTextFileBytes)]
+    public async Task<IActionResult> AddText([Bind(EditableFields)] TextInfoModel addText)
     {
         if (ModelState.IsValid)
         {
-            #region TXT файл - имя файла, размер файла
+            await ImportUploadsAsync(addText);
 
-            if (addText.TxtFileFormFile != null)
+            // Сохраняем специальное правило из прежнего AddText.
+            if (addText.HtmlFileFormFile?.FileName.Contains(
+                    "sledstvie-prodoljaetsya-", StringComparison.OrdinalIgnoreCase) == true)
             {
-                if (!addText.TxtFileFormFile.FileName.EndsWith(".txt"))
-                {
-                    ModelState.AddModelError("TxtFileFormFile", "Выберите файл формата «.txt»");
-
-                    #region Список папок для текстов
-
-                    var folders = System.IO.Directory.GetDirectories(System.IO.Directory.GetCurrentDirectory() + "\\wwwroot" + DataConfig.TextsFolderPath, "*", SearchOption.AllDirectories);
-
-                    var trimDirectorieFolder = folders[0].IndexOf("texts") + 6;
-
-                    ViewData["TextFileFolders"] = new SelectList(folders
-                            .Select(x => new { value = x[trimDirectorieFolder..], text = x[trimDirectorieFolder..] }), "value", "text");
-
-                    #endregion
-
-                    #region Список книг и статей
-
-                    ViewData["BooksAndArticles"] = new SelectList(
-                        bookContext.BooksAndArticles
-                                .OrderBy(book => book.CaptionOfText),
-                        "BooksAndArticlesModelId",
-                        "CaptionOfText");
-
-                    #endregion
-
-                    #region Список аудиофайлов
-
-                    ViewData["AudioFiles"] = new SelectList(
-                       audioFIleContext.AudioFiles
-                            .OrderBy(audioFile => audioFile.CaptionOfTextInAudioFile),
-                        "AudioInfoModelId",
-                        "CaptionOfTextInAudioFile");
-
-                    #endregion
-
-                    return View(addText);
-                }
-
-                if (await textContext.Texts.Where(file => file.TxtFileName == addText.TxtFileFormFile.FileName).AnyAsync())
-                {
-                    ModelState.AddModelError("TxtFileFormFile", $"Файл с именем «{addText.TxtFileFormFile.FileName}» уже существует в БД");
-
-                    #region Список папок для текстов
-
-                    var folders = System.IO.Directory.GetDirectories(System.IO.Directory.GetCurrentDirectory() + "\\wwwroot" + DataConfig.TextsFolderPath, "*", SearchOption.AllDirectories);
-
-                    var trimDirectorieFolder = folders[0].IndexOf("texts") + 6;
-
-                    ViewData["TextFileFolders"] = new SelectList(folders
-                            .Select(x => new { value = x[trimDirectorieFolder..], text = x[trimDirectorieFolder..] }), "value", "text");
-
-                    #endregion
-
-                    #region Список книг и статей
-
-                    ViewData["BooksAndArticles"] = new SelectList(
-                        bookContext.BooksAndArticles
-                                .OrderBy(book => book.CaptionOfText),
-                        "BooksAndArticlesModelId",
-                        "CaptionOfText");
-
-                    #endregion
-
-                    #region Список аудиофайлов
-
-                    ViewData["AudioFiles"] = new SelectList(
-                       audioFIleContext.AudioFiles
-                            .OrderBy(audioFile => audioFile.CaptionOfTextInAudioFile),
-                        "AudioInfoModelId",
-                        "CaptionOfTextInAudioFile");
-
-                    #endregion
-
-                    return View(addText);
-                }
-
-                addText.TxtFileName = addText.TxtFileFormFile.FileName;
-
-                addText.TxtFileSize = (int)addText.TxtFileFormFile.Length;
-            }
-            else
-            {
-                ModelState.AddModelError("TxtFileFormFile", "Вы не выбрали файл");
-
-                #region Список папок для текстов
-
-                var folders = System.IO.Directory.GetDirectories(System.IO.Directory.GetCurrentDirectory() + "\\wwwroot" + DataConfig.TextsFolderPath, "*", SearchOption.AllDirectories);
-
-                var trimDirectorieFolder = folders[0].IndexOf("texts") + 6;
-
-                ViewData["TextFileFolders"] = new SelectList(folders
-                        .Select(x => new { value = x[trimDirectorieFolder..], text = x[trimDirectorieFolder..] }), "value", "text");
-
-                #endregion
-
-                #region Список книг и статей
-
-                ViewData["BooksAndArticles"] = new SelectList(
-                    bookContext.BooksAndArticles
-                            .OrderBy(book => book.CaptionOfText),
-                    "BooksAndArticlesModelId",
-                    "CaptionOfText");
-
-                #endregion
-
-                #region Список аудиофайлов
-
-                ViewData["AudioFiles"] = new SelectList(
-                   audioFIleContext.AudioFiles
-                        .OrderBy(audioFile => audioFile.CaptionOfTextInAudioFile),
-                    "AudioInfoModelId",
-                    "CaptionOfTextInAudioFile");
-
-                #endregion
-
-                return View(addText);
-            }
-
-            #endregion
-            
-            #region HTML файл - имя файла, размер файла
-
-            if (addText.HtmlFileFormFile != null)
-            {
-                if (!addText.HtmlFileFormFile.FileName.EndsWith(".html"))
-                {
-                    ModelState.AddModelError("HtmlFileFormFile", "Выберите файл формата «.html»");
-                    
-                    #region Список папок для текстов
-
-                    var folders = System.IO.Directory.GetDirectories(System.IO.Directory.GetCurrentDirectory() + "\\wwwroot" + DataConfig.TextsFolderPath, "*", SearchOption.AllDirectories);
-
-                    var trimDirectorieFolder = folders[0].IndexOf("texts") + 6;
-
-                    ViewData["TextFileFolders"] = new SelectList(folders
-                            .Select(x => new { value = x[trimDirectorieFolder..], text = x[trimDirectorieFolder..] }), "value", "text");
-
-                    #endregion
-                    
-                    #region Список книг и статей
-
-                    ViewData["BooksAndArticles"] = new SelectList(
-                        bookContext.BooksAndArticles
-                                .OrderBy(book => book.CaptionOfText),
-                        "BooksAndArticlesModelId",
-                        "CaptionOfText");
-
-                    #endregion
-                    
-                    #region Список аудиофайлов
-
-                    ViewData["AudioFiles"] = new SelectList(
-                       audioFIleContext.AudioFiles
-                            .OrderBy(audioFile => audioFile.CaptionOfTextInAudioFile),
-                        "AudioInfoModelId",
-                        "CaptionOfTextInAudioFile");
-
-                    #endregion
-
-                    return View(addText);
-                }
-
-                if (await textContext.Texts.Where(file => file.HtmlFileName == addText.HtmlFileFormFile.FileName).AnyAsync())
-                {
-                    ModelState.AddModelError("HtmlFileFormFile", $"Файл с именем «{addText.HtmlFileFormFile.FileName}» уже существует в БД");
-                    
-                    #region Список папок для текстов
-
-                    var folders = System.IO.Directory.GetDirectories(System.IO.Directory.GetCurrentDirectory() + "\\wwwroot" + DataConfig.TextsFolderPath, "*", SearchOption.AllDirectories);
-
-                    var trimDirectorieFolder = folders[0].IndexOf("texts") + 6;
-
-                    ViewData["TextFileFolders"] = new SelectList(folders
-                            .Select(x => new { value = x[trimDirectorieFolder..], text = x[trimDirectorieFolder..] }), "value", "text");
-
-                    #endregion
-                    
-                    #region Список книг и статей
-
-                    ViewData["BooksAndArticles"] = new SelectList(
-                        bookContext.BooksAndArticles
-                                .OrderBy(book => book.CaptionOfText),
-                        "BooksAndArticlesModelId",
-                        "CaptionOfText");
-
-                    #endregion
-                    
-                    #region Список аудиофайлов
-
-                    ViewData["AudioFiles"] = new SelectList(
-                       audioFIleContext.AudioFiles
-                            .OrderBy(audioFile => audioFile.CaptionOfTextInAudioFile),
-                        "AudioInfoModelId",
-                        "CaptionOfTextInAudioFile");
-
-                    #endregion
-
-                    return View(addText);
-                }
-
-                addText.HtmlFileName = addText.HtmlFileFormFile.FileName;
-
-                addText.HtmlFileSize = (int)addText.HtmlFileFormFile.Length;
-            }
-            else
-            {
-                ModelState.AddModelError("HtmlFileFormFile", "Вы не выбрали файл");
-                
-                #region Список папок для текстов
-
-                var folders = System.IO.Directory.GetDirectories(System.IO.Directory.GetCurrentDirectory() + "\\wwwroot" + DataConfig.TextsFolderPath, "*", SearchOption.AllDirectories);
-
-                var trimDirectorieFolder = folders[0].IndexOf("texts") + 6;
-
-                ViewData["TextFileFolders"] = new SelectList(folders
-                        .Select(x => new { value = x[trimDirectorieFolder..], text = x[trimDirectorieFolder..] }), "value", "text");
-
-                #endregion
-                
-                #region Список книг и статей
-
-                ViewData["BooksAndArticles"] = new SelectList(
-                    bookContext.BooksAndArticles
-                            .OrderBy(book => book.CaptionOfText),
-                    "BooksAndArticlesModelId",
-                    "CaptionOfText");
-
-                #endregion
-                
-                #region Список аудиофайлов
-
-                ViewData["AudioFiles"] = new SelectList(
-                   audioFIleContext.AudioFiles
-                        .OrderBy(audioFile => audioFile.CaptionOfTextInAudioFile),
-                    "AudioInfoModelId",
-                    "CaptionOfTextInAudioFile");
-
-                #endregion
-
-                return View(addText);
-            }
-
-            #endregion
-            
-            #region Номер страницы
-
-            if (addText.SequenceNumber == null)
-            {
-                _ = addText.SequenceNumber;
-            }
-            else
-            {
-                if (addText.BooksAndArticlesModelId != null
-                                    & await textContext.Texts.Where(text =>
-                                        text.BooksAndArticlesModelId == addText.BooksAndArticlesModelId
-                                        & text.SequenceNumber == addText.SequenceNumber)
-                                    .AnyAsync())
-                {
-                    ModelState.AddModelError("SequenceNumber", $"Для книги (статьи) «{addText.BooksAndArticlesModelId}», страница «{addText.SequenceNumber}» уже существует");
-                    
-                    #region Список папок для текстов
-
-                    var folders = System.IO.Directory.GetDirectories(System.IO.Directory.GetCurrentDirectory() + "\\wwwroot" + DataConfig.TextsFolderPath, "*", SearchOption.AllDirectories);
-
-                    var trimDirectorieFolder = folders[0].IndexOf("texts") + 6;
-
-                    ViewData["TextFileFolders"] = new SelectList(folders
-                            .Select(x => new { value = x[trimDirectorieFolder..], text = x[trimDirectorieFolder..] }), "value", "text");
-
-                    #endregion
-                    
-                    #region Список книг и статей
-
-                    ViewData["BooksAndArticles"] = new SelectList(
-                        bookContext.BooksAndArticles
-                                .OrderBy(book => book.CaptionOfText),
-                        "BooksAndArticlesModelId",
-                        "CaptionOfText");
-
-                    #endregion
-                    
-                    #region Список аудиофайлов
-
-                    ViewData["AudioFiles"] = new SelectList(
-                       audioFIleContext.AudioFiles
-                            .OrderBy(audioFile => audioFile.CaptionOfTextInAudioFile),
-                        "AudioInfoModelId",
-                        "CaptionOfTextInAudioFile");
-
-                    #endregion
-
-                    return View(addText);
-                }
-                else if (addText.BooksAndArticlesModelId != null)
-                {
-                    var book = await bookContext
-                        .BooksAndArticles
-                        .FirstAsync(book => book.BooksAndArticlesModelId == addText.BooksAndArticlesModelId);
-
-                    if (addText.SequenceNumber > book.NumberOfPages)
-                    {
-                        ModelState.AddModelError("SequenceNumber", $"У книги (статьи) «{addText.BooksAndArticlesModelId}», всего «{book.NumberOfPages}» страниц");
-                        
-                        #region Список папок для текстов
-
-                        var folders = System.IO.Directory.GetDirectories(System.IO.Directory.GetCurrentDirectory() + "\\wwwroot" + DataConfig.TextsFolderPath, "*", SearchOption.AllDirectories);
-
-                        var trimDirectorieFolder = folders[0].IndexOf("texts") + 6;
-
-                        ViewData["TextFileFolders"] = new SelectList(folders
-                                .Select(x => new { value = x[trimDirectorieFolder..], text = x[trimDirectorieFolder..] }), "value", "text");
-
-                        #endregion
-                        
-                        #region Список книг и статей
-
-                        ViewData["BooksAndArticles"] = new SelectList(
-                            bookContext.BooksAndArticles
-                                .Where(book => book.TypeOfText == "book")
-                                    .OrderBy(book => book.CaptionOfText),
-                            "BooksAndArticlesModelId",
-                            "CaptionOfText");
-
-                        #endregion
-                        
-                        #region Список аудиофайлов
-
-                        ViewData["AudioFiles"] = new SelectList(
-                           audioFIleContext.AudioFiles
-                                .OrderBy(audioFile => audioFile.CaptionOfTextInAudioFile),
-                            "AudioInfoModelId",
-                            "CaptionOfTextInAudioFile");
-
-                        #endregion
-
-                        return View(addText);
-                    }
-                }
-                else
-                {
-                    _ = addText.SequenceNumber;
-                }
-            }
-
-            #endregion
-
-            #region Описание текста
-
-            addText.TextDescription = addText.HtmlFileFormFile.FileName.Contains("sledstvie-prodoljaetsya-")
-                ? "Николай Модестов «Следствие продолжается» страница " + addText.SequenceNumber + "."
-                : addText.TextDescription.Trim();
-
-            // Проверка наличия описания в базе данных
-            if (await textContext.Texts.Where(file => file.TextDescription == addText.TextDescription).AnyAsync())
-            {
-                ModelState.AddModelError("TextDescription", $"Описание «{addText.TextDescription}» уже существует в БД");
-
-                #region Список папок для текстов
-
-                var folders = System.IO.Directory.GetDirectories(System.IO.Directory.GetCurrentDirectory() + "\\wwwroot" + DataConfig.TextsFolderPath, "*", SearchOption.AllDirectories);
-
-                var trimDirectorieFolder = folders[0].IndexOf("texts") + 6;
-
-                ViewData["TextFileFolders"] = new SelectList(folders
-                        .Select(x => new { value = x[trimDirectorieFolder..], text = x[trimDirectorieFolder..] }), "value", "text");
-
-                #endregion
-
-                #region Список книг и статей
-
-                ViewData["BooksAndArticles"] = new SelectList(
-                    bookContext.BooksAndArticles
-                            .OrderBy(book => book.CaptionOfText),
-                    "BooksAndArticlesModelId",
-                    "CaptionOfText");
-
-                #endregion
-
-                #region Список аудиофайлов
-
-                ViewData["AudioFiles"] = new SelectList(
-                   audioFIleContext.AudioFiles
-                        .OrderBy(audioFile => audioFile.CaptionOfTextInAudioFile),
-                    "AudioInfoModelId",
-                    "CaptionOfTextInAudioFile");
-
-                #endregion
-
-                return View(addText);
-            }
-
-            #endregion
-
-            #region Аудиофайл для текста
-
-            _ = addText.AudioInfoModelId;
-
-            #endregion
-
-            #region Связанная книга (статья)
-
-            if (addText.HtmlFileFormFile.FileName.Contains("sledstvie-prodoljaetsya-"))
-            {
+                addText.TextDescription = "Николай Модестов «Следствие продолжается» страница "
+                    + addText.SequenceNumber + ".";
                 addText.BooksAndArticlesModelId = new Guid("2e08e370-6c55-4aa8-1bb3-08de5b313618");
-            }
-            else
-            {
-                _ = addText.BooksAndArticlesModelId;
-            }
-
-            #endregion
-
-            #region Каталог текста
-
-            if (addText.HtmlFileFormFile.FileName.Contains("sledstvie-prodoljaetsya-"))
-            {
                 addText.FolderForText = "sledstvie-prodoljaetsya";
             }
-            
-            if (addText.FolderForText != "texts")
+
+            await ValidateMetadataAsync(addText, existing: null);
+            if (!HasText(addText.ClearText) && !HasText(addText.HtmlText))
+                ModelState.AddModelError(nameof(TextInfoModel.ClearText),
+                    "Введите или загрузите хотя бы один вариант текста (TXT или HTML).");
+
+            var folder = ResolveRequestedFolder(addText);
+            if (ModelState.IsValid && folder != null && EnsureNewFolder(addText, folder))
             {
-                addText.FolderForText += '/';
+                addText.TextInfoModelId = addText.TextInfoModelId == Guid.Empty
+                    ? Guid.NewGuid() : addText.TextInfoModelId;
+                addText.FolderForText = folder;
+                // Импорт в БД: не записываем имя импортированного файла как путь к
+                // несуществующему файлу. Новые тексты могут не иметь файлов.
+                addText.TxtFileName = string.Empty;
+                addText.HtmlFileName = string.Empty;
+                addText.TxtFileSize = 0;
+                addText.HtmlFileSize = 0;
+                await textContext.AddNewTextAsync(addText);
+                return RedirectToAction(nameof(DetailsText), new { textId = addText.TextInfoModelId });
             }
-            else
-            {
-                addText.FolderForText = string.Empty;
-            }
-
-            if (!string.IsNullOrEmpty(addText.NewTextFolder))
-            {
-                addText.FolderForText = addText.NewTextFolder.Trim().Trim('/') + '/';
-            }
-
-            string path = Path.GetFullPath(Path.Join(System.IO.Directory.GetCurrentDirectory(), "wwwroot/texts", addText.FolderForText)).Replace('\\', '/');
-
-            #endregion
-
-            #region Создание нового каталога
-
-            if (System.IO.Directory.Exists(path) & addText.NewTextFolder != string.Empty)
-            {
-                ModelState.AddModelError("NewTextFolder", $"Каталог «{addText.NewTextFolder.Trim('/')}» уже существует");
-
-                #region Список папок для текстов
-
-                var folders = System.IO.Directory.GetDirectories(System.IO.Directory.GetCurrentDirectory() + "\\wwwroot" + DataConfig.TextsFolderPath, "*", SearchOption.AllDirectories);
-
-                var trimDirectorieFolder = folders[0].IndexOf("texts") + 6;
-
-                ViewData["TextFileFolders"] = new SelectList(folders
-                        .Select(x => new { value = x[trimDirectorieFolder..], text = x[trimDirectorieFolder..] }), "value", "text");
-
-                #endregion
-
-                #region Список книг и статей
-
-                ViewData["BooksAndArticles"] = new SelectList(
-                    bookContext.BooksAndArticles
-                            .OrderBy(book => book.CaptionOfText),
-                    "BooksAndArticlesModelId",
-                    "CaptionOfText");
-
-                #endregion
-
-                #region Список аудиофайлов
-
-                ViewData["AudioFiles"] = new SelectList(
-                   audioFIleContext.AudioFiles
-                        .OrderBy(audioFile => audioFile.CaptionOfTextInAudioFile),
-                    "AudioInfoModelId",
-                    "CaptionOfTextInAudioFile");
-
-                #endregion
-
-                return View();
-            }
-
-            if (!System.IO.Directory.Exists(path))
-            {
-                _ = System.IO.Directory.CreateDirectory(path);
-            }
-
-            #endregion
-
-            #region Копировать файлы в формате UTF8 с BOM
-
-            if (addText.TxtFileFormFile != null)
-            {
-                // путь к TXT файлу 
-                var pathForCopyTxt = rootPath + DataConfig.TextsFolderPath + addText.FolderForText + addText.TxtFileFormFile.FileName;
-
-                using StreamReader readerTxt = new(addText.TxtFileFormFile.OpenReadStream());
-
-                string txtWrite = await readerTxt.ReadToEndAsync();
-
-                // полная перезапись файла 
-                using StreamWriter writer = new(pathForCopyTxt, false, new UTF8Encoding(true));
-
-                await writer.WriteLineAsync(txtWrite);
-
-                writer.Close();
-            }
-
-            if (addText.HtmlFileFormFile != null)
-            {
-                // путь к HTML файлу 
-                var pathForCopyHtml = rootPath + DataConfig.TextsFolderPath + addText.FolderForText + addText.HtmlFileFormFile.FileName;
-
-                using StreamReader readerHtml = new(addText.HtmlFileFormFile.OpenReadStream());
-
-                string htmlWrite = await readerHtml.ReadToEndAsync();
-
-                // полная перезапись файла 
-                using StreamWriter writer = new(pathForCopyHtml, false, new UTF8Encoding(true));
-
-                await writer.WriteLineAsync(htmlWrite);
-
-                writer.Close();
-            }
-
-            #endregion
-
-            #region Добавить в БД
-
-            await textContext.AddNewTextAsync(addText);
-
-            #endregion
-
-            #region Открытие параметров добавленного файла
-
-            var newText = await textContext.Texts.FirstAsync(file => file.TxtFileName == addText.TxtFileName);
-
-            return RedirectToAction(nameof(DetailsText), new { textId = newText.TextInfoModelId });
-
-            #endregion
         }
-        else
-        {
-            #region Список папок для текстов
 
-            var folders = System.IO.Directory.GetDirectories(System.IO.Directory.GetCurrentDirectory() + "\\wwwroot" + DataConfig.TextsFolderPath, "*", SearchOption.AllDirectories);
-
-            var trimDirectorieFolder = folders[0].IndexOf("texts") + 6;
-
-            ViewData["TextFileFolders"] = new SelectList(folders
-                    .Select(x => new { value = x[trimDirectorieFolder..], text = x[trimDirectorieFolder..] }), "value", "text");
-
-            #endregion
-
-            #region Список книг и статей
-
-            ViewData["BooksAndArticles"] = new SelectList(
-                bookContext.BooksAndArticles
-                    .Where(book => book.TypeOfText == "book")
-                        .OrderBy(book => book.CaptionOfText),
-                "BooksAndArticlesModelId",
-                "CaptionOfText");
-
-            #endregion
-
-            #region Список аудиофайлов
-
-            ViewData["AudioFiles"] = new SelectList(
-               audioFIleContext.AudioFiles
-                    .OrderBy(audioFile => audioFile.CaptionOfTextInAudioFile),
-                "AudioInfoModelId",
-                "CaptionOfTextInAudioFile");
-
-            #endregion
-
-            return View(addText);
-        }
+        PrepareForm(addText);
+        return View(addText);
     }
 
     #endregion
@@ -725,719 +170,85 @@ public class TextInfoController(
     [HttpGet]
     public async Task<IActionResult> EditText(Guid? textId)
     {
-        if (textId.HasValue & await textContext.Texts.Where(i => i.TextInfoModelId == textId).AnyAsync())
-        {
-            #region Список папок для текстов
-
-            var folders = System.IO.Directory.GetDirectories(System.IO.Directory.GetCurrentDirectory() + "\\wwwroot" + DataConfig.TextsFolderPath, "*", SearchOption.AllDirectories);
-
-            var trimDirectorieFolder = folders[0].IndexOf("texts") + 6;
-
-            ViewData["TextFileFolders"] = new SelectList(folders
-                    .Select(x => new { value = x[trimDirectorieFolder..], text = x[trimDirectorieFolder..] }), "value", "text");
-
-            #endregion
-
-            #region Список книг и статей
-
-            ViewData["BooksAndArticles"] = new SelectList(
-                bookContext.BooksAndArticles
-                        .OrderBy(book => book.CaptionOfText),
-                "BooksAndArticlesModelId",
-                "CaptionOfText");
-
-            #endregion
-
-            #region Список аудиофайлов
-
-            ViewData["AudioFiles"] = new SelectList(
-               audioFIleContext.AudioFiles
-                    .OrderBy(audioFile => audioFile.CaptionOfTextInAudioFile),
-                "AudioInfoModelId",
-                "CaptionOfTextInAudioFile");
-
-            #endregion
-
-            TextInfoModel textInfoForEditing = await textContext.Texts
-                .Include(book => book.BooksAndArticlesModel)
-                .Include(audioFile => audioFile.AudioInfoModel)
-                .FirstAsync(i => i.TextInfoModelId == textId);
-
-            #region Текущий каталог
-
-            textInfoForEditing.CurrentTextFolder = textInfoForEditing.FolderForText;
-
-            #endregion
-
-            using StreamReader clearText = new(rootPath + DataConfig.TextsFolderPath + textInfoForEditing.FolderForText + textInfoForEditing.TxtFileName);
-
-            textInfoForEditing.ClearText = await clearText.ReadToEndAsync();
-
-            using StreamReader htmlText = new(rootPath + DataConfig.TextsFolderPath + textInfoForEditing.FolderForText + textInfoForEditing.HtmlFileName);
-
-            textInfoForEditing.HtmlText = await htmlText.ReadToEndAsync();
-
-            return View(textInfoForEditing);
-        }
-        else
-        {
+        var text = await FindForDisplayAsync(textId);
+        if (text == null)
             return RedirectToAction(nameof(Index));
-        }
+
+        await LoadEffectiveTextAsync(text);
+        PrepareForm(text);
+        return View(text);
     }
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [RequestSizeLimit(MaxRequestBytes)]
+    [RequestFormLimits(MultipartBodyLengthLimit = MaxRequestBytes, ValueLengthLimit = MaxTextFileBytes)]
     public async Task<IActionResult> EditText(
-         [Bind(
-        "TextInfoModelId," +
-                    "TextDescription," +
-                    "TxtFileName," +
-                    "TxtFileSize," +
-                    "HtmlFileName," +
-                    "HtmlFileSize," +
-                    "TxtFileFormFile," +
-                    "HtmlFileFormFile," +
-                    "ClearText," +
-                    "HtmlText," +
-                    "FolderForText," +
-                    "CurrentTextFolder," +
-                    "NewTextFolder," +
-                    "SequenceNumber," +
-                    "BooksAndArticlesModelId," +
-                    "BooksAndArticlesModel," +
-                    "AudioInfoModelId"
-        )]
-        TextInfoModel textInfoForEditing)
+        [Bind("TextInfoModelId," + EditableFields)] TextInfoModel textInfoForEditing)
     {
+        var existing = await textContext.Texts
+            .Include(t => t.BooksAndArticlesModel)
+            .FirstOrDefaultAsync(t => t.TextInfoModelId == textInfoForEditing.TextInfoModelId, RequestToken);
+
+        if (existing == null)
+            return RedirectToAction(nameof(Index));
+
         if (ModelState.IsValid)
         {
-            TextInfoModel textForUpdate = await textContext.Texts
-                .Include(book => book.BooksAndArticlesModel)
-                .FirstAsync(text => text.TextInfoModelId == textInfoForEditing.TextInfoModelId);
+            await ImportUploadsAsync(textInfoForEditing);
+            await ValidateMetadataAsync(textInfoForEditing, existing);
+            var folder = ResolveRequestedFolder(textInfoForEditing);
 
-            #region Папка файлов текста
-
-            string oldPathToTxtFile = Path.GetFullPath(Path.Join(System.IO.Directory.GetCurrentDirectory(), "wwwroot/texts", textInfoForEditing.CurrentTextFolder, textForUpdate.TxtFileName)).Replace('\\', '/');
-
-            string oldPathToHtmlFile = Path.GetFullPath(Path.Join(System.IO.Directory.GetCurrentDirectory(), "wwwroot/texts", textInfoForEditing.CurrentTextFolder, textForUpdate.HtmlFileName)).Replace('\\', '/');
-
-            if (string.IsNullOrEmpty(textInfoForEditing.NewTextFolder))
+            // Пустое поле БД снова включает чтение старого файла.
+            if (!HasText(textInfoForEditing.ClearText) && !HasText(textInfoForEditing.HtmlText))
             {
-                if (textInfoForEditing.CurrentTextFolder.Trim('/') != textInfoForEditing.FolderForText)
+                var legacy = new TextInfoModel
                 {
-                    textForUpdate.FolderForText = textInfoForEditing.FolderForText + '/';
-
-                    string newPathToTxtFile = Path.GetFullPath(Path.Join(System.IO.Directory.GetCurrentDirectory(), "wwwroot/texts", textInfoForEditing.FolderForText, textForUpdate.TxtFileName)).Replace('\\', '/');
-
-                    string newPathToHtmlFile = Path.GetFullPath(Path.Join(System.IO.Directory.GetCurrentDirectory(), "wwwroot/texts", textInfoForEditing.FolderForText, textForUpdate.HtmlFileName)).Replace('\\', '/');
-
-                    System.IO.File.Move(oldPathToTxtFile, newPathToTxtFile, true);
-
-                    System.IO.File.Move(oldPathToHtmlFile, newPathToHtmlFile, true);
+                    TextInfoModelId = existing.TextInfoModelId,
+                    FolderForText = existing.FolderForText,
+                    TxtFileName = existing.TxtFileName,
+                    HtmlFileName = existing.HtmlFileName
+                };
+                bool legacyMoviePath = !string.IsNullOrEmpty(existing.HtmlFileName)
+                    && await movieContext.MovieFiles.AnyAsync(m => m.TextInfoModelId == existing.TextInfoModelId, RequestToken);
+                if (!HasText(await legacy.ReadClearTextAsync(hostEnvironment, RequestToken))
+                    && !HasText(await legacy.ReadHtmlTextAsync(hostEnvironment, RequestToken, preferLegacyRoot: legacyMoviePath)))
+                {
+                    ModelState.AddModelError(nameof(TextInfoModel.ClearText),
+                        "Введите или загрузите хотя бы один текст. Резервных файлов нет.");
                 }
             }
-            else
+
+            // Обычное сохранение не меняет старые файлы. При явно выбранном новом
+            // каталоге копируем существующие резервные файлы, не перемещая их.
+            if (ModelState.IsValid && folder != null &&
+                EnsureNewFolder(textInfoForEditing, folder) &&
+                CopyLegacyFilesToFolder(existing, folder))
             {
-                #region Создание нового каталога
+                existing.TextDescription = textInfoForEditing.TextDescription;
+                existing.BooksAndArticlesModelId = textInfoForEditing.BooksAndArticlesModelId;
+                existing.SequenceNumber = textInfoForEditing.BooksAndArticlesModelId == null
+                    ? null : textInfoForEditing.SequenceNumber;
+                existing.AudioInfoModelId = textInfoForEditing.AudioInfoModelId;
+                existing.FolderForText = folder;
 
-                string newPathToFiles = Path.GetFullPath(Path.Join(System.IO.Directory.GetCurrentDirectory(), "wwwroot/texts", textInfoForEditing.NewTextFolder)).Replace('\\', '/');
+                existing.ClearText = textInfoForEditing.ClearText;
+                existing.HtmlText = textInfoForEditing.HtmlText;
 
-                if (System.IO.Directory.Exists(newPathToFiles))
-                {
-                    ModelState.AddModelError("NewTextFolder", $"Каталог «{textInfoForEditing.NewTextFolder.Trim('/')}» уже существует");
-
-                    #region Список папок для текстов
-
-                    var folders = System.IO.Directory.GetDirectories(System.IO.Directory.GetCurrentDirectory() + "\\wwwroot" + DataConfig.TextsFolderPath, "*", SearchOption.AllDirectories);
-
-                    var trimDirectorieFolder = folders[0].IndexOf("texts") + 6;
-
-                    ViewData["TextFileFolders"] = new SelectList(folders
-                            .Select(x => new { value = x[trimDirectorieFolder..], text = x[trimDirectorieFolder..] }), "value", "text");
-
-                    #endregion
-
-                    #region Список книг и статей
-
-                    ViewData["BooksAndArticles"] = new SelectList(
-                        bookContext.BooksAndArticles
-                            .Where(book => book.TypeOfText == "book")
-                                .OrderBy(book => book.CaptionOfText),
-                        "BooksAndArticlesModelId",
-                        "CaptionOfText");
-
-                    #endregion
-
-                    #region Список аудиофайлов
-
-                    ViewData["AudioFiles"] = new SelectList(
-                       audioFIleContext.AudioFiles
-                            .OrderBy(audioFile => audioFile.CaptionOfTextInAudioFile),
-                        "AudioInfoModelId",
-                        "CaptionOfTextInAudioFile");
-
-                    #endregion
-
-                    return View(textInfoForEditing);
-                }
-                else
-                {
-                    _ = System.IO.Directory.CreateDirectory(newPathToFiles);
-
-                    textForUpdate.FolderForText = textInfoForEditing.NewTextFolder.Trim('/') + '/';
-
-                    string newPathToTxtFile = Path.GetFullPath(Path.Join(System.IO.Directory.GetCurrentDirectory(), "wwwroot/texts", textInfoForEditing.NewTextFolder, textForUpdate.TxtFileName)).Replace('\\', '/');
-
-                    string newPathToHtmlFile = Path.GetFullPath(Path.Join(System.IO.Directory.GetCurrentDirectory(), "wwwroot/texts", textInfoForEditing.NewTextFolder, textForUpdate.HtmlFileName)).Replace('\\', '/');
-
-                    System.IO.File.Move(oldPathToTxtFile, newPathToTxtFile);
-
-                    System.IO.File.Move(oldPathToHtmlFile, newPathToHtmlFile);
-                }
-
-                #endregion
+                // Имена и размеры резервных файлов берём из БД, не из формы.
+                await textContext.SaveChangesInTextAsync();
+                return RedirectToAction(nameof(DetailsText), new { textId = existing.TextInfoModelId });
             }
-
-            #endregion
-
-            #region Описание текста
-
-            textForUpdate.TextDescription = textInfoForEditing.TextDescription.Trim();
-
-            if (await textContext.Texts
-                .Where(text =>
-                    text.TextInfoModelId != textInfoForEditing.TextInfoModelId
-                    & text.TextDescription == textForUpdate.TextDescription)
-                .AnyAsync())
-            {
-                ModelState.AddModelError("TextDescription", $"Описание «{textInfoForEditing.TextDescription}», уже существует для другог текста.");
-
-                #region Список папок для текстов
-
-                var folders = System.IO.Directory.GetDirectories(System.IO.Directory.GetCurrentDirectory() + "\\wwwroot" + DataConfig.TextsFolderPath, "*", SearchOption.AllDirectories);
-
-                var trimDirectorieFolder = folders[0].IndexOf("texts") + 6;
-
-                ViewData["TextFileFolders"] = new SelectList(folders
-                        .Select(x => new { value = x[trimDirectorieFolder..], text = x[trimDirectorieFolder..] }), "value", "text");
-
-                #endregion
-
-                #region Список книг и статей
-
-                ViewData["BooksAndArticles"] = new SelectList(
-                    bookContext.BooksAndArticles
-                        .Where(book => book.TypeOfText == "book")
-                            .OrderBy(book => book.CaptionOfText),
-                    "BooksAndArticlesModelId",
-                    "CaptionOfText");
-
-                #endregion
-
-                #region Список аудиофайлов
-
-                ViewData["AudioFiles"] = new SelectList(
-                   audioFIleContext.AudioFiles
-                        .OrderBy(audioFile => audioFile.CaptionOfTextInAudioFile),
-                    "AudioInfoModelId",
-                    "CaptionOfTextInAudioFile");
-
-                #endregion
-
-                return View(textInfoForEditing);
-            }
-
-            #endregion
-
-            #region Связанная книга (статья)
-
-            textForUpdate.BooksAndArticlesModelId = textInfoForEditing.BooksAndArticlesModelId;
-
-            #endregion
-
-            #region Номер страницы
-
-            if (textInfoForEditing.BooksAndArticlesModelId == null)
-            {
-                textForUpdate.SequenceNumber = null;
-            }
-            else if (textForUpdate.SequenceNumber != null & textInfoForEditing.BooksAndArticlesModelId != null & textInfoForEditing.SequenceNumber == null)
-            {
-                ModelState.AddModelError("SequenceNumber", $"Если указана книга (статья), нужно указать страницу");
-
-                #region Список папок для текстов
-
-                var folders = System.IO.Directory.GetDirectories(System.IO.Directory.GetCurrentDirectory() + "\\wwwroot" + DataConfig.TextsFolderPath, "*", SearchOption.AllDirectories);
-
-                var trimDirectorieFolder = folders[0].IndexOf("texts") + 6;
-
-                ViewData["TextFileFolders"] = new SelectList(folders
-                        .Select(x => new { value = x[trimDirectorieFolder..], text = x[trimDirectorieFolder..] }), "value", "text");
-
-                #endregion
-
-                #region Список книг и статей
-
-                ViewData["BooksAndArticles"] = new SelectList(
-                    bookContext.BooksAndArticles
-                            .OrderBy(book => book.CaptionOfText),
-                    "BooksAndArticlesModelId",
-                    "CaptionOfText");
-
-                #endregion
-
-                #region Список аудиофайлов
-
-                ViewData["AudioFiles"] = new SelectList(
-                   audioFIleContext.AudioFiles
-                        .OrderBy(audioFile => audioFile.CaptionOfTextInAudioFile),
-                    "AudioInfoModelId",
-                    "CaptionOfTextInAudioFile");
-
-                #endregion
-
-                return View(textInfoForEditing);
-            }
-            else if (textInfoForEditing.SequenceNumber != textForUpdate.SequenceNumber
-                    && await textContext.Texts
-                        .Where(text =>
-                            text.BooksAndArticlesModelId == textInfoForEditing.BooksAndArticlesModelId
-                            & text.SequenceNumber == textInfoForEditing.SequenceNumber)
-                    .AnyAsync())
-            {
-                ModelState.AddModelError("SequenceNumber", $"Для выбранной книги (статьи), страница «{textInfoForEditing.SequenceNumber}» уже существует");
-
-                textInfoForEditing.SequenceNumber = textForUpdate.SequenceNumber;
-
-                #region Список папок для текстов
-
-                var folders = System.IO.Directory.GetDirectories(System.IO.Directory.GetCurrentDirectory() + "\\wwwroot" + DataConfig.TextsFolderPath, "*", SearchOption.AllDirectories);
-
-                var trimDirectorieFolder = folders[0].IndexOf("texts") + 6;
-
-                ViewData["TextFileFolders"] = new SelectList(folders
-                        .Select(x => new { value = x[trimDirectorieFolder..], text = x[trimDirectorieFolder..] }), "value", "text");
-
-                #endregion
-
-                #region Список книг и статей
-
-                ViewData["BooksAndArticles"] = new SelectList(
-                    bookContext.BooksAndArticles
-                            .OrderBy(book => book.CaptionOfText),
-                    "BooksAndArticlesModelId",
-                    "CaptionOfText");
-
-                #endregion
-
-                #region Список аудиофайлов
-
-                ViewData["AudioFiles"] = new SelectList(
-                   audioFIleContext.AudioFiles
-                        .OrderBy(audioFile => audioFile.CaptionOfTextInAudioFile),
-                    "AudioInfoModelId",
-                    "CaptionOfTextInAudioFile");
-
-                #endregion
-
-                return View(textInfoForEditing);
-            }
-            else if (textInfoForEditing.BooksAndArticlesModelId != null
-                    & textInfoForEditing.SequenceNumber > textForUpdate.BooksAndArticlesModel?.NumberOfPages)
-            {
-                ModelState.AddModelError("SequenceNumber", $"У книги (статьи) «{textInfoForEditing.BooksAndArticlesModel?.CaptionOfText}», всего «{textForUpdate.BooksAndArticlesModel?.NumberOfPages}» страниц");
-
-                #region Список папок для текстов
-
-                var folders = System.IO.Directory.GetDirectories(System.IO.Directory.GetCurrentDirectory() + "\\wwwroot" + DataConfig.TextsFolderPath, "*", SearchOption.AllDirectories);
-
-                var trimDirectorieFolder = folders[0].IndexOf("texts") + 6;
-
-                ViewData["TextFileFolders"] = new SelectList(folders
-                        .Select(x => new { value = x[trimDirectorieFolder..], text = x[trimDirectorieFolder..] }), "value", "text");
-
-                #endregion
-
-                #region Список книг и статей
-
-                ViewData["BooksAndArticles"] = new SelectList(
-                    bookContext.BooksAndArticles
-                            .OrderBy(book => book.CaptionOfText),
-                    "BooksAndArticlesModelId",
-                    "CaptionOfText");
-
-                #endregion
-
-                #region Список аудиофайлов
-
-                ViewData["AudioFiles"] = new SelectList(
-                   audioFIleContext.AudioFiles
-                        .OrderBy(audioFile => audioFile.CaptionOfTextInAudioFile),
-                    "AudioInfoModelId",
-                    "CaptionOfTextInAudioFile");
-
-                #endregion
-
-                return View(textInfoForEditing);
-            }
-            else
-            {
-                textForUpdate.SequenceNumber = textInfoForEditing.SequenceNumber;
-            }
-
-            #endregion
-
-            #region Текст без разметки (TXT)
-
-            // если выбран новый файл
-            if (textInfoForEditing.TxtFileFormFile != null)
-            {
-                if (!textInfoForEditing.TxtFileFormFile.FileName.EndsWith(".txt"))
-                {
-                    ModelState.AddModelError("TxtFileFormFile", "Выберите файл формата «.txt»");
-
-                    #region Список папок для текстов
-
-                    var folders = System.IO.Directory.GetDirectories(System.IO.Directory.GetCurrentDirectory() + "\\wwwroot" + DataConfig.TextsFolderPath, "*", SearchOption.AllDirectories);
-
-                    var trimDirectorieFolder = folders[0].IndexOf("texts") + 6;
-
-                    ViewData["TextFileFolders"] = new SelectList(folders
-                            .Select(x => new { value = x[trimDirectorieFolder..], text = x[trimDirectorieFolder..] }), "value", "text");
-
-                    #endregion
-
-                    #region Список книг и статей
-
-                    ViewData["BooksAndArticles"] = new SelectList(
-                        bookContext.BooksAndArticles
-                            .Where(book => book.TypeOfText == "book")
-                                .OrderBy(book => book.CaptionOfText),
-                        "BooksAndArticlesModelId",
-                        "CaptionOfText");
-
-                    #endregion
-
-                    #region Список аудиофайлов
-
-                    ViewData["AudioFiles"] = new SelectList(
-                       audioFIleContext.AudioFiles
-                            .OrderBy(audioFile => audioFile.CaptionOfTextInAudioFile),
-                        "AudioInfoModelId",
-                        "CaptionOfTextInAudioFile");
-
-                    #endregion
-
-                    return View(textInfoForEditing);
-                }
-
-                if (await textContext.Texts.Where(file => file.TxtFileName == textInfoForEditing.TxtFileFormFile.FileName).AnyAsync())
-                {
-                    ModelState.AddModelError("TxtFileFormFile", $"Файл с именем «{textInfoForEditing.TxtFileFormFile.FileName}» уже существует в БД");
-
-                    #region Список папок для текстов
-
-                    var folders = System.IO.Directory.GetDirectories(System.IO.Directory.GetCurrentDirectory() + "\\wwwroot" + DataConfig.TextsFolderPath, "*", SearchOption.AllDirectories);
-
-                    var trimDirectorieFolder = folders[0].IndexOf("texts") + 6;
-
-                    ViewData["TextFileFolders"] = new SelectList(folders
-                            .Select(x => new { value = x[trimDirectorieFolder..], text = x[trimDirectorieFolder..] }), "value", "text");
-
-                    #endregion
-
-                    #region Список книг и статей
-
-                    ViewData["BooksAndArticles"] = new SelectList(
-                        bookContext.BooksAndArticles
-                            .Where(book => book.TypeOfText == "book")
-                                .OrderBy(book => book.CaptionOfText),
-                        "BooksAndArticlesModelId",
-                        "CaptionOfText");
-
-                    #endregion
-
-                    #region Список аудиофайлов
-
-                    ViewData["AudioFiles"] = new SelectList(
-                       audioFIleContext.AudioFiles
-                            .OrderBy(audioFile => audioFile.CaptionOfTextInAudioFile),
-                        "AudioInfoModelId",
-                        "CaptionOfTextInAudioFile");
-
-                    #endregion
-
-                    return View(textInfoForEditing);
-                }
-
-                textForUpdate.TxtFileName = textInfoForEditing.TxtFileFormFile.FileName;
-
-                textForUpdate.TxtFileSize = (int)textInfoForEditing.TxtFileFormFile.Length;
-
-                using FileStream txtStream = new(rootPath + DataConfig.TextsFolderPath + textForUpdate.FolderForText + textInfoForEditing.TxtFileFormFile.FileName, FileMode.Create);
-
-                await textInfoForEditing.TxtFileFormFile.CopyToAsync(txtStream);
-            }
-            // если новый файл не выбран
-            else
-            {
-                if (string.IsNullOrEmpty(textInfoForEditing.ClearText))
-                {
-                    ModelState.AddModelError("ClearTextInput", $"Вы пытаетесь сохранить файл без текста.");
-
-                    #region Список папок для текстов
-
-                    var folders = System.IO.Directory.GetDirectories(System.IO.Directory.GetCurrentDirectory() + "\\wwwroot" + DataConfig.TextsFolderPath, "*", SearchOption.AllDirectories);
-
-                    var trimDirectorieFolder = folders[0].IndexOf("texts") + 6;
-
-                    ViewData["TextFileFolders"] = new SelectList(folders
-                            .Select(x => new { value = x[trimDirectorieFolder..], text = x[trimDirectorieFolder..] }), "value", "text");
-
-                    #endregion
-
-                    #region Список книг и статей
-
-                    ViewData["BooksAndArticles"] = new SelectList(
-                        bookContext.BooksAndArticles
-                            .Where(book => book.TypeOfText == "book")
-                                .OrderBy(book => book.CaptionOfText),
-                        "BooksAndArticlesModelId",
-                        "CaptionOfText");
-
-                    #endregion
-
-                    #region Список аудиофайлов
-
-                    ViewData["AudioFiles"] = new SelectList(
-                       audioFIleContext.AudioFiles
-                            .OrderBy(audioFile => audioFile.CaptionOfTextInAudioFile),
-                        "AudioInfoModelId",
-                        "CaptionOfTextInAudioFile");
-
-                    #endregion
-
-                    return View(textInfoForEditing);
-                }
-
-                _ = textInfoForEditing.ClearText.Trim();
-
-                // путь к файлу 
-                var pathForCopyTxt = rootPath + DataConfig.TextsFolderPath + textForUpdate.FolderForText + textInfoForEditing.TxtFileName;
-
-                // полная перезапись файла 
-                using StreamWriter writer = new(pathForCopyTxt, false, new UTF8Encoding(true));
-
-                await writer.WriteLineAsync(textInfoForEditing.ClearText);
-
-                writer.Close();
-
-                // новый размер файла txt
-                textForUpdate.TxtFileSize = (int)new FileInfo(pathForCopyTxt).Length;
-            }
-
-            #endregion
-
-            #region Текст с разметкой (HTML)
-
-            // если выбран новый файл
-            if (textInfoForEditing.HtmlFileFormFile != null)
-            {
-                if (!textInfoForEditing.HtmlFileFormFile.FileName.EndsWith(".html"))
-                {
-                    ModelState.AddModelError("HtmlFileFormFile", "Выберите файл формата «.html»");
-
-                    #region Список папок для текстов
-
-                    var folders = System.IO.Directory.GetDirectories(System.IO.Directory.GetCurrentDirectory() + "\\wwwroot" + DataConfig.TextsFolderPath, "*", SearchOption.AllDirectories);
-
-                    var trimDirectorieFolder = folders[0].IndexOf("texts") + 6;
-
-                    ViewData["TextFileFolders"] = new SelectList(folders
-                            .Select(x => new { value = x[trimDirectorieFolder..], text = x[trimDirectorieFolder..] }), "value", "text");
-
-                    #endregion
-
-                    #region Список книг и статей
-
-                    ViewData["BooksAndArticles"] = new SelectList(
-                        bookContext.BooksAndArticles
-                            .Where(book => book.TypeOfText == "book")
-                                .OrderBy(book => book.CaptionOfText),
-                        "BooksAndArticlesModelId",
-                        "CaptionOfText");
-
-                    #endregion
-
-                    #region Список аудиофайлов
-
-                    ViewData["AudioFiles"] = new SelectList(
-                       audioFIleContext.AudioFiles
-                            .OrderBy(audioFile => audioFile.CaptionOfTextInAudioFile),
-                        "AudioInfoModelId",
-                        "CaptionOfTextInAudioFile");
-
-                    #endregion
-
-                    return View(textInfoForEditing);
-                }
-
-                if (await textContext.Texts.Where(file => file.HtmlFileName == textInfoForEditing.HtmlFileFormFile.FileName).AnyAsync())
-                {
-                    ModelState.AddModelError("HtmlFileFormFile", $"Файл с именем «{textInfoForEditing.HtmlFileFormFile.FileName}» уже существует в БД");
-
-                    #region Список папок для текстов
-
-                    var folders = System.IO.Directory.GetDirectories(System.IO.Directory.GetCurrentDirectory() + "\\wwwroot" + DataConfig.TextsFolderPath, "*", SearchOption.AllDirectories);
-
-                    var trimDirectorieFolder = folders[0].IndexOf("texts") + 6;
-
-                    ViewData["TextFileFolders"] = new SelectList(folders
-                            .Select(x => new { value = x[trimDirectorieFolder..], text = x[trimDirectorieFolder..] }), "value", "text");
-
-                    #endregion
-
-                    #region Список книг и статей
-
-                    ViewData["BooksAndArticles"] = new SelectList(
-                        bookContext.BooksAndArticles
-                            .Where(book => book.TypeOfText == "book")
-                                .OrderBy(book => book.CaptionOfText),
-                        "BooksAndArticlesModelId",
-                        "CaptionOfText");
-
-                    #endregion
-
-                    #region Список аудиофайлов
-
-                    ViewData["AudioFiles"] = new SelectList(
-                       audioFIleContext.AudioFiles
-                            .OrderBy(audioFile => audioFile.CaptionOfTextInAudioFile),
-                        "AudioInfoModelId",
-                        "CaptionOfTextInAudioFile");
-
-                    #endregion
-
-                    return View(textInfoForEditing);
-                }
-
-                textForUpdate.HtmlFileName = textInfoForEditing.HtmlFileFormFile.FileName;
-
-                textForUpdate.HtmlFileSize = (int)textInfoForEditing.HtmlFileFormFile.Length;
-
-                using FileStream txtStream = new(rootPath + DataConfig.TextsFolderPath + textForUpdate.FolderForText + textInfoForEditing.HtmlFileFormFile.FileName, FileMode.Create);
-
-                await textInfoForEditing.HtmlFileFormFile.CopyToAsync(txtStream);
-            }
-            // если новый файл не выбран
-            else
-            {
-                if (string.IsNullOrEmpty(textInfoForEditing.HtmlText))
-                {
-                    ModelState.AddModelError("HtmlTextInput", $"Вы пытаетесь сохранить файл без текста.");
-
-                    #region Список папок для текстов
-
-                    var folders = System.IO.Directory.GetDirectories(System.IO.Directory.GetCurrentDirectory() + "\\wwwroot" + DataConfig.TextsFolderPath, "*", SearchOption.AllDirectories);
-
-                    var trimDirectorieFolder = folders[0].IndexOf("texts") + 6;
-
-                    ViewData["TextFileFolders"] = new SelectList(folders
-                            .Select(x => new { value = x[trimDirectorieFolder..], text = x[trimDirectorieFolder..] }), "value", "text");
-
-                    #endregion
-
-                    #region Список книг и статей
-
-                    ViewData["BooksAndArticles"] = new SelectList(
-                        bookContext.BooksAndArticles
-                            .Where(book => book.TypeOfText == "book")
-                                .OrderBy(book => book.CaptionOfText),
-                        "BooksAndArticlesModelId",
-                        "CaptionOfText");
-
-                    #endregion
-
-                    #region Список аудиофайлов
-
-                    ViewData["AudioFiles"] = new SelectList(
-                       audioFIleContext.AudioFiles
-                            .OrderBy(audioFile => audioFile.CaptionOfTextInAudioFile),
-                        "AudioInfoModelId",
-                        "CaptionOfTextInAudioFile");
-
-                    #endregion
-
-                    return View(textInfoForEditing);
-                }
-
-                _ = textInfoForEditing.HtmlText.Trim();
-
-                // путь к файлу 
-                var pathForCopyHtml = rootPath + DataConfig.TextsFolderPath + textForUpdate.FolderForText + textInfoForEditing.HtmlFileName;
-
-                // полная перезапись файла 
-                using StreamWriter writer = new(pathForCopyHtml, false, new UTF8Encoding(true));
-
-                await writer.WriteLineAsync(textInfoForEditing.HtmlText);
-
-                writer.Close();
-
-                // новый размер файла txt
-                textForUpdate.TxtFileSize = (int)new FileInfo(pathForCopyHtml).Length;
-            }
-
-            #endregion
-
-            #region Аудиофайл 
-
-            textForUpdate.AudioInfoModelId = textInfoForEditing.AudioInfoModelId;
-
-            #endregion
-
-            #region Сохранить и перейти к DetailsText
-
-            await textContext.SaveChangesInTextAsync();
-
-            return RedirectToAction(nameof(DetailsText), new { textId = textForUpdate.TextInfoModelId });
-
-            #endregion
         }
-        else
-        {
-            #region Список папок для текстов
 
-            var folders = System.IO.Directory.GetDirectories(System.IO.Directory.GetCurrentDirectory() + "\\wwwroot" + DataConfig.TextsFolderPath, "*", SearchOption.AllDirectories);
+        textInfoForEditing.TxtFileName = existing.TxtFileName;
+        textInfoForEditing.TxtFileSize = existing.TxtFileSize;
+        textInfoForEditing.HtmlFileName = existing.HtmlFileName;
+        textInfoForEditing.HtmlFileSize = existing.HtmlFileSize;
+        textInfoForEditing.BooksAndArticlesModel = existing.BooksAndArticlesModel;
 
-            var trimDirectorieFolder = folders[0].IndexOf("texts") + 6;
-
-            ViewData["TextFileFolders"] = new SelectList(folders
-                    .Select(x => new { value = x[trimDirectorieFolder..], text = x[trimDirectorieFolder..] }), "value", "text");
-
-            #endregion
-
-            #region Список книг и статей
-
-            ViewData["BooksAndArticles"] = new SelectList(
-                bookContext.BooksAndArticles
-                        .OrderBy(book => book.CaptionOfText),
-                "BooksAndArticlesModelId",
-                "CaptionOfText");
-
-            #endregion
-
-            #region Список аудиофайлов
-
-            ViewData["AudioFiles"] = new SelectList(
-               audioFIleContext.AudioFiles
-                    .OrderBy(audioFile => audioFile.CaptionOfTextInAudioFile),
-                "AudioInfoModelId",
-                "CaptionOfTextInAudioFile");
-
-            #endregion
-
-            return View(textInfoForEditing);
-        }
+        PrepareForm(textInfoForEditing);
+        return View(textInfoForEditing);
     }
 
     #endregion
@@ -1447,86 +258,329 @@ public class TextInfoController(
     [HttpGet]
     public async Task<IActionResult> DeleteText(Guid? textId)
     {
-        TextInfoModel deleteText = new();
-
-        if (textId.HasValue & await textContext.Texts.Where(i => i.TextInfoModelId == textId).AnyAsync())
-        {
-            deleteText = await textContext.Texts.FirstAsync(i => i.TextInfoModelId == textId);
-
-            using StreamReader clearText = new(rootPath + DataConfig.TextsFolderPath + deleteText.FolderForText + deleteText.TxtFileName);
-
-            deleteText.ClearText = clearText.ReadToEnd();
-
-            using StreamReader htmlText = new(rootPath + DataConfig.TextsFolderPath + deleteText.FolderForText + deleteText.HtmlFileName);
-
-            deleteText.HtmlText = htmlText.ReadToEnd();
-
-            return View(deleteText);
-        }
-        else
-        {
+        var text = await FindForDisplayAsync(textId);
+        if (text == null)
             return RedirectToAction(nameof(Index));
-        }
+
+        await LoadEffectiveTextAsync(text);
+        return View(text);
     }
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> DeleteText(TextInfoModel? deleteText)
+    public async Task<IActionResult> DeleteText([Bind("TextInfoModelId")] TextInfoModel? deleteText)
     {
-        if (deleteText != null)
+        if (deleteText == null || deleteText.TextInfoModelId == Guid.Empty)
+            return RedirectToAction(nameof(Index));
+
+        var text = await FindForDisplayAsync(deleteText.TextInfoModelId);
+        if (text == null)
+            return RedirectToAction(nameof(Index));
+
+        if (await movieContext.MovieFiles.AnyAsync(
+                m => m.TextInfoModelId == text.TextInfoModelId, RequestToken) ||
+            text.PageInfoModel != null)
         {
-            if (await movieContext.MovieFiles.Where(i => i.TextInfoModelId == deleteText.TextInfoModelId).AnyAsync())
+            text.RefInMovies = "Удаление невозможно: текст используется фильмом или страницей сайта.";
+            await LoadEffectiveTextAsync(text);
+            return View(text);
+        }
+
+        try
+        {
+            // В переходный период удаляется только запись БД, файлы остаются.
+            await textContext.DeleteTextAsync(text.TextInfoModelId);
+        }
+        catch (DbUpdateException)
+        {
+            text.RefInMovies = "Удалить запись не удалось. Проверьте связанные записи базы данных.";
+            await LoadEffectiveTextAsync(text);
+            return View(text);
+        }
+
+        return RedirectToAction(nameof(Index));
+    }
+
+    #endregion
+
+    #region Чтение и подготовка формы
+
+    private async Task<TextInfoModel?> FindForDisplayAsync(Guid? id)
+    {
+        if (!id.HasValue)
+            return null;
+
+        return await textContext.Texts
+            .AsNoTracking()
+            .Include(t => t.BooksAndArticlesModel)
+            .Include(t => t.AudioInfoModel)
+            .Include(t => t.PageInfoModel)
+            .FirstOrDefaultAsync(t => t.TextInfoModelId == id.Value, RequestToken);
+    }
+
+    private async Task LoadEffectiveTextAsync(TextInfoModel text)
+    {
+        bool clearFromDb = HasText(text.ClearText);
+        bool htmlFromDb = HasText(text.HtmlText);
+
+        text.ClearText = await text.ReadClearTextAsync(hostEnvironment, RequestToken);
+        bool legacyMoviePath = !htmlFromDb && !string.IsNullOrEmpty(text.HtmlFileName)
+            && await movieContext.MovieFiles.AnyAsync(m => m.TextInfoModelId == text.TextInfoModelId, RequestToken);
+        text.HtmlText = await text.ReadHtmlTextAsync(hostEnvironment, RequestToken, preferLegacyRoot: legacyMoviePath);
+
+        ViewData["ClearTextSource"] = clearFromDb ? "База данных" :
+            text.ClearText != null ? "TXT-файл" : "Нет текста";
+        ViewData["HtmlTextSource"] = htmlFromDb ? "База данных" :
+            text.HtmlText != null ? "HTML-файл" : "Нет текста";
+    }
+
+    private void PrepareForm(TextInfoModel text)
+    {
+        var folders = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
+        var root = TextsRoot;
+        if (System.IO.Directory.Exists(root))
+        {
+            try
             {
-                deleteText = await textContext.Texts.FirstAsync(i => i.TextInfoModelId == deleteText.TextInfoModelId);
-
-                using StreamReader clearText = new(rootPath + DataConfig.TextsFolderPath + deleteText.TxtFileName);
-
-                using StreamReader htmlText = new(rootPath + DataConfig.TextsFolderPath + deleteText.HtmlFileName);
-
-                deleteText.RefInMovies = "Ссылка на файл в базе фильмов сайта!";
-
-                return View(deleteText);
-
+                foreach (var path in System.IO.Directory.EnumerateDirectories(root, "*", SearchOption.AllDirectories))
+                    folders.Add(Path.GetRelativePath(root, path).Replace('\\', '/'));
             }
+            catch (IOException) { }
+            catch (UnauthorizedAccessException) { }
+        }
 
-            if (await textContext.Texts.Where(i => i.TextInfoModelId == deleteText.TextInfoModelId).AnyAsync())
+        string selected = NormalizeFolder(text.FolderForText).TrimEnd('/');
+        if (selected.Length != 0)
+            folders.Add(selected);
+
+        ViewData["TextFileFolders"] = new SelectList(folders, selected);
+        ViewData["BooksAndArticles"] = new SelectList(
+            bookContext.BooksAndArticles.OrderBy(b => b.CaptionOfText)
+                .Select(b => new { b.BooksAndArticlesModelId, b.CaptionOfText }),
+            "BooksAndArticlesModelId", "CaptionOfText", text.BooksAndArticlesModelId);
+        ViewData["AudioFiles"] = new SelectList(
+            audioFIleContext.AudioFiles.OrderBy(a => a.CaptionOfTextInAudioFile)
+                .Select(a => new { a.AudioInfoModelId, a.CaptionOfTextInAudioFile }),
+            "AudioInfoModelId", "CaptionOfTextInAudioFile", text.AudioInfoModelId);
+
+        text.FolderForText = selected.Length == 0 ? "texts" : selected;
+    }
+
+    private static bool HasText(string? value) => !string.IsNullOrEmpty(value);
+
+    private async Task ImportUploadsAsync(TextInfoModel model)
+    {
+        if (model.TxtFileFormFile != null)
+        {
+            var uploaded = await ReadUploadAsync(model.TxtFileFormFile, ".txt",
+                nameof(TextInfoModel.TxtFileFormFile));
+            if (uploaded != null)
             {
-                deleteText = await textContext.Texts.FirstAsync(i => i.TextInfoModelId == deleteText.TextInfoModelId);
-
-                var txtPath = rootPath + DataConfig.TextsFolderPath + deleteText.TxtFileName;
-
-                FileInfo txtFile = new(txtPath);
-
-                if (txtFile.Exists)
-                {
-                    var txtMoveToPath = rootPath + DataConfig.ArchiveTextsFolderPath + deleteText.TxtFileName;
-
-                    txtFile.MoveTo(txtMoveToPath, true);
-                }
-
-                var htmlPath = rootPath + DataConfig.TextsFolderPath + deleteText.HtmlFileName;
-
-                FileInfo htmlFile = new(htmlPath);
-
-                if (htmlFile.Exists)
-                {
-                    var htmlMoveToPath = rootPath + DataConfig.ArchiveTextsFolderPath + deleteText.HtmlFileName;
-
-                    htmlFile.MoveTo(htmlMoveToPath, true);
-                }
-
-                await textContext.DeleteTextAsync(deleteText.TextInfoModelId);
-
-                return RedirectToAction(nameof(Index));
-            }
-            else
-            {
-                return RedirectToAction(nameof(Index));
+                model.ClearText = uploaded;
+                // Tag Helpers иначе повторно покажут прежнее значение POST.
+                ModelState.Remove(nameof(TextInfoModel.ClearText));
             }
         }
-        else
+
+        if (model.HtmlFileFormFile != null)
         {
-            return RedirectToAction(nameof(Index));
+            var uploaded = await ReadUploadAsync(model.HtmlFileFormFile, ".html",
+                nameof(TextInfoModel.HtmlFileFormFile));
+            if (uploaded != null)
+            {
+                model.HtmlText = uploaded;
+                ModelState.Remove(nameof(TextInfoModel.HtmlText));
+            }
+        }
+
+        if (!HasText(model.ClearText))
+            model.ClearText = null;
+        if (!HasText(model.HtmlText))
+            model.HtmlText = null;
+    }
+
+    private async Task<string?> ReadUploadAsync(IFormFile file, string extension, string key)
+    {
+        if (!string.Equals(Path.GetExtension(file.FileName), extension, StringComparison.OrdinalIgnoreCase))
+        {
+            ModelState.AddModelError(key, $"Выберите файл формата {extension}.");
+            return null;
+        }
+        if (file.Length == 0 || file.Length > MaxTextFileBytes)
+        {
+            ModelState.AddModelError(key, "Файл пуст или превышает 16 МиБ.");
+            return null;
+        }
+
+        try
+        {
+            using var reader = new StreamReader(file.OpenReadStream(), Encoding.UTF8,
+                detectEncodingFromByteOrderMarks: true);
+            return await reader.ReadToEndAsync(RequestToken);
+        }
+        catch (IOException)
+        {
+            ModelState.AddModelError(key, "Не удалось прочитать загруженный файл.");
+            return null;
+        }
+    }
+
+    private async Task ValidateMetadataAsync(TextInfoModel model, TextInfoModel? existing)
+    {
+        model.TextDescription = (model.TextDescription ?? string.Empty).Trim();
+        var id = existing?.TextInfoModelId ?? Guid.Empty;
+
+        if (string.IsNullOrWhiteSpace(model.TextDescription))
+            ModelState.AddModelError(nameof(TextInfoModel.TextDescription), "Укажите описание текста.");
+        else if (await textContext.Texts.AnyAsync(t => t.TextInfoModelId != id &&
+                     t.TextDescription == model.TextDescription, RequestToken))
+            ModelState.AddModelError(nameof(TextInfoModel.TextDescription), "Такое описание уже существует.");
+
+        if (model.BooksAndArticlesModelId.HasValue)
+        {
+            var book = await bookContext.BooksAndArticles
+                .AsNoTracking()
+                .FirstOrDefaultAsync(b => b.BooksAndArticlesModelId == model.BooksAndArticlesModelId, RequestToken);
+
+            if (book == null)
+                ModelState.AddModelError(nameof(TextInfoModel.BooksAndArticlesModelId), "Книга или статья не найдена.");
+            else if (model.SequenceNumber.HasValue)
+            {
+                if (book.NumberOfPages.HasValue && model.SequenceNumber.Value > book.NumberOfPages.Value)
+                    ModelState.AddModelError(nameof(TextInfoModel.SequenceNumber),
+                        $"У книги (статьи) всего {book.NumberOfPages} страниц.");
+                else if (await textContext.Texts.AnyAsync(t => t.TextInfoModelId != id &&
+                    t.BooksAndArticlesModelId == model.BooksAndArticlesModelId &&
+                    t.SequenceNumber == model.SequenceNumber, RequestToken))
+                    ModelState.AddModelError(nameof(TextInfoModel.SequenceNumber),
+                        "Для выбранной книги (статьи) такая страница уже существует.");
+            }
+            else if (existing?.SequenceNumber != null)
+                ModelState.AddModelError(nameof(TextInfoModel.SequenceNumber), "Укажите номер страницы.");
+        }
+
+        if (model.AudioInfoModelId.HasValue &&
+            !await audioFIleContext.AudioFiles.AnyAsync(a => a.AudioInfoModelId == model.AudioInfoModelId, RequestToken))
+            ModelState.AddModelError(nameof(TextInfoModel.AudioInfoModelId), "Аудиофайл не найден.");
+    }
+
+    #endregion
+
+    #region Безопасная работа с резервными папками
+
+    private static string NormalizeSeparators(string value) =>
+        value.Replace('\\', Path.DirectorySeparatorChar).Replace('/', Path.DirectorySeparatorChar);
+
+    private static string NormalizeFolder(string? value)
+    {
+        string folder = (value ?? string.Empty).Trim().Replace('\\', '/').Trim('/');
+        return folder.Length == 0 || folder.Equals("texts", StringComparison.OrdinalIgnoreCase)
+            ? string.Empty : folder + "/";
+    }
+
+    private string CheckedPath(string relativePath)
+    {
+        string fragment = NormalizeSeparators(relativePath);
+        if (Path.IsPathRooted(fragment))
+            throw new ArgumentException("Требуется относительный путь.");
+
+        string root = TextsRoot;
+        string fullPath = Path.GetFullPath(Path.Combine(root, fragment));
+        string relative = Path.GetRelativePath(root, fullPath);
+        if (Path.IsPathRooted(relative) || relative == ".." ||
+            relative.StartsWith(".." + Path.DirectorySeparatorChar, StringComparison.Ordinal))
+            throw new ArgumentException("Путь выходит за пределы каталога текстов.");
+        return fullPath;
+    }
+
+    private string? ResolveRequestedFolder(TextInfoModel model)
+    {
+        string key = string.IsNullOrWhiteSpace(model.NewTextFolder)
+            ? nameof(TextInfoModel.FolderForText) : nameof(TextInfoModel.NewTextFolder);
+        try
+        {
+            string folder = NormalizeFolder(key == nameof(TextInfoModel.NewTextFolder)
+                ? model.NewTextFolder : model.FolderForText);
+            _ = CheckedPath(folder);
+            return folder;
+        }
+        catch (Exception ex) when (ex is ArgumentException or IOException or NotSupportedException)
+        {
+            ModelState.AddModelError(key, "Недопустимое имя каталога.");
+            return null;
+        }
+    }
+
+    private bool EnsureNewFolder(TextInfoModel model, string folder)
+    {
+        if (string.IsNullOrWhiteSpace(model.NewTextFolder))
+            return true;
+
+        try
+        {
+            System.IO.Directory.CreateDirectory(CheckedPath(folder));
+            return true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+        {
+            ModelState.AddModelError(nameof(TextInfoModel.NewTextFolder), "Не удалось создать каталог.");
+            return false;
+        }
+    }
+
+    private bool CopyLegacyFilesToFolder(TextInfoModel existing, string newFolder)
+    {
+        string oldFolder = NormalizeFolder(existing.FolderForText);
+        if (oldFolder.Equals(newFolder, StringComparison.OrdinalIgnoreCase))
+            return true;
+
+        var created = new List<string>();
+        try
+        {
+            var copies = new List<(string Source, string Target)>();
+            foreach (var name in new[] { existing.TxtFileName, existing.HtmlFileName })
+            {
+                if (string.IsNullOrWhiteSpace(name))
+                    continue;
+
+                var fileName = name.Replace('\\', '/').TrimStart('/');
+                var source = CheckedPath(oldFolder + fileName);
+                var target = CheckedPath(newFolder + fileName);
+
+                if (!System.IO.File.Exists(source) || source.Equals(target, StringComparison.OrdinalIgnoreCase))
+                    continue;
+                if (System.IO.File.Exists(target))
+                {
+                    ModelState.AddModelError(nameof(TextInfoModel.FolderForText),
+                        "В выбранной папке уже есть одноимённый файл. Перезапись запрещена.");
+                    return false;
+                }
+                copies.Add((source, target));
+            }
+
+            foreach (var (source, target) in copies)
+            {
+                System.IO.Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+                // CreateNew исключает перезапись даже при одновременном запросе.
+                using var input = System.IO.File.OpenRead(source);
+                using var output = new FileStream(target, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+                created.Add(target);
+                input.CopyTo(output);
+            }
+
+            return true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+        {
+            foreach (var path in created)
+            {
+                try { System.IO.File.Delete(path); }
+                catch (IOException) { }
+                catch (UnauthorizedAccessException) { }
+            }
+            ModelState.AddModelError(nameof(TextInfoModel.FolderForText),
+                "Не удалось скопировать резервные файлы в новую папку. Исходные файлы сохранены.");
+            return false;
         }
     }
 

@@ -157,7 +157,8 @@ services.AddDbContextPool<SiteDbContext>(options =>
 {
     options.UseSqlServer(configuration.GetConnectionString("ShevkunenkoSitePAPA") ?? throw new InvalidOperationException("Connection string 'ShevkunenkoSitePAPA' not found."));
 
-    if (environment.IsDevelopment())
+    if (environment.IsDevelopment() &&
+                !ShevkunenkoSite.Services.TextFileImportCommand.IsRequested(args))
     {
         options.EnableSensitiveDataLogging(true);
     }
@@ -203,6 +204,25 @@ services.AddScoped<ImageSitemapService>();
 #region Configure the HTTP request pipeline
 
 WebApplication app = builder.Build();
+
+#region Импорт txt и html файлов в базу данных
+
+if (ShevkunenkoSite.Services.TextFileImportCommand.IsRequested(args))
+{
+    try
+    {
+        System.Environment.ExitCode =
+            await ShevkunenkoSite.Services.TextFileImportCommand.RunAsync(app, args);
+    }
+    finally
+    {
+        await app.DisposeAsync();
+    }
+
+    return;
+}
+
+#endregion
 
 #region Обработка ошибок
 
