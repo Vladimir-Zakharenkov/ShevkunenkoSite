@@ -1,5 +1,3 @@
-using ShevkunenkoSite.Services.Extensions;
-
 namespace ShevkunenkoSite.Controllers;
 
 public class ArticlesController(
