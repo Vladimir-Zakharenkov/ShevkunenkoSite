@@ -1,4 +1,4 @@
-﻿// Ignore Spelling: Pdf
+// Ignore Spelling: Pdf
 
 namespace ShevkunenkoSite.Models.DataModels;
 
@@ -28,7 +28,7 @@ public class BooksAndArticlesModel
 
     #endregion
 
-    #region Обложка книги
+    #region Обложка книги или картинка для статьи
 
     [Display(Name = "Обложка книги :")]
     public Guid? ImageFileModelId { get; set; }

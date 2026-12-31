@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.AspNetCore.Mvc.Rendering;
 
 namespace ShevkunenkoSite.Areas.Admin.Controllers;
 
@@ -15,33 +15,223 @@ public class BooksAndArticlesController
 {
     #region Список книг и статей
 
-    public async Task<IActionResult> Index(string? searchString, int pageNumber = 1)
+    [HttpGet]
+    public async Task<IActionResult> Index(
+        string? searchString,
+        int pageNumber = 1,
+        bool pageCard = false)
     {
-        var allBooksAndArticles = await bookContext.BooksAndArticles.ToListAsync();
+        CancellationToken cancellationToken = HttpContext.RequestAborted;
+        string search = searchString?.Trim() ?? string.Empty;
+        int itemsPerPage = Math.Max(1, DataConfig.NumberOfItemsPerPage);
 
-        if (!string.IsNullOrEmpty(searchString))
+        var query = bookContext.BooksAndArticles.AsNoTracking();
+
+        if (!string.IsNullOrEmpty(search))
         {
-            allBooksAndArticles = [.. allBooksAndArticles.BookSearch(searchString).OrderBy(book => book.CaptionOfText)];
+            // Те же три поля, что в BookSearch, и поиск подстроки без учёта регистра.
+            // COLLATE задаётся только для фильтра: схема БД не изменяется.
+            // Сравнение SQL Server лингвистическое, а не .NET OrdinalIgnoreCase.
+            const string searchCollation = "Cyrillic_General_100_CI_AS";
+
+            query = query.Where(book =>
+                EF.Functions.Collate(book.AuthorOfText, searchCollation).Contains(search)
+                || EF.Functions.Collate(book.BookDescription, searchCollation).Contains(search)
+                || EF.Functions.Collate(book.CaptionOfText, searchCollation).Contains(search));
         }
 
-        return View(new ItemsListViewModel
+        // Подсчёт, сортировка и выборка страницы выполняются в SQL Server
+        // как с поиском, так и без него.
+        int totalItems = await query.CountAsync(cancellationToken);
+        pageNumber = NormalizeBookPageNumber(pageNumber, totalItems, itemsPerPage);
+
+        var pageItems = await query
+            .OrderBy(book => book.CaptionOfText)
+            .ThenBy(book => book.BooksAndArticlesModelId)
+            .Skip((pageNumber - 1) * itemsPerPage)
+            .Take(itemsPerPage)
+            .ToListAsync(cancellationToken);
+
+        ItemsListViewModel itemList = new()
         {
-            AllBooksAndArticlesFiles = [..  allBooksAndArticles
-                     .Skip((pageNumber - 1) * DataConfig.NumberOfItemsPerPage)
-                     .Take(DataConfig.NumberOfItemsPerPage)],
-
-            #region Свойства PagingInfoViewModel
-
-            TotalItems = allBooksAndArticles.Count,
-
-            ItemsPerPage = DataConfig.NumberOfItemsPerPage,
-
+            AllBooksAndArticlesFiles = [.. pageItems],
+            TotalItems = totalItems,
+            ItemsPerPage = itemsPerPage,
             CurrentPage = pageNumber,
+            SearchString = search,
+            PageCard = pageCard
+        };
 
-            SearchString = searchString ?? string.Empty
+        if (pageCard)
+        {
+            await FillBookCardImagesAsync(pageItems, cancellationToken);
+        }
 
-            #endregion
-        });
+        // Ссылки Go нужны и в таблице Index, и в карточках BookCards.
+        await FillBookPublicLinksAsync(pageItems, cancellationToken);
+
+        return pageCard ? View("BookCards", itemList) : View(itemList);
+    }
+
+    private static int NormalizeBookPageNumber(
+        int pageNumber,
+        int totalItems,
+        int itemsPerPage)
+    {
+        // Даже при пустом результате CurrentPage = 1.
+        int totalPages = (int)Math.Max(
+            1L, ((long)totalItems + itemsPerPage - 1) / itemsPerPage);
+
+        return Math.Clamp(pageNumber, 1, totalPages);
+    }
+
+    /// <summary>
+    /// Загружает изображения только для режима карточек.
+    /// </summary>
+    private async Task FillBookCardImagesAsync(
+        List<BooksAndArticlesModel> pageItems,
+        CancellationToken cancellationToken)
+    {
+        if (pageItems.Count == 0)
+        {
+            return;
+        }
+
+        // Только обложки книг и картинки статей, плюс NoImage.
+        // Логотипы и сканы не используются как изображения карточек.
+        Guid[] imageIds = pageItems
+            .Select(book => book.ImageFileModelId)
+            .Where(id => id.HasValue && id.Value != Guid.Empty)
+            .Select(id => id.GetValueOrDefault())
+            .Append(DataConfig.NoImage)
+            .Distinct()
+            .ToArray();
+
+        var images = await imageContext.ImageFiles
+            .AsNoTracking()
+            .Where(image => imageIds.Contains(image.ImageFileModelId))
+            .ToDictionaryAsync(image => image.ImageFileModelId, cancellationToken);
+
+        ImageFileModel? FindImage(Guid? id)
+        {
+            return id.HasValue
+                && id.Value != Guid.Empty
+                && id.Value != DataConfig.NoImage
+                && images.TryGetValue(id.Value, out var image)
+                    ? image
+                    : null;
+        }
+
+        images.TryGetValue(DataConfig.NoImage, out var noImage);
+        ViewData["BookCardsNoImage"] = noImage;
+
+        foreach (var book in pageItems)
+        {
+            book.ImageFileModel = FindImage(book.ImageFileModelId);
+        }
+    }
+
+    /// <summary>
+    /// Формирует ссылки Go для обоих представлений.
+    /// Читает только метаданные текста, а не ClearText и HtmlText.
+    /// </summary>
+    private async Task FillBookPublicLinksAsync(
+        List<BooksAndArticlesModel> pageItems,
+        CancellationToken cancellationToken)
+    {
+        var publicLinks = new Dictionary<Guid, (int PageNumber, bool ScanOnly)>();
+        ViewData["BookCardsPublicLinks"] = publicLinks;
+
+        if (pageItems.Count == 0)
+        {
+            return;
+        }
+
+        // Первый существующий номер страницы (в том числе 0).
+        // Запрос выбирает только идентификаторы и номера страниц; большие тексты
+        // не попадают из SQL Server в память веб-приложения.
+        Guid[] bookIds = pageItems
+            .Select(book => book.BooksAndArticlesModelId)
+            .ToArray();
+
+        var firstPages = await textContext.Texts
+            .AsNoTracking()
+            .Where(text => text.BooksAndArticlesModelId.HasValue
+                && bookIds.Contains(text.BooksAndArticlesModelId.Value))
+            .GroupBy(text => text.BooksAndArticlesModelId)
+            .Select(group => new
+            {
+                BookId = group.Key,
+                FirstPage = group.Min(text =>
+                    text.SequenceNumber >= 0 ? text.SequenceNumber : null)
+            })
+            .ToDictionaryAsync(
+                item => item.BookId.GetValueOrDefault(),
+                item => item.FirstPage,
+                cancellationToken);
+
+        // Сканы проверяются только для перехода Go к статье без текста.
+        // В обоих режимах читаем исключительно идентификаторы, не изображения.
+        HashSet<Guid> availableScanIds = [];
+
+        Guid[] scanIds = pageItems
+            .Where(book =>
+                string.Equals(book.TypeOfText, "article", StringComparison.OrdinalIgnoreCase)
+                && book.NumberOfPages is >= 0
+                && !firstPages.ContainsKey(book.BooksAndArticlesModelId)
+                && book.ScanOfArticleId.HasValue
+                && book.ScanOfArticleId.Value != Guid.Empty
+                && book.ScanOfArticleId.Value != DataConfig.NoImage)
+            .Select(book => book.ScanOfArticleId.GetValueOrDefault())
+            .Distinct()
+            .ToArray();
+
+        if (scanIds.Length > 0)
+        {
+            availableScanIds = (await imageContext.ImageFiles
+                .AsNoTracking()
+                .Where(image => scanIds.Contains(image.ImageFileModelId))
+                .Select(image => image.ImageFileModelId)
+                .ToListAsync(cancellationToken))
+                .ToHashSet();
+        }
+
+        foreach (var book in pageItems)
+        {
+            bool isArticle = string.Equals(book.TypeOfText, "article",
+                StringComparison.OrdinalIgnoreCase);
+
+            bool isBook = string.Equals(book.TypeOfText, "book",
+                StringComparison.OrdinalIgnoreCase);
+
+            if (!isArticle && !isBook)
+            {
+                continue;
+            }
+
+            if (firstPages.TryGetValue(book.BooksAndArticlesModelId, out int? firstPage))
+            {
+                if (firstPage is int startPage
+                    && (book.NumberOfPages.HasValue
+                        ? startPage <= book.NumberOfPages.Value
+                        : isBook))
+                {
+                    if (isArticle || !string.IsNullOrWhiteSpace(book.CaptionOfText))
+                    {
+                        publicLinks[book.BooksAndArticlesModelId] = (startPage, false);
+                    }
+                }
+            }
+            else if (isArticle
+                && book.NumberOfPages is >= 0
+                && book.ScanOfArticleId is Guid scanId
+                && availableScanIds.Contains(scanId))
+            {
+                // Публичный Articles.Article поддерживает scan=true
+                // для статьи без записей TextInfo.
+                publicLinks[book.BooksAndArticlesModelId] = (0, true);
+            }
+        }
     }
 
     #endregion
@@ -792,6 +982,7 @@ public class BooksAndArticlesController
             #region Инициализация экземпляра страницы
 
             BooksAndArticlesModel bookUpdate = await bookContext.BooksAndArticles
+                .AsTracking()
                 .FirstAsync(b => b.BooksAndArticlesModelId == editBook.BooksAndArticlesModelId);
 
             #endregion
@@ -802,79 +993,59 @@ public class BooksAndArticlesController
 
             #endregion
 
-            #region Изменить обложку для книги
+            #region Изменить обложку книги или картинку статьи
 
-            if (editBook.ImageFileModelId != Guid.Empty & editBook.CoverForBookFormFile == null)
+            // Выбранный файл имеет приоритет над значением выпадающего списка.
+            // Пустой file input не считается выбранным файлом.
+            if (editBook.CoverForBookFormFile is { Length: > 0 } coverFile)
             {
-                bookUpdate.ImageFileModelId = editBook.ImageFileModelId;
+                string fileName = coverFile.FileName;
+
+                if (!fileName.EndsWith(".webp", StringComparison.OrdinalIgnoreCase)
+                    && !fileName.EndsWith(".png", StringComparison.OrdinalIgnoreCase))
+                {
+                    ModelState.AddModelError(nameof(editBook.CoverForBookFormFile),
+                        $"Выбран некорректный файл «{fileName}»");
+
+                    FillEditBookSelectLists();
+                    return View(editBook);
+                }
+
+                // Используем GUID, возвращённый репозиторием, без повторного поиска
+                // только по WebImageFileName.
+                Guid? imageId = await imageContext.GetImageGuidByFileNameAsync(fileName);
+
+                if (!imageId.HasValue || imageId.Value == Guid.Empty)
+                {
+                    ModelState.AddModelError(nameof(editBook.CoverForBookFormFile),
+                        $"Добавьте картинку «{fileName}» в базу данных");
+
+                    FillEditBookSelectLists();
+                    return View(editBook);
+                }
+
+                bookUpdate.ImageFileModelId = imageId.Value;
+            }
+            else if (editBook.ImageFileModelId is Guid selectedImageId
+                     && selectedImageId != Guid.Empty)
+            {
+                // Сохраняем выбранную картинку независимо от типа текста.
+                if (!await imageContext.ImageFiles
+                    .AnyAsync(image => image.ImageFileModelId == selectedImageId))
+                {
+                    ModelState.AddModelError(nameof(editBook.ImageFileModelId),
+                        "Выбранная картинка отсутствует в базе данных");
+
+                    FillEditBookSelectLists();
+                    return View(editBook);
+                }
+
+                bookUpdate.ImageFileModelId = selectedImageId;
             }
             else
             {
-                if (editBook.CoverForBookFormFile != null)
-                {
-                    if (!(editBook.CoverForBookFormFile.FileName.EndsWith(".webp") || editBook.CoverForBookFormFile.FileName.EndsWith(".png")))
-                    {
-                        ModelState.AddModelError("CoverForBookFormFile", $"Выбран некорректный файл «{editBook.CoverForBookFormFile.FileName}»");
-
-                        #region ViewData
-
-                        // Список картинок сайта для обложки
-                        ViewData["ImageFiles"] = new SelectList(imageContext.ImageFiles.OrderBy(orderImage => orderImage.ImageCaption), "ImageFileModelId", "ImageCaption");
-
-                        // Список картинок сайта для логотипа
-                        ViewData["LogoFiles"] = new SelectList(imageContext.ImageFiles.OrderBy(orderImage => orderImage.ImageCaption), "ImageFileModelId", "ImageCaption");
-
-                        // Список видео на сайте
-                        ViewData["VideoFiles"] = new SelectList(movieContext.MovieFiles.OrderBy(orderVideo => orderVideo.MovieCaption), "MovieFileModelId", "MovieCaption");
-
-                        // Список фильмов на сайте
-                        ViewData["FilmFiles"] = new SelectList(filmContext.FilmFiles.OrderBy(orderFilm => orderFilm.FilmCaption), "FilmFileModelId", "FilmCaptionCaption");
-
-                        #endregion
-
-                        return View(editBook);
-                    }
-
-                    if (bookUpdate.TypeOfText == "article")
-                    {
-                        bookUpdate.ImageFileModelId = null;
-                    }
-                    else
-                    {
-                        if (await imageContext.GetImageGuidByFileNameAsync(editBook.CoverForBookFormFile.FileName) != Guid.Empty)
-                        {
-                            var imageFile = await imageContext.ImageFiles.FirstAsync(i => i.WebImageFileName == editBook.CoverForBookFormFile.FileName);
-
-                            bookUpdate.ImageFileModelId = imageFile.ImageFileModelId;
-                        }
-                        else
-                        {
-                            ModelState.AddModelError("CoverForBookFormFile", $"Добавьте картинку «{editBook.CoverForBookFormFile.FileName}» в базу данных");
-
-                            #region ViewData
-
-                            // Список картинок сайта для обложки
-                            ViewData["ImageFiles"] = new SelectList(imageContext.ImageFiles.OrderBy(orderImage => orderImage.ImageCaption), "ImageFileModelId", "ImageCaption");
-
-                            // Список картинок сайта для логотипа
-                            ViewData["LogoFiles"] = new SelectList(imageContext.ImageFiles.OrderBy(orderImage => orderImage.ImageCaption), "ImageFileModelId", "ImageCaption");
-
-                            // Список видео на сайте
-                            ViewData["VideoFiles"] = new SelectList(movieContext.MovieFiles.OrderBy(orderVideo => orderVideo.MovieCaption), "MovieFileModelId", "MovieCaption");
-
-                            // Список фильмов на сайте
-                            ViewData["FilmFiles"] = new SelectList(filmContext.FilmFiles.OrderBy(orderFilm => orderFilm.FilmCaption), "FilmFileModelId", "FilmCaptionCaption");
-
-                            #endregion
-
-                            return View(editBook);
-                        }
-                    }
-                }
-                else
-                {
-                    bookUpdate.ImageFileModelId = null;
-                }
+                // Пункт «Обложка не выбрана» (Guid.Empty) снимает привязку.
+                bookUpdate.ImageFileModelId = null;
             }
 
             #endregion
@@ -899,17 +1070,7 @@ public class BooksAndArticlesController
                     {
                         ModelState.AddModelError("LogoOfArticleFormFile", $"Выбран некорректный файл «{editBook.LogoOfArticleFormFile.FileName}»");
 
-                        // Список картинок сайта для обложки
-                        ViewData["ImageFiles"] = new SelectList(imageContext.ImageFiles.OrderBy(orderImage => orderImage.ImageCaption), "ImageFileModelId", "ImageCaption");
-
-                        // Список картинок сайта для логотипа
-                        ViewData["LogoFiles"] = new SelectList(imageContext.ImageFiles.OrderBy(orderImage => orderImage.ImageCaption), "ImageFileModelId", "ImageCaption");
-
-                        // Список видео на сайте
-                        ViewData["VideoFiles"] = new SelectList(movieContext.MovieFiles.OrderBy(orderVideo => orderVideo.MovieCaption), "MovieFileModelId", "MovieCaption");
-
-                        // Список фильмов на сайте
-                        ViewData["FilmFiles"] = new SelectList(filmContext.FilmFiles.OrderBy(orderFilm => orderFilm.FilmCaption), "FilmFileModelId", "FilmCaptionCaption");
+                        FillEditBookSelectLists();
 
                         return View(editBook);
                     }
@@ -984,17 +1145,7 @@ public class BooksAndArticlesController
                         {
                             ModelState.AddModelError("LogoOfArticleFormFile", $"Добавьте картинку «{editBook.LogoOfArticleFormFile.FileName}» в базу данных");
 
-                            // Список картинок сайта для обложки
-                            ViewData["ImageFiles"] = new SelectList(imageContext.ImageFiles.OrderBy(orderImage => orderImage.ImageCaption), "ImageFileModelId", "ImageCaption");
-
-                            // Список картинок сайта для логотипа
-                            ViewData["LogoFiles"] = new SelectList(imageContext.ImageFiles.OrderBy(orderImage => orderImage.ImageCaption), "ImageFileModelId", "ImageCaption");
-
-                            // Список видео на сайте
-                            ViewData["VideoFiles"] = new SelectList(movieContext.MovieFiles.OrderBy(orderVideo => orderVideo.MovieCaption), "MovieFileModelId", "MovieCaption");
-
-                            // Список фильмов на сайте
-                            ViewData["FilmFiles"] = new SelectList(filmContext.FilmFiles.OrderBy(orderFilm => orderFilm.FilmCaption), "FilmFileModelId", "FilmCaptionCaption");
+                            FillEditBookSelectLists();
 
                             return View(editBook);
                         }
@@ -1022,17 +1173,7 @@ public class BooksAndArticlesController
                     {
                         ModelState.AddModelError("ScanOfArticleFormFile", $"Выбран некорректный файл «{editBook.ScanOfArticleFormFile.FileName}»");
 
-                        // Список картинок сайта для обложки
-                        ViewData["ImageFiles"] = new SelectList(imageContext.ImageFiles.OrderBy(orderImage => orderImage.ImageCaption), "ImageFileModelId", "ImageCaption");
-
-                        // Список картинок сайта для логотипа
-                        ViewData["LogoFiles"] = new SelectList(imageContext.ImageFiles.OrderBy(orderImage => orderImage.ImageCaption), "ImageFileModelId", "ImageCaption");
-
-                        // Список видео на сайте
-                        ViewData["VideoFiles"] = new SelectList(movieContext.MovieFiles.OrderBy(orderVideo => orderVideo.MovieCaption), "MovieFileModelId", "MovieCaption");
-
-                        // Список фильмов на сайте
-                        ViewData["FilmFiles"] = new SelectList(filmContext.FilmFiles.OrderBy(orderFilm => orderFilm.FilmCaption), "FilmFileModelId", "FilmCaptionCaption");
+                        FillEditBookSelectLists();
 
                         return View(editBook);
                     }
@@ -1107,17 +1248,7 @@ public class BooksAndArticlesController
                         {
                             ModelState.AddModelError("ScanOfArticleFormFile", $"Добавьте картинку «{editBook.ScanOfArticleFormFile.FileName}» в базу данных");
 
-                            // Список картинок сайта для обложки
-                            ViewData["ImageFiles"] = new SelectList(imageContext.ImageFiles.OrderBy(orderImage => orderImage.ImageCaption), "ImageFileModelId", "ImageCaption");
-
-                            // Список картинок сайта для логотипа
-                            ViewData["LogoFiles"] = new SelectList(imageContext.ImageFiles.OrderBy(orderImage => orderImage.ImageCaption), "ImageFileModelId", "ImageCaption");
-
-                            // Список видео на сайте
-                            ViewData["VideoFiles"] = new SelectList(movieContext.MovieFiles.OrderBy(orderVideo => orderVideo.MovieCaption), "MovieFileModelId", "MovieCaption");
-
-                            // Список фильмов на сайте
-                            ViewData["FilmFiles"] = new SelectList(filmContext.FilmFiles.OrderBy(orderFilm => orderFilm.FilmCaption), "FilmFileModelId", "FilmCaptionCaption");
+                            FillEditBookSelectLists();
 
                             return View(editBook);
                         }
@@ -1145,17 +1276,7 @@ public class BooksAndArticlesController
                     {
                         ModelState.AddModelError("VideoForBookOrArticleFormFile", $"Выбран некорректный файл «{editBook.VideoForBookOrArticleFormFile.FileName}»");
 
-                        // Список картинок сайта для обложки
-                        ViewData["ImageFiles"] = new SelectList(imageContext.ImageFiles.OrderBy(orderImage => orderImage.ImageCaption), "ImageFileModelId", "ImageCaption");
-
-                        // Список картинок сайта для логотипа
-                        ViewData["LogoFiles"] = new SelectList(imageContext.ImageFiles.OrderBy(orderImage => orderImage.ImageCaption), "ImageFileModelId", "ImageCaption");
-
-                        // Список видео на сайте
-                        ViewData["VideoFiles"] = new SelectList(movieContext.MovieFiles.OrderBy(orderVideo => orderVideo.MovieCaption), "MovieFileModelId", "MovieCaption");
-
-                        // Список фильмов на сайте
-                        ViewData["FilmFiles"] = new SelectList(filmContext.FilmFiles.OrderBy(orderFilm => orderFilm.FilmCaption), "FilmFileModelId", "FilmCaptionCaption");
+                        FillEditBookSelectLists();
 
                         return View(editBook);
                     }
@@ -1173,17 +1294,7 @@ public class BooksAndArticlesController
                     {
                         ModelState.AddModelError("VideoForBookOrArticleFormFile", $"Файл видео «{editBook.VideoForBookOrArticleFormFile.FileName}» не найден в базе данных");
 
-                        // Список картинок сайта для обложки
-                        ViewData["ImageFiles"] = new SelectList(imageContext.ImageFiles.OrderBy(orderImage => orderImage.ImageCaption), "ImageFileModelId", "ImageCaption");
-
-                        // Список картинок сайта для логотипа
-                        ViewData["LogoFiles"] = new SelectList(imageContext.ImageFiles.OrderBy(orderImage => orderImage.ImageCaption), "ImageFileModelId", "ImageCaption");
-
-                        // Список видео на сайте
-                        ViewData["VideoFiles"] = new SelectList(movieContext.MovieFiles.OrderBy(orderVideo => orderVideo.MovieCaption), "MovieFileModelId", "MovieCaption");
-
-                        // Список фильмов на сайте
-                        ViewData["FilmFiles"] = new SelectList(filmContext.FilmFiles.OrderBy(orderFilm => orderFilm.FilmCaption), "FilmFileModelId", "FilmCaptionCaption");
+                        FillEditBookSelectLists();
 
                         return View(editBook);
                     }
@@ -1215,17 +1326,7 @@ public class BooksAndArticlesController
                     {
                         ModelState.AddModelError("FilmForBookOrArticleFormFile", $"Выбран некорректный файл «{editBook.FilmForBookOrArticleFormFile.FileName}»");
 
-                        // Список картинок сайта для обложки
-                        ViewData["ImageFiles"] = new SelectList(imageContext.ImageFiles.OrderBy(orderImage => orderImage.ImageCaption), "ImageFileModelId", "ImageCaption");
-
-                        // Список картинок сайта для логотипа
-                        ViewData["LogoFiles"] = new SelectList(imageContext.ImageFiles.OrderBy(orderImage => orderImage.ImageCaption), "ImageFileModelId", "ImageCaption");
-
-                        // Список видео на сайте
-                        ViewData["VideoFiles"] = new SelectList(movieContext.MovieFiles.OrderBy(orderVideo => orderVideo.MovieCaption), "MovieFileModelId", "MovieCaption");
-
-                        // Список фильмов на сайте
-                        ViewData["FilmFiles"] = new SelectList(filmContext.FilmFiles.OrderBy(orderFilm => orderFilm.FilmCaption), "FilmFileModelId", "FilmCaptionCaption");
+                        FillEditBookSelectLists();
 
                         return View(editBook);
                     }
@@ -1245,17 +1346,7 @@ public class BooksAndArticlesController
                     {
                         ModelState.AddModelError("FIlmForBookOrArticleFormFile", $"Файл видео «{editBook.FilmForBookOrArticleFormFile.FileName}» не найден в базе данных");
 
-                        // Список картинок сайта для обложки
-                        ViewData["ImageFiles"] = new SelectList(imageContext.ImageFiles.OrderBy(orderImage => orderImage.ImageCaption), "ImageFileModelId", "ImageCaption");
-
-                        // Список картинок сайта для логотипа
-                        ViewData["LogoFiles"] = new SelectList(imageContext.ImageFiles.OrderBy(orderImage => orderImage.ImageCaption), "ImageFileModelId", "ImageCaption");
-
-                        // Список видео на сайте
-                        ViewData["VideoFiles"] = new SelectList(movieContext.MovieFiles.OrderBy(orderVideo => orderVideo.MovieCaption), "MovieFileModelId", "MovieCaption");
-
-                        // Список фильмов на сайте
-                        ViewData["FilmFiles"] = new SelectList(filmContext.FilmFiles.OrderBy(orderFilm => orderFilm.FilmCaption), "FilmFileModelId", "FilmCaptionCaption");
+                        FillEditBookSelectLists();
 
                         return View(editBook);
                     }
@@ -1336,20 +1427,22 @@ public class BooksAndArticlesController
         }
         else
         {
-            // Список картинок сайта для обложки
-            ViewData["ImageFiles"] = new SelectList(imageContext.ImageFiles.OrderBy(orderImage => orderImage.ImageCaption), "ImageFileModelId", "ImageCaption");
-
-            // Список картинок сайта для логотипа
-            ViewData["LogoFiles"] = new SelectList(imageContext.ImageFiles.OrderBy(orderImage => orderImage.ImageCaption), "ImageFileModelId", "ImageCaption");
-
-            // Список видео на сайте
-            ViewData["VideoFiles"] = new SelectList(movieContext.MovieFiles.OrderBy(orderVideo => orderVideo.MovieCaption), "MovieFileModelId", "MovieCaption");
-
-            // Список фильмов на сайте
-            ViewData["VideoFiles"] = new SelectList(filmContext.FilmFiles.OrderBy(orderFilm => orderFilm.FilmCaption), "FilmFileModelId", "FilmCaptionCaption");
+            FillEditBookSelectLists();
 
             return View(editBook);
         }
+    }
+
+    // Повторно заполняем списки при возврате формы с ошибками.
+    private void FillEditBookSelectLists()
+    {
+        ViewData["ImageFiles"] = new SelectList(imageContext.ImageFiles.OrderBy(orderImage => orderImage.ImageCaption), "ImageFileModelId", "ImageCaption");
+
+        ViewData["LogoFiles"] = new SelectList(imageContext.ImageFiles.OrderBy(orderImage => orderImage.ImageCaption), "ImageFileModelId", "ImageCaption");
+
+        ViewData["VideoFiles"] = new SelectList(movieContext.MovieFiles.OrderBy(orderVideo => orderVideo.MovieCaption), "MovieFileModelId", "MovieCaption");
+
+        ViewData["FilmFiles"] = new SelectList(filmContext.FilmFiles.OrderBy(orderFilm => orderFilm.FilmCaption), "FilmFileModelId", "FilmCaption");
     }
 
     #endregion

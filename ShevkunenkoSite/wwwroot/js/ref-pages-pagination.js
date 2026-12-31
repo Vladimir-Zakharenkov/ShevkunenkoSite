@@ -13,10 +13,10 @@ function initRefPagination() {
         panel.className = "bg-dark-subtle my-4 block-shadow d-print-none";
         const heading = document.createElement("h2");
         heading.className = "text_shadow fs-3 p-0 mb-0 text-center";
-        heading.textContent = "страницы связанных материалов";
+        heading.textContent = "страницы";
         const nav = document.createElement("nav");
         nav.className = "d-flex flex-wrap justify-content-center align-items-center p-2 mx-auto my-3";
-        nav.setAttribute("aria-label", "Страницы связанных материалов");
+        nav.setAttribute("aria-label", "Страницы");
         const info = document.createElement("div");
         info.className = "small text-center text-secondary pb-2";
         info.setAttribute("aria-live", "polite");

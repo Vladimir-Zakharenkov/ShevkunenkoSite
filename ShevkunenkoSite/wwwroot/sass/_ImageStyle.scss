@@ -1,4 +1,4 @@
-﻿.adp90_img {
+.adp90_img {
     width: 90%;
     border-radius: 1rem;
 }
@@ -23,9 +23,16 @@ img {
     }
 }
 
-.imageref:hover {
+.imageref:hover,
+.article-print-action:hover .imageref,
+.article-print-button:focus-visible + .article-print-icon .imageref {
     border-color: rgba(194, 10, 41, 0.9);
     opacity: .9;
+}
+
+.article-print-button {
+    z-index: 1;
+    cursor: pointer;
 }
 
 .setimage_border {

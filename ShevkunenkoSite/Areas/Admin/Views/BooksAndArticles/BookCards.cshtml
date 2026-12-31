@@ -1,0 +1,253 @@
+@using ShevkunenkoSite.Models.DataModels
+@using System.Collections.Generic
+
+@model ItemsListViewModel
+
+@{
+    const string btn = "btn py-0 px-1 m-1 rounded-1 width50px block-shadow text-nowrap";
+    bool hasSearch = !string.IsNullOrWhiteSpace(Model.SearchString);
+    bool showPagination = Model.ItemsPerPage > 0 && Model.TotalItems > Model.ItemsPerPage;
+
+    var noImage = ViewData["BookCardsNoImage"] as ImageFileModel;
+    var publicLinks = ViewData["BookCardsPublicLinks"]
+        as Dictionary<Guid, (int PageNumber, bool ScanOnly)>
+        ?? new Dictionary<Guid, (int PageNumber, bool ScanOnly)>();
+}
+
+@* Значение строки поиска *@
+@if (hasSearch)
+{
+    <div class="row mb-0">
+        <p class="col-12 fs-5 text-primary">
+            Поиск по строке: <span class="text-black text_shadow">@Model.SearchString</span>
+        </p>
+    </div>
+}
+
+@* Количество книг и статей *@
+<div>
+    @if (Model.TotalItems == 0)
+    {
+        <div class="row">
+            <div class="col text-center p-2">
+                <p class="fs-5 text_shadow mb-0">
+                    @(hasSearch ? "По вашему запросу книги и статьи не найдены" : "В базе данных нет книг и статей")
+                </p>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="row">
+            <div class="col-12 text-center mb-0">
+                <p class="fs-5 text-primary mb-0">
+                    Количество книг (статей):&nbsp;
+                    <span class="text-black text_shadow">@Model.TotalItems</span>
+                </p>
+            </div>
+        </div>
+    }
+    <hr class="liniya" />
+</div>
+
+@* Добавить - Список - Поиск *@
+<div class="row">
+    <div class="col-12 col-md-6 col-lg-4">
+
+        <a asp-area="Admin"
+           asp-controller="BooksAndArticles"
+           asp-action="AddBook"
+           class="btn btn-outline-danger block-shadow py-1 mt-2 me-3 minwidth100px"
+           title="добавить книгу (статью)">
+            Добавить
+        </a>
+
+        <a asp-area="Admin"
+           asp-controller="BooksAndArticles"
+           asp-action="Index"
+           asp-route-searchString="@Model.SearchString"
+           asp-route-pageNumber="@Model.CurrentPage"
+           asp-route-pageCard="false"
+           class="btn btn-outline-primary block-shadow py-1 mt-2 minwidth100px"
+           title="список книг и статей">
+            Список
+        </a>
+
+    </div>
+
+    <hr class="col-12 w-75 mt-3 d-md-none mx-auto" />
+
+    <div class="col-12 col-md-6 col-lg-8 mb-2">
+        <form method="get"
+              asp-area="Admin"
+              asp-controller="BooksAndArticles"
+              asp-action="Index"
+              class="text-center text-md-end mt-md-2">
+
+            <input asp-for="SearchString"
+                   class="d-inline-block align-middle mt-1 w-50"
+                   type="text"
+                   aria-label="Поиск книг и статей" />
+
+            <input type="hidden" name="pageCard" value="true" />
+            <input type="hidden" name="pageNumber" value="1" />
+
+            <input class="btn btn-outline-success block-shadow py-1 me-md-3"
+                   type="submit"
+                   value="Поиск"
+                   title="поиск книг и статей" />
+        </form>
+    </div>
+
+    <hr class="liniya" />
+</div>
+
+@* Разбивка на страницы *@
+@if (showPagination)
+{
+    <div pagination="@Model"></div>
+}
+
+@* Карточки книг и статей *@
+<div class="row row-cols-2 row-cols-sm-3 row-cols-md-4 row-cols-lg-5 row-cols-xl-7 row-cols-xxl-8 g-2 justify-content-center">
+
+    @foreach (var book in Model.AllBooksAndArticlesFiles ?? [])
+    {
+        bool isArticle = string.Equals(book.TypeOfText, "article", StringComparison.OrdinalIgnoreCase);
+        bool isBook = string.Equals(book.TypeOfText, "book", StringComparison.OrdinalIgnoreCase);
+        string caption = string.IsNullOrWhiteSpace(book.CaptionOfText)
+            ? "Название не задано"
+            : book.CaptionOfText;
+        string typeLabel = isArticle ? "Статья" : isBook ? "Книга" : "Текст";
+
+        // Для книг и статей — только основное изображение или NoImage.
+        var cardImage = book.ImageFileModel ?? noImage;
+
+        <div class="col">
+            <div class="card h-100 me-1 mb-1 p-1 block-shadow borderforitem"
+                 title="@caption">
+
+                <a asp-area="Admin"
+                   asp-controller="BooksAndArticles"
+                   asp-action="DetailsBook"
+                   asp-route-bookId="@book.BooksAndArticlesModelId"
+                   class="d-block text-decoration-none"
+                   aria-label="@($"Информация: {caption}")">
+
+                    @* Одинаковая высота обложек, без обрезки и растягивания изображений. *@
+                    <div class="ratio rounded-3 overflow-hidden bg-light"
+                         style="--bs-aspect-ratio: 145.28%;">
+
+                        @if (cardImage != null)
+                        {
+                            <vc:view-image image-item="@cardImage"
+                                           css-class="card-img-top h-100 object-fit-contain rounded-3"
+                                           icon-type="webicon300" />
+                        }
+                        else
+                        {
+                            <div class="d-flex justify-content-center align-items-center text-muted text-center p-2">
+                                Нет изображения
+                            </div>
+                        }
+
+                    </div>
+                </a>
+
+                <div class="card-body p-1 mt-2 block-shadow cardBodyBg">
+                    <p class="text-secondary small mb-1">@typeLabel</p>
+
+                    @if (string.IsNullOrWhiteSpace(book.CaptionOfText))
+                    {
+                        <p class="card-title lh-1 text-danger fontadaptive my-1">@caption</p>
+                    }
+                    else
+                    {
+                        <p class="card-title lh-sm fontadaptive my-1">@caption</p>
+                    }
+
+                    @if (!string.IsNullOrWhiteSpace(book.AuthorOfText))
+                    {
+                        <p class="small lh-sm text-secondary mb-1">@book.AuthorOfText</p>
+                    }
+                    else if (isArticle && !string.IsNullOrWhiteSpace(book.Publisher))
+                    {
+                        <p class="small lh-sm text-secondary mb-1">@book.Publisher</p>
+                    }
+                </div>
+
+                <div class="card-footer text-muted p-1">
+                    <hr class="liniya" />
+
+                    <div class="d-flex flex-wrap justify-content-center">
+
+                        <a asp-area="Admin"
+                           asp-controller="BooksAndArticles"
+                           asp-action="DetailsBook"
+                           asp-route-bookId="@book.BooksAndArticlesModelId"
+                           class="@btn btn-outline-info"
+                           title="подробно">
+                            Info
+                        </a>
+
+                        <a asp-area="Admin"
+                           asp-controller="BooksAndArticles"
+                           asp-action="EditBook"
+                           asp-route-bookId="@book.BooksAndArticlesModelId"
+                           class="@btn btn-outline-dark"
+                           title="редактировать">
+                            Edit
+                        </a>
+
+                        <a asp-area="Admin"
+                           asp-controller="BooksAndArticles"
+                           asp-action="DeleteBook"
+                           asp-route-bookId="@book.BooksAndArticlesModelId"
+                           class="@btn btn-outline-danger"
+                           title="удалить">
+                            Del
+                        </a>
+
+                        @if (publicLinks.TryGetValue(book.BooksAndArticlesModelId, out var target))
+                        {
+                            if (isArticle)
+                            {
+                                <a asp-area=""
+                                   asp-controller="Articles"
+                                   asp-action="Article"
+                                   asp-route-articleId="@book.BooksAndArticlesModelId"
+                                   asp-route-pageNumber="@target.PageNumber"
+                                   asp-route-scan="@target.ScanOnly"
+                                   class="@btn btn-outline-primary"
+                                   title="читать статью">
+                                    Go
+                                </a>
+                            }
+                            else if (isBook)
+                            {
+                                <a asp-area=""
+                                   asp-controller="Books"
+                                   asp-action="Book"
+                                   asp-route-bookCaption="@(book.CaptionOfText.Replace(' ', '-'))"
+                                   asp-route-pageNumber="@target.PageNumber"
+                                   class="@btn btn-outline-primary"
+                                   title="читать книгу">
+                                    Go
+                                </a>
+                            }
+                        }
+
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    }
+
+</div>
+
+@* Разбивка на страницы *@
+@if (showPagination)
+{
+    <div pagination="@Model"></div>
+}

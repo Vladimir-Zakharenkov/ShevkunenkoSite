@@ -1,4 +1,4 @@
-﻿@media print {
+@media print {
     .h1_print {
         color: #000 !important;
         font-size: 20pt !important;
@@ -11,6 +11,19 @@
     p {
         color: #000; /* Черный цвет текста */
     }
+}
+
+/* Заголовок статьи */
+/*  - hyphens: none — запрещает перенос слов по слогам.
+    - word-break: normal — сохраняет целостность слов.
+    - overflow-wrap: normal — запрещает принудительный разрыв слова.
+    - text-wrap: balance — распределяет слова между строками заголовка более равномерно.
+*/
+.article-headline {
+    hyphens: none;
+    word-break: normal;
+    overflow-wrap: normal;
+    text-wrap: balance;
 }
 
 @media screen {
@@ -138,7 +151,7 @@ p {
 // Краткое описание на выпадающем окне
 #descr {
     font-size: 1rem;
-    color:teal;
+    color: teal;
     text-shadow: rgba(194, 10, 41, 0.6) 0px 0px 0px;
 }
 

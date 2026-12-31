@@ -1,11 +1,11 @@
-﻿@model BooksAndArticlesModel
+@model BooksAndArticlesModel
 
 @{
     string cssForLabel = "col-form-label text-primary fs-5 me-2";
     string cssButton = "btn minwidth100px m-2 block-shadow";
 }
 
-<h1 class="@(Model.TypeOfText =="book" ? "fs-3 text_shadow" : "d-none")">
+<h1 class="@(Model.TypeOfText == "book" ? "fs-3 text_shadow" : "d-none")">
 
     Информация о книге
 
@@ -98,90 +98,87 @@
             </div>
 
             @* Обложка для книги *@
-            @if (Model.TypeOfText == "book")
-            {
-                <div class="accordion-item mt-2 block-shadow">
+            <div class="accordion-item mt-2 block-shadow">
 
-                    @* заголовок группы «Обложка для книги» *@
-                    <h2 id="headingCoverForBook" class="accordion-header">
+                @* Заголовок группы «Обложка для книги» *@
+                <h2 id="headingCoverForBook" class="accordion-header">
 
-                        <button class="accordion-button collapsed py-0 stranicy"
-                                type="button"
-                                data-bs-toggle="collapse"
-                                data-bs-target="#CoverForBook"
-                                aria-expanded="true"
-                                aria-controls="CoverForBook">
+                    <button class="accordion-button collapsed py-0 stranicy"
+                            type="button"
+                            data-bs-toggle="collapse"
+                            data-bs-target="#CoverForBook"
+                            aria-expanded="true"
+                            aria-controls="CoverForBook">
 
-                            <span class="form-label fs-5">
-                                Обложка книги :
-                            </span>
+                        <span class="form-label fs-5">
+                            Обложка книги :
+                        </span>
 
-                        </button>
+                    </button>
 
-                    </h2>
+                </h2>
 
-                    @* обложка для книги *@
-                    <div id="CoverForBook"
-                         class="accordion-collapse collapse"
-                         aria-labelledby="headingCoverForBook"
-                         data-bs-parent="#accordionDetailsArticle">
+                @* Обложка для книги *@
+                <div id="CoverForBook"
+                     class="accordion-collapse collapse"
+                     aria-labelledby="headingCoverForBook"
+                     data-bs-parent="#accordionDetailsArticle">
 
-                        <div class="accordion-body text-indent-0 text-center">
+                    <div class="accordion-body text-indent-0 text-center">
 
-                            <div>
+                        <div>
 
-                                <label asp-for="ImageFileModelId" class="@cssForLabel"></label>
+                            <label asp-for="ImageFileModelId" class="@cssForLabel"></label>
 
-                                @if (Model.ImageFileModel != null)
+                            @if (Model.ImageFileModel != null)
+                            {
+                                <a asp-area="Admin"
+                                   asp-controller="ImageInfo"
+                                   asp-action="DetailsImage"
+                                   asp-route-imageid="@Model.ImageFileModelId"
+                                   class="d-block mx-auto maxwidth300px block-shadow imageref"
+                                   title="информация о картинке"
+                                   onclick="this.target='_blank'">
+
+                                    <vc:view-image image-id="@Model.ImageFileModelId"
+                                                   css-class="w-100"
+                                                   icon-type="webimage" />
+
+                                </a>
+
+                                @if (!string.IsNullOrEmpty(Model.ImageFileModel.WebImageFileName))
                                 {
-                                    <a asp-area="Admin"
-                                       asp-controller="ImageInfo"
-                                       asp-action="DetailsImage"
-                                       asp-route-imageid="@Model.ImageFileModelId"
-                                       class="d-block mx-auto maxwidth300px block-shadow imageref"
-                                       title="информация о картинке"
-                                       onclick="this.target='_blank'">
+                                    <p class="text_shadow my-2 fluid-font-size">
 
-                                        <vc:view-image image-id="@Model.ImageFileModelId"
-                                                       css-class="w-100"
-                                                       icon-type="webimage" />
-
-                                    </a>
-
-                                    @if (!string.IsNullOrEmpty(Model.ImageFileModel.WebImageFileName))
-                                    {
-                                        <p class="text_shadow my-2 fluid-font-size">
-
-                                            @Model.ImageFileModel.ImagePath/@Model.ImageFileModel.WebImageFileName
-
-                                        </p>
-                                    }
-                                    else
-                                    {
-                                        <p class="text_shadow my-2 fluid-font-size">
-
-                                            @Model.ImageFileModel.ImagePath/@Model.ImageFileModel.ImageFileName
-
-                                        </p>
-                                    }
-                                }
-                                else
-                                {
-                                    <p class="text-center fluid-font-size text-bg-danger">
-
-                                        обложка для книги не выбрана
+                                        @Model.ImageFileModel.ImagePath/@Model.ImageFileModel.WebImageFileName
 
                                     </p>
                                 }
+                                else
+                                {
+                                    <p class="text_shadow my-2 fluid-font-size">
 
-                            </div>
+                                        @Model.ImageFileModel.ImagePath/@Model.ImageFileModel.ImageFileName
+
+                                    </p>
+                                }
+                            }
+                            else
+                            {
+                                <p class="text-center fluid-font-size text-bg-danger">
+
+                                    обложка для книги не выбрана
+
+                                </p>
+                            }
 
                         </div>
 
                     </div>
 
                 </div>
-            }
+
+            </div>
 
             @* Издатель книги (статьи) *@
             <div class="accordion-item mt-2 block-shadow">

@@ -1,7 +1,7 @@
-﻿@model TextInfoModel
+@model TextInfoModel
 
 @{
-	string cssForLabel = "col-form-label text-primary fs-5 me-2";
+    string cssForLabel = "col-form-label text-primary fs-5 me-2";
 }
 
 <h1 class="fs-3 text_shadow">Изменить инфо о тексте</h1>
@@ -11,552 +11,541 @@
 @* Информация о связанной книге статье *@
 <div class="@(Model.BooksAndArticlesModelId != null ? "d-block mb-2" : "d-none")">
 
-	<p class="fs-4 text-center">
-		<span class="text-primary"> @(Model.BooksAndArticlesModel?.TypeOfText == "book" ? "Книга : " : "Статья : ")</span>
-		<span class="text_shadow">«@Model.BooksAndArticlesModel?.CaptionOfText»</span>
-		<br />
-		<span class="text-primary">Страница (текущая) : </span>
-		<span class="text_shadow">«@Model.SequenceNumber»</span>
-	</p>
+    <p class="fs-4 text-center">
+        <span class="text-primary"> @(Model.BooksAndArticlesModel?.TypeOfText == "book" ? "Книга : " : "Статья : ")</span>
+        <span class="text_shadow">«@Model.BooksAndArticlesModel?.CaptionOfText»</span>
+        <br />
+        <span class="text-primary">Страница (текущая) : </span>
+        <span class="text_shadow">«@Model.SequenceNumber»</span>
+    </p>
 
 </div>
 
 <div class="row">
 
-	<div class="col col-sm-11 col-lg-10 col-xl-9 col-xxl-7 mx-auto lay1">
+    <div class="col col-sm-11 col-lg-10 col-xl-9 col-xxl-7 mx-auto lay1">
 
-		<p class="form-text text-center">Редактирование сохраняется в БД. Пустое поле возвращает чтение резервного файла.</p>
-		<form method="post"
-			  asp-area="Admin"
-			  asp-controller="TextInfo"
-			  asp-action="EditText"
-			  enctype="multipart/form-data">
+        <p class="form-text text-center">Изменения сохраняются в БД и резервных файлах после нажатия «Сохранить».</p>
+        <form method="post"
+              asp-area="Admin"
+              asp-controller="TextInfo"
+              asp-action="EditText"
+              enctype="multipart/form-data">
 
-			<input asp-for="TextInfoModelId" type="hidden" />
+            <input asp-for="TextInfoModelId" type="hidden" />
 
-			@* Показ всех ошибок ввода данных *@
-			@if (Context.Request.Method == "POST")
-			{
-				<div asp-validation-summary="All" class="text-danger border border-top-0 border-danger mb-3"></div>
-			}
+            @* Показ всех ошибок ввода данных *@
+            @if (Context.Request.Method == "POST")
+            {
+                <div asp-validation-summary="All" class="text-danger border border-top-0 border-danger mb-3"></div>
+            }
 
-			@* данные по группам*@
-			<div id="accordionEditText" class="accordion">
+            @* данные по группам*@
+            <div id="accordionEditText" class="accordion">
 
-				@* папка файла *@
-				<div class="accordion-item mb-3 mt-2 block-shadow">
+                @* папка файла *@
+                <div class="accordion-item mb-3 mt-2 block-shadow">
 
-					@* заголовок группы «Папка файла» *@
-					<h2 id="headingFolderForTxtHtmlFile" class="accordion-header">
+                    @* заголовок группы «Папка файла» *@
+                    <h2 id="headingFolderForTxtHtmlFile" class="accordion-header">
 
-						<button class="accordion-button collapsed pb-1 stranicy"
-								type="button"
-								data-bs-toggle="collapse"
-								data-bs-target="#FolderForTextHtmlFile"
-								aria-expanded="true"
-								aria-controls="FolderForTextHtmlFile">
+                        <button class="accordion-button collapsed pb-1 stranicy"
+                                type="button"
+                                data-bs-toggle="collapse"
+                                data-bs-target="#FolderForTextHtmlFile"
+                                aria-expanded="true"
+                                aria-controls="FolderForTextHtmlFile">
 
-							<span class="form-label fs-5">Папка файлов :</span>
+                            <span class="form-label fs-5">Папка файлов :</span>
 
-						</button>
+                        </button>
 
-					</h2>
+                    </h2>
 
-					<div id="FolderForTextHtmlFile"
-						 class="accordion-collapse collapse"
-						 aria-labelledby="headingFolderForTxtHtmlFile"
-						 data-bs-parent="#accordionEditText">
+                    <div id="FolderForTextHtmlFile"
+                         class="accordion-collapse collapse"
+                         aria-labelledby="headingFolderForTxtHtmlFile"
+                         data-bs-parent="#accordionEditText">
 
-						<div class="accordion-body text-indent-0 text-center">
+                        <div class="accordion-body text-indent-0 text-center">
 
-							<label asp-for="TxtFileName" class="@cssForLabel"></label>
-							<br class="d-lg-none" />
-							<span class="text_shadow fs-5">@(string.IsNullOrEmpty(Model.TxtFileName) ? "нет файла" : Model.TxtFileName)</span>
+                            <label asp-for="TxtFileName" class="@cssForLabel"></label>
+                            <br class="d-lg-none" />
+                            <span class="text_shadow fs-5">@(string.IsNullOrEmpty(Model.TxtFileName) ? "нет файла" : Model.TxtFileName)</span>
 
-							<hr class="w-50 mx-auto" />
+                            <hr class="w-50 mx-auto" />
 
-							<label asp-for="HtmlFileName" class="@cssForLabel"></label>
-							<br class="d-lg-none" />
-							<span class="text_shadow fs-5">@(string.IsNullOrEmpty(Model.HtmlFileName) ? "нет файла" : Model.HtmlFileName)</span>
+                            <label asp-for="HtmlFileName" class="@cssForLabel"></label>
+                            <br class="d-lg-none" />
+                            <span class="text_shadow fs-5">@(string.IsNullOrEmpty(Model.HtmlFileName) ? "нет файла" : Model.HtmlFileName)</span>
 
-							<hr class="w-50 mx-auto" />
+                            <hr class="w-50 mx-auto" />
 
-							@* Папка файла*@
-							<div class="form-group mb-2">
+                            @* Папка файла*@
+                            <div class="form-group mb-2">
 
-								<label asp-for="FolderForText" class="@cssForLabel"></label>
+                                <label asp-for="FolderForText" class="@cssForLabel"></label>
 
-								<select asp-for="FolderForText"
-										asp-items="ViewBag.TextFileFolders"
-										class="col-12 col-sm-7 col-lg-6"
-										aria-describedby="FolderForTxtHtmlFileInputHelpBlock">
+                                <select asp-for="FolderForText"
+                                        asp-items="ViewBag.TextFileFolders"
+                                        class="col-12 col-sm-7 col-lg-6"
+                                        aria-describedby="FolderForTxtHtmlFileInputHelpBlock">
 
-									<option value="texts">texts</option>
+                                    <option value="texts">texts</option>
 
-								</select>
+                                </select>
 
-								<div id="FolderForTxtHtmlFileInputHelpBlock" class="form-text bg-light mt-sm-0">
+                                <div id="FolderForTxtHtmlFileInputHelpBlock" class="form-text bg-light mt-sm-0">
 
-									<span class="fs-6 text-success">выбрать каталог резервных файлов (при смене исходные файлы сохраняются)</span>
+                                    <span class="fs-6 text-success">выбрать каталог резервных файлов (при смене исходные файлы сохраняются)</span>
 
-								</div>
+                                </div>
 
-								<hr class="w-50 mx-auto" />
+                                <hr class="w-50 mx-auto" />
 
-								@if (Context.Request.Method == "POST")
-								{
-									<span asp-validation-for="FolderForText" class="text-danger"></span>
-								}
+                                @if (Context.Request.Method == "POST")
+                                {
+                                    <span asp-validation-for="FolderForText" class="text-danger"></span>
+                                }
 
-							</div>
+                            </div>
 
-							@* Новая папка*@
-							<div class="row g-2 justify-content-center">
+                            @* Новая папка*@
+                            <div class="row g-2 justify-content-center">
 
-								<label asp-for="NewTextFolder" class="@cssForLabel"></label>
+                                <label asp-for="NewTextFolder" class="@cssForLabel"></label>
 
-								<input asp-for="NewTextFolder"
-									   id="NewTextFolderInput"
-									   class="form-control fordetails maxwidth700px border border-1 border-primary mt-0"
-									   aria-describedby="NewTextFolderInputInputHelpBlock" />
+                                <input asp-for="NewTextFolder"
+                                       id="NewTextFolderInput"
+                                       class="form-control fordetails maxwidth700px border border-1 border-primary mt-0"
+                                       aria-describedby="NewTextFolderInputInputHelpBlock" />
 
-								<div id="NewTextFolderInputHelpBlock" class="form-text bg-light">
+                                <div id="NewTextFolderInputHelpBlock" class="form-text bg-light">
 
-									<span class="fs-6 text-success">новая папка</span>
+                                    <span class="fs-6 text-success">новая папка</span>
 
-								</div>
+                                </div>
 
-								@if (Context.Request.Method == "POST")
-								{
-									<span asp-validation-for="NewTextFolder" class="text-danger"></span>
-								}
+                                @if (Context.Request.Method == "POST")
+                                {
+                                    <span asp-validation-for="NewTextFolder" class="text-danger"></span>
+                                }
 
-							</div>
+                            </div>
 
-						</div>
+                        </div>
 
-					</div>
+                    </div>
 
-				</div>
+                </div>
 
-				@* описание текста *@
-				<div class="accordion-item mb-3 mt-2 block-shadow">
+                @* описание текста *@
+                <div class="accordion-item mb-3 mt-2 block-shadow">
 
-					@* заголовок группы «Описание текста» *@
-					<h2 id="headingTextDescription" class="accordion-header">
+                    @* заголовок группы «Описание текста» *@
+                    <h2 id="headingTextDescription" class="accordion-header">
 
-						<button class="accordion-button collapsed pb-1 stranicy"
-								type="button"
-								data-bs-toggle="collapse"
-								data-bs-target="#TextDescription"
-								aria-expanded="true"
-								aria-controls="TextDescription">
+                        <button class="accordion-button collapsed pb-1 stranicy"
+                                type="button"
+                                data-bs-toggle="collapse"
+                                data-bs-target="#TextDescription"
+                                aria-expanded="true"
+                                aria-controls="TextDescription">
 
-							<span class="form-label fs-5">Описание текста :</span>
+                            <span class="form-label fs-5">Описание текста :</span>
 
-						</button>
+                        </button>
 
-					</h2>
+                    </h2>
 
-					<div id="TextDescription"
-						 class="accordion-collapse collapse"
-						 aria-labelledby="headingTextDescription"
-						 data-bs-parent="#accordionEditText">
+                    <div id="TextDescription"
+                         class="accordion-collapse collapse"
+                         aria-labelledby="headingTextDescription"
+                         data-bs-parent="#accordionEditText">
 
-						<div class="accordion-body text-indent-0 text-center">
+                        <div class="accordion-body text-indent-0 text-center">
 
-							<label asp-for="TextDescription" class="@cssForLabel"></label>
+                            <label asp-for="TextDescription" class="@cssForLabel"></label>
 
-							<textarea id="TextDescriptionInput" class="form-control fordetails maxwidth80percent mx-auto"
-									  asp-for="TextDescription"
-									  rows="2"
-									  aria-describedby="TextDescriptionInputHelpBlock">
+                            <textarea id="TextDescriptionInput" class="form-control fordetails maxwidth80percent mx-auto"
+                                      asp-for="TextDescription"
+                                      rows="2"
+                                      aria-describedby="TextDescriptionInputHelpBlock">
 							</textarea>
 
-							<div id="TextDescriptionInputHelpBlock" class="form-text">
+                            <div id="TextDescriptionInputHelpBlock" class="form-text">
 
-								<span class="d-none d-sm-inline-block fs-6 text-success">тег «TextDescription» - </span>
-								<span class="fs-6 text-danger">обязательное поле</span>
+                                <span class="d-none d-sm-inline-block fs-6 text-success">тег «TextDescription» - </span>
+                                <span class="fs-6 text-danger">обязательное поле</span>
 
-							</div>
+                            </div>
 
-							<span asp-validation-for="TextDescription" class="text-danger"></span>
+                            <span asp-validation-for="TextDescription" class="text-danger"></span>
 
-						</div>
+                        </div>
 
-					</div>
+                    </div>
 
-				</div>
+                </div>
 
-				@* книга (статья) - номер страницы *@
-				<div class="accordion-item mb-3 mt-2 block-shadow">
+                @* книга (статья) - номер страницы *@
+                <div class="accordion-item mb-3 mt-2 block-shadow">
 
-					@* заголовок группы «Книга - Статья - Номер страницы» *@
-					<h2 id="headingBookForText" class="accordion-header">
+                    @* заголовок группы «Книга - Статья - Номер страницы» *@
+                    <h2 id="headingBookForText" class="accordion-header">
 
-						<button class="accordion-button collapsed py-0 stranicy"
-								type="button"
-								data-bs-toggle="collapse"
-								data-bs-target="#BookForText"
-								aria-expanded="true"
-								aria-controls="BookForText">
+                        <button class="accordion-button collapsed py-0 stranicy"
+                                type="button"
+                                data-bs-toggle="collapse"
+                                data-bs-target="#BookForText"
+                                aria-expanded="true"
+                                aria-controls="BookForText">
 
-							<span class="form-label fs-5">Книга - Страница :</span>
+                            <span class="form-label fs-5">Книга - Страница :</span>
 
-						</button>
+                        </button>
 
-					</h2>
+                    </h2>
 
-					<div id="BookForText"
-						 class="accordion-collapse collapse"
-						 aria-labelledby="headingBookForText"
-						 data-bs-parent="#accordionEditText">
+                    <div id="BookForText"
+                         class="accordion-collapse collapse"
+                         aria-labelledby="headingBookForText"
+                         data-bs-parent="#accordionEditText">
 
-						<div class="accordion-body text-indent-0 text-center">
+                        <div class="accordion-body text-indent-0 text-center">
 
-							@* Книга*@
-							<div class="form-group mb-2">
+                            @* Книга*@
+                            <div class="form-group mb-2">
 
-								<label asp-for="BooksAndArticlesModelId" class="@cssForLabel"></label>
+                                <label asp-for="BooksAndArticlesModelId" class="@cssForLabel"></label>
 
-								<select asp-for="BooksAndArticlesModelId"
-										asp-items="ViewBag.BooksAndArticles"
-										class="col-12 col-sm-7 col-lg-6"
-										aria-describedby="BookForTextInputHelpBlock">
+                                <select asp-for="BooksAndArticlesModelId"
+                                        asp-items="ViewBag.BooksAndArticles"
+                                        class="col-12 col-sm-7 col-lg-6"
+                                        aria-describedby="BookForTextInputHelpBlock">
 
-									<option value="">no-book</option>
+                                    <option value="">no-book</option>
 
-								</select>
+                                </select>
 
-								<div id="BookForTextInputHelpBlock" class="form-text bg-light mt-sm-0">
+                                <div id="BookForTextInputHelpBlock" class="form-text bg-light mt-sm-0">
 
-									<span class="fs-6 text-success">книга или статья</span>
+                                    <span class="fs-6 text-success">книга или статья</span>
 
-								</div>
+                                </div>
 
-								@if (Context.Request.Method == "POST")
-								{
-									<span asp-validation-for="BooksAndArticlesModelId" class="text-danger"></span>
-								}
+                                @if (Context.Request.Method == "POST")
+                                {
+                                    <span asp-validation-for="BooksAndArticlesModelId" class="text-danger"></span>
+                                }
 
-							</div>
+                            </div>
 
-							@* Номер по порядку*@
-							<div class="row g-2 justify-content-center mb-2">
+                            @* Номер по порядку*@
+                            <div class="row g-2 justify-content-center mb-2">
 
-								<div class="col-12 col-sm-auto">
+                                <div class="col-12 col-sm-auto">
 
-									<label asp-for="SequenceNumber" class="@cssForLabel"></label>
+                                    <label asp-for="SequenceNumber" class="@cssForLabel"></label>
 
-								</div>
+                                </div>
 
-								<div class="col-5 col-sm-3 col-lg-2">
+                                <div class="col-5 col-sm-3 col-lg-2">
 
-									<input asp-for="SequenceNumber" class="form-control" />
+                                    <input asp-for="SequenceNumber" class="form-control" />
 
-								</div>
+                                </div>
 
-								@if (Context.Request.Method == "POST")
-								{
-									<span asp-validation-for="SequenceNumber" class="text-danger"></span>
-								}
+                                @if (Context.Request.Method == "POST")
+                                {
+                                    <span asp-validation-for="SequenceNumber" class="text-danger"></span>
+                                }
 
-							</div>
+                            </div>
 
-						</div>
+                        </div>
 
-					</div>
+                    </div>
 
-				</div>
+                </div>
 
-				@* текст без разметки *@
-				<div class="accordion-item mb-3 mt-2 block-shadow">
+                @* текст без разметки *@
+                <div class="accordion-item mb-3 mt-2 block-shadow">
 
-					@* заголовок группы «Текст без разметки» *@
-					<h2 id="headingTextTxt" class="accordion-header">
+                    @* заголовок группы «Текст без разметки» *@
+                    <h2 id="headingTextTxt" class="accordion-header">
 
-						<button class="accordion-button collapsed pb-1 stranicy"
-								type="button"
-								data-bs-toggle="collapse"
-								data-bs-target="#TextTxt"
-								aria-expanded="true"
-								aria-controls="TextTxt">
+                        <button class="accordion-button collapsed pb-1 stranicy"
+                                type="button"
+                                data-bs-toggle="collapse"
+                                data-bs-target="#TextTxt"
+                                aria-expanded="true"
+                                aria-controls="TextTxt">
 
-							<span class="form-label fs-5">Текст TXT :</span>
+                            <span class="form-label fs-5">Текст TXT :</span>
 
-						</button>
+                        </button>
 
-					</h2>
+                    </h2>
 
-					<div id="TextTxt"
-						 class="accordion-collapse collapse"
-						 aria-labelledby="headingTextTxt"
-						 data-bs-parent="#accordionEditText">
+                    <div id="TextTxt"
+                         class="accordion-collapse collapse"
+                         aria-labelledby="headingTextTxt"
+                         data-bs-parent="#accordionEditText">
 
-						<div class="accordion-body text-indent-0 text-center">
+                        <div class="accordion-body text-indent-0 text-center">
 
-							<label asp-for="TxtFileName" class="col-form-label text-primary fs-5 me-2"></label>
-							<br class="d-sm-none" />
-							<span class="fs-5 text_shadow">@(string.IsNullOrEmpty(Model.TxtFileName) ? "нет файла" : Model.TxtFileName)</span>
-							<p class="fs-5 text-primary">(резервный файл: @Model.TxtFileSize байт)</p>
-@if (ViewData["ClearTextSource"] is string clearSourceName)
-{
-    <p class="text-success fs-6">Источник: @clearSourceName</p>
-}
+                            <label asp-for="TxtFileName" class="col-form-label text-primary fs-5 me-2"></label>
+                            <br class="d-sm-none" />
+                            <span class="fs-5 text_shadow">@(string.IsNullOrEmpty(Model.TxtFileName) ? "нет файла" : Model.TxtFileName)</span>
+                            <p class="fs-5 text-primary">(резервный файл: @Model.TxtFileSize байт)</p>
+                            @if (ViewData["ClearTextSource"] is string clearSourceName)
+                            {
+                                <p class="text-success fs-6">Источник: @clearSourceName</p>
+                            }
 
-							<textarea id="ClearTextInput" class="form-control fordetails fs-6 my-2 maxwidth90percent mx-auto"
-									  asp-for="ClearText"
-									  rows="10"
-									  aria-describedby="ClearTextInputHelpBlock">
+                            <textarea id="ClearTextInput" class="form-control fordetails fs-6 my-2 maxwidth90percent mx-auto"
+                                      asp-for="ClearText"
+                                      rows="10"
+                                      aria-describedby="ClearTextInputHelpBlock">
 								</textarea>
 
-							<div id="ClearTextInputHelpBlock" class="form-text">
-								<span class="d-none d-sm-inline-block fs-6 text-success">тег «ClearText» - </span>
-								<span class="fs-6 text-success">текст без разметки; сохраняется в БД</span>
-							</div>
+                            <div id="ClearTextInputHelpBlock" class="form-text">
+                                <span class="d-none d-sm-inline-block fs-6 text-success">тег «ClearText» - </span>
+                                <span class="fs-6 text-success">текст без разметки; сохраняется в БД</span>
+                            </div>
 
-							<span asp-validation-for="ClearText" class="text-danger"></span>
+                            <span asp-validation-for="ClearText" class="text-danger"></span>
 
-							<hr class="w-50 mx-auto" />
+                            <hr class="w-50 mx-auto" />
 
-							<div class="row g-2 justify-content-center">
+                            <div class="row g-2 justify-content-center">
 
-								<div class="col-auto">
-									<label asp-for="TxtFileFormFile" class="col-form-label text-primary fs-5 me-2"></label>
-								</div>
+                                <div class="col-auto">
+                                    <label asp-for="TxtFileFormFile" class="col-form-label text-primary fs-5 me-2"></label>
+                                </div>
 
-								<div class="col-auto text-start">
-									<input id="TxtFileFormFile" asp-for="TxtFileFormFile" accept=".txt" class="form-control" aria-describedby="TxtFileFormFileInputHelpBlock" />
-								</div>
+                                <div class="col-auto text-start">
+                                    <input id="TxtFileFormFile" asp-for="TxtFileFormFile" accept=".txt" class="form-control" aria-describedby="TxtFileFormFileInputHelpBlock" />
+                                </div>
 
-								<div id="TxtFileFormFileInputHelpBlock" class="form-text mt-2">
+                                <div id="TxtFileFormFileInputHelpBlock" class="form-text mt-2">
 
-									<span class="fs-6 text-success">импортировать TXT в БД вместо текста редактора</span>
+                                    <span class="fs-6 text-success">импортировать TXT в БД вместо текста редактора</span>
 
-								</div>
+                                </div>
 
-								@if (Context.Request.Method == "POST")
-								{
-									<span asp-validation-for="TxtFileFormFile" class="text-danger"></span>
-								}
+                                @if (Context.Request.Method == "POST")
+                                {
+                                    <span asp-validation-for="TxtFileFormFile" class="text-danger"></span>
+                                }
 
-							</div>
+                            </div>
 
-						</div>
+                        </div>
 
-					</div>
+                    </div>
 
-				</div>
+                </div>
 
-				@* текст с разметкой *@
-				<div class="accordion-item mb-3 mt-2 block-shadow">
+                @* текст с разметкой *@
+                <div class="accordion-item mb-3 mt-2 block-shadow">
 
-					@* заголовок группы «Текст с разметкой» *@
-					<h2 id="headingTextHtml" class="accordion-header">
+                    @* заголовок группы «Текст с разметкой» *@
+                    <h2 id="headingTextHtml" class="accordion-header">
 
-						<button class="accordion-button collapsed pb-1 stranicy"
-								type="button"
-								data-bs-toggle="collapse"
-								data-bs-target="#TextHtml"
-								aria-expanded="true"
-								aria-controls="TextHtml">
+                        <button class="accordion-button collapsed pb-1 stranicy"
+                                type="button"
+                                data-bs-toggle="collapse"
+                                data-bs-target="#TextHtml"
+                                aria-expanded="true"
+                                aria-controls="TextHtml">
 
-							<span class="form-label fs-5">Текст HTML :</span>
+                            <span class="form-label fs-5">Текст HTML :</span>
 
-						</button>
+                        </button>
 
-					</h2>
+                    </h2>
 
-					<div id="TextHtml"
-						 class="accordion-collapse collapse"
-						 aria-labelledby="headingTextHtml"
-						 data-bs-parent="#accordionEditText">
+                    <div id="TextHtml"
+                         class="accordion-collapse collapse"
+                         aria-labelledby="headingTextHtml"
+                         data-bs-parent="#accordionEditText">
 
-						<div class="accordion-body text-indent-0 text-center">
+                        <div class="accordion-body text-indent-0 text-center">
 
-							<label asp-for="HtmlFileName" class="col-form-label text-primary fs-5 me-2"></label>
-							<br class="d-sm-none" />
-							<span class="fs-5 text_shadow">@(string.IsNullOrEmpty(Model.HtmlFileName) ? "нет файла" : Model.HtmlFileName)</span>
-							<p class="fs-5 text-primary">(резервный файл: @Model.HtmlFileSize байт)</p>
-@if (ViewData["HtmlTextSource"] is string htmlSourceName)
-{
-    <p class="text-success fs-6">Источник: @htmlSourceName</p>
-}
+                            <label asp-for="HtmlFileName" class="col-form-label text-primary fs-5 me-2"></label>
+                            <br class="d-sm-none" />
+                            <span class="fs-5 text_shadow">@(string.IsNullOrEmpty(Model.HtmlFileName) ? "нет файла" : Model.HtmlFileName)</span>
+                            <p class="fs-5 text-primary">(резервный файл: @Model.HtmlFileSize байт)</p>
+                            @if (ViewData["HtmlTextSource"] is string htmlSourceName)
+                            {
+                                <p class="text-success fs-6">Источник: @htmlSourceName</p>
+                            }
 
-							@* вид текста до редактирования*@
-							<div>
+                            @* Текущее HTML-представление. Обновляется из HtmlTextInput без сохранения. *@
+                            <div>
+                                <div class="bookpages lay1">
+                                    <iframe id="TextHtmlPreview"
+                                            class="w-100 d-block border-0 height400"
+                                            style="height:400px;"
+                                            title="Предпросмотр HTML"
+                                            sandbox=""
+                                            referrerpolicy="no-referrer">
+                                    </iframe>
+                                    <noscript>Для предварительного просмотра необходимо включить JavaScript.</noscript>
+                                </div>
 
-								<div class="bookpages lay1">
+                                <div class="form-text mt-3">
+                                    <span class="fs-6 text-success">Предпросмотр текущего HTML (без сохранения)</span>
+                                </div>
+                                <hr class="w-50 mx-auto" />
+                            </div>
 
-									<div class="descr lay1 overflow-y-scroll height400">
+                            <div class="text-start mx-auto" style="max-width:95%;">
+                                <label for="HtmlTextInput" class="col-form-label text-primary fs-5">HTML-код</label>
+                                <textarea id="HtmlTextInput" asp-for="HtmlText" class="form-control fordetails fs-6 my-2"
+                                          rows="12" aria-describedby="HtmlTextInputHelpBlock"></textarea>
+                                <button id="TextHtmlOpenEditor" type="button" class="btn btn-outline-primary btn-sm my-2">
+                                    Открыть CKEditor
+                                </button>
+                                <div id="TextHtmlVisualPanel" class="d-none" hidden>
+                                    <div id="TextHtmlCkEditor"></div>
+                                    <div class="d-flex flex-wrap gap-2 mt-2">
+                                        <button id="TextHtmlApplyEditor" type="button" class="btn btn-outline-success btn-sm">
+                                            Применить и показать HTML
+                                        </button>
+                                        <button id="TextHtmlCancelEditor" type="button" class="btn btn-outline-secondary btn-sm">
+                                            Отменить изменения CKEditor
+                                        </button>
+                                    </div>
+                                </div>
+                                <div id="TextHtmlEditorStatus" class="form-text" role="status"></div>
+                                <div id="HtmlTextInputHelpBlock" class="form-text">
+                                    HTML сохраняется в БД и резервном файле. Визуальный редактор может изменить неподдерживаемые теги и атрибуты;
+                                    исходный код остаётся доступным.
+                                </div>
+                                <span asp-validation-for="HtmlText" class="text-danger"></span>
+                            </div>
 
-										@if (Context.Request.Method == "GET")
-                                    {
-                                        @Html.Raw(Model.HtmlText)
-                                    }
-                                    else
-                                    {
-                                        <p>Предпросмотр доступен после сохранения.</p>
-                                    }
+                            <hr class="w-50 mx-auto" />
 
-									</div>
+                            <div class="row g-2 justify-content-center">
 
-								</div>
+                                <div class="col-auto">
+                                    <label asp-for="HtmlFileFormFile" class="col-form-label text-primary fs-5 me-2"></label>
+                                </div>
 
-								<div class="form-text mt-3">
+                                <div class="col-auto text-start">
+                                    <input id="HtmlFileFormFile" asp-for="HtmlFileFormFile" accept=".html" class="form-control" aria-describedby="HtmlFileFormFileInputHelpBlock" />
+                                </div>
 
-									<span class="fs-6 text-success">вид текста до редактирования</span>
+                                <div id="HtmlFileFormFileInputHelpBlock" class="form-text mt-2">
 
-								</div>
+                                    <span class="fs-6 text-success">импортировать HTML в БД вместо текста редактора</span>
 
-								<hr class="w-50 mx-auto" />
+                                </div>
 
-							</div>
+                                @if (Context.Request.Method == "POST")
+                                {
+                                    <span asp-validation-for="HtmlFileFormFile" class="text-danger"></span>
+                                }
 
-							<div class="text-start mx-auto" style="max-width:95%;">
-    <label for="HtmlTextInput" class="col-form-label text-primary fs-5">HTML-код</label>
-    <textarea id="HtmlTextInput" asp-for="HtmlText" class="form-control fordetails fs-6 my-2"
-              rows="12" aria-describedby="HtmlTextInputHelpBlock"></textarea>
-    <button id="TextHtmlOpenEditor" type="button" class="btn btn-outline-primary btn-sm my-2">
-        Открыть CKEditor
-    </button>
-    <div id="TextHtmlVisualPanel" class="d-none" hidden>
-        <div id="TextHtmlCkEditor"></div>
-        <div class="d-flex flex-wrap gap-2 mt-2">
-            <button id="TextHtmlApplyEditor" type="button" class="btn btn-outline-success btn-sm">
-                Применить и показать HTML
-            </button>
-            <button id="TextHtmlCancelEditor" type="button" class="btn btn-outline-secondary btn-sm">
-                Отменить изменения CKEditor
-            </button>
-        </div>
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+                @* аудиофайл к тексту *@
+                <div class="accordion-item mb-3 mt-2 block-shadow">
+
+                    @* заголовок группы «Аудиофайл к тексту» *@
+                    <h2 id="headingAudioFileForText" class="accordion-header">
+
+                        <button class="accordion-button collapsed py-0 stranicy"
+                                type="button"
+                                data-bs-toggle="collapse"
+                                data-bs-target="#AudioFileForText"
+                                aria-expanded="true"
+                                aria-controls="AudioFileForText">
+
+                            <span class="form-label fs-5">Аудиофай по тексту :</span>
+
+                        </button>
+
+                    </h2>
+
+                    <div id="AudioFileForText"
+                         class="accordion-collapse collapse"
+                         aria-labelledby="headingAudioFileForText"
+                         data-bs-parent="#accordionEditText">
+
+                        <div class="accordion-body text-indent-0 text-center">
+
+                            @* Аудиофайл *@
+                            <div class="form-group mb-2">
+
+                                <label asp-for="AudioInfoModelId" class="@cssForLabel"></label>
+
+                                <select asp-for="AudioInfoModelId"
+                                        asp-items="ViewBag.AudioFiles"
+                                        class="col-12 col-sm-7 col-lg-6"
+                                        aria-describedby="AudioFileForTextIdInputHelpBlock">
+
+                                    <option value="">no-audio</option>
+
+                                </select>
+
+                                <div id="AudioFileForTextIdInputHelpBlock" class="form-text bg-light mt-sm-0">
+
+                                    <span class="fs-6 text-success">аудиофайл по тексту</span>
+
+                                </div>
+
+                                @if (Context.Request.Method == "POST")
+                                {
+                                    <span asp-validation-for="AudioInfoModelId" class="text-danger"></span>
+                                }
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+            @* Сохранить - Отменить *@
+            <div class="card-footer p-0 pb-2 mt-4 mx-auto maxwidth700px">
+
+                <button type="submit" class="btn btn-outline-success mt-2 me-2 text-center block-shadow"
+                        title="Сохранить">
+
+                    Сохранить
+
+                </button>
+
+                <a class="btn btn-outline-danger mt-2 block-shadow"
+                   asp-area="Admin"
+                   asp-controller="TextInfo"
+                   asp-action="DetailsText"
+                   asp-route-textId="@Model.TextInfoModelId"
+                   title="Отменить">
+
+                    Отменить
+
+                </a>
+
+            </div>
+
+        </form>
+
     </div>
-    <div id="TextHtmlEditorStatus" class="form-text" role="status"></div>
-    <div id="HtmlTextInputHelpBlock" class="form-text">
-        HTML сохраняется в БД. Визуальный редактор может изменить неподдерживаемые теги и атрибуты;
-        исходный код остаётся доступным.
-    </div>
-    <span asp-validation-for="HtmlText" class="text-danger"></span>
-</div>
-
-							<hr class="w-50 mx-auto" />
-
-							<div class="row g-2 justify-content-center">
-
-								<div class="col-auto">
-									<label asp-for="HtmlFileFormFile" class="col-form-label text-primary fs-5 me-2"></label>
-								</div>
-
-								<div class="col-auto text-start">
-									<input id="HtmlFileFormFile" asp-for="HtmlFileFormFile" accept=".html" class="form-control" aria-describedby="HtmlFileFormFileInputHelpBlock" />
-								</div>
-
-								<div id="HtmlFileFormFileInputHelpBlock" class="form-text mt-2">
-
-									<span class="fs-6 text-success">импортировать HTML в БД вместо текста редактора</span>
-
-								</div>
-
-								@if (Context.Request.Method == "POST")
-								{
-									<span asp-validation-for="HtmlFileFormFile" class="text-danger"></span>
-								}
-
-							</div>
-
-						</div>
-
-					</div>
-
-				</div>
-
-				@* аудиофайл к тексту *@
-				<div class="accordion-item mb-3 mt-2 block-shadow">
-
-					@* заголовок группы «Аудиофайл к тексту» *@
-					<h2 id="headingAudioFileForText" class="accordion-header">
-
-						<button class="accordion-button collapsed py-0 stranicy"
-								type="button"
-								data-bs-toggle="collapse"
-								data-bs-target="#AudioFileForText"
-								aria-expanded="true"
-								aria-controls="AudioFileForText">
-
-							<span class="form-label fs-5">Аудиофай по тексту :</span>
-
-						</button>
-
-					</h2>
-
-					<div id="AudioFileForText"
-						 class="accordion-collapse collapse"
-						 aria-labelledby="headingAudioFileForText"
-						 data-bs-parent="#accordionEditText">
-
-						<div class="accordion-body text-indent-0 text-center">
-
-							@* Аудиофайл *@
-							<div class="form-group mb-2">
-
-								<label asp-for="AudioInfoModelId" class="@cssForLabel"></label>
-
-								<select asp-for="AudioInfoModelId"
-										asp-items="ViewBag.AudioFiles"
-										class="col-12 col-sm-7 col-lg-6"
-										aria-describedby="AudioFileForTextIdInputHelpBlock">
-
-									<option value="">no-audio</option>
-
-								</select>
-
-								<div id="AudioFileForTextIdInputHelpBlock" class="form-text bg-light mt-sm-0">
-
-									<span class="fs-6 text-success">аудиофайл по тексту</span>
-
-								</div>
-
-								@if (Context.Request.Method == "POST")
-								{
-									<span asp-validation-for="AudioInfoModelId" class="text-danger"></span>
-								}
-
-							</div>
-
-						</div>
-
-					</div>
-
-				</div>
-
-			</div>
-
-			@* Сохранить - Отменить *@
-			<div class="card-footer p-0 pb-2 mt-4 mx-auto maxwidth700px">
-
-				<button type="submit" class="btn btn-outline-success mt-2 me-2 text-center block-shadow"
-						title="Сохранить">
-
-					Сохранить
-
-				</button>
-
-				<a class="btn btn-outline-danger mt-2 block-shadow"
-				   asp-area="Admin"
-				   asp-controller="TextInfo"
-				   asp-action="DetailsText"
-				   asp-route-textId="@Model.TextInfoModelId"
-				   title="Отменить">
-
-					Отменить
-
-				</a>
-
-			</div>
-
-		</form>
-
-	</div>
 
 </div>
 
@@ -565,4 +554,5 @@
     <script src="~/js/ckeditor5-text/ckeditor5.umd.js" asp-append-version="true"></script>
     <script src="~/js/ckeditor5-text/translations/ru.umd.js" asp-append-version="true"></script>
     <script src="~/js/text-info-editor.js" asp-append-version="true"></script>
+    <script src="~/js/text-info-preview.js" asp-append-version="true"></script>
 }

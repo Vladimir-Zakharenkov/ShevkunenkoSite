@@ -12156,6 +12156,19 @@ textarea.form-control-lg {
     color: #000; /* Черный цвет текста */
   }
 }
+/* Заголовок статьи */
+/*  - hyphens: none — запрещает перенос слов по слогам.
+    - word-break: normal — сохраняет целостность слов.
+    - overflow-wrap: normal — запрещает принудительный разрыв слова.
+    - text-wrap: balance — распределяет слова между строками заголовка более равномерно.
+*/
+.article-headline {
+  hyphens: none;
+  word-break: normal;
+  overflow-wrap: normal;
+  text-wrap: balance;
+}
+
 @media screen {
   .text_shadow {
     text-shadow: hsla(350, 90%, 40%, 0.6) 1px 2px 2px !important;
@@ -12350,9 +12363,16 @@ img {
     transition: all 0.3s ease-in-out;
   }
 }
-.imageref:hover {
+.imageref:hover,
+.article-print-action:hover .imageref,
+.article-print-button:focus-visible + .article-print-icon .imageref {
   border-color: rgba(194, 10, 41, 0.9);
   opacity: 0.9;
+}
+
+.article-print-button {
+  z-index: 1;
+  cursor: pointer;
 }
 
 .setimage_border {
@@ -13308,6 +13328,24 @@ img.maxwidth80px {
   padding-top: 1em;
 }
 
+/* Кадры вокруг статьи */
+.article-frames-scroll {
+  inset-inline: 5%;
+  scrollbar-gutter: stable both-edges;
+}
+
+@media (min-width: 768px) and (max-width: 1399.98px) {
+  .article-frames-scroll {
+    inset-inline: 2%;
+    scrollbar-width: thin;
+  }
+}
+/* Исключение пустой страницы в печатной версии */
+@media print {
+  .article_page .minheight900 {
+    min-height: 0 !important;
+  }
+}
 @media screen {
   .fotoplenka {
     background-size: 100% auto;

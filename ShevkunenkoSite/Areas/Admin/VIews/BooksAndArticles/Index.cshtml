@@ -1,4 +1,14 @@
-﻿@model ItemsListViewModel
+@using System.Collections.Generic
+
+@model ItemsListViewModel
+
+@{
+    const string btn = "btn py-0 px-1 m-1 rounded-1 width50px block-shadow text-nowrap";
+
+    var publicLinks = ViewData["BookCardsPublicLinks"]
+        as Dictionary<Guid, (int PageNumber, bool ScanOnly)>
+        ?? new Dictionary<Guid, (int PageNumber, bool ScanOnly)>();
+}
 
 @* Значение строки поиска *@
 <div>
@@ -24,7 +34,7 @@
             <div class="col text-center p-2">
 
                 <p class="fs-5 text_shadow mb-0">
-                    В базе данных нет книг и статей
+                    @(string.IsNullOrWhiteSpace(Model.SearchString) ? "В базе данных нет книг и статей" : "По вашему запросу книги и статьи не найдены")
                 </p>
 
             </div>
@@ -50,27 +60,35 @@
 
 </div>
 
-@* Добавить книгу (статью) - Поиск текста *@
+@* Добавить книгу (статью) - Иконки - Поиск *@
 <div class="row">
 
-    <div class="col-12 col-md-3">
+    <div class="col-12 col-md-6 col-lg-4">
 
-        <a class="btn btn-outline-danger block-shadow py-1 mt-2"
+        <a class="btn btn-outline-danger block-shadow py-1 mt-2 me-3 minwidth100px"
            asp-area="Admin"
            asp-controller="BooksAndArticles"
            asp-action="AddBook"
            title="добавить книгу (статью)">
-
             Добавить
+        </a>
 
+        <a asp-area="Admin"
+           asp-controller="BooksAndArticles"
+           asp-action="Index"
+           asp-route-searchString="@Model.SearchString"
+           asp-route-pageCard="true"
+           asp-route-pageNumber="@Model.CurrentPage"
+           class="btn btn-outline-primary block-shadow py-1 mt-2 minwidth100px"
+           title="иконки книг и статей">
+            Иконки
         </a>
 
     </div>
 
     <hr class="col-12 w-75 mt-3 d-md-none mx-auto" />
 
-    <div class="col-12 col-md-9 mb-2">
-
+    <div class="col-12 col-md-6 col-lg-8 mb-2">
         <form method="get"
               class="text-center text-md-end mt-md-2"
               asp-area="Admin"
@@ -79,15 +97,17 @@
 
             <input asp-for="SearchString"
                    class="d-inline-block align-middle mt-1 w-50"
-                   type="text" />
+                   type="text"
+                   aria-label="Поиск книг и статей" />
+
+            <input type="hidden" name="pageCard" value="false" />
+            <input type="hidden" name="pageNumber" value="1" />
 
             <input class="btn btn-outline-success block-shadow py-1 me-md-3"
                    type="submit"
                    value="Поиск"
                    title="поиск книг (статей)" />
-
         </form>
-
     </div>
 
     <hr class="liniya" />
@@ -122,16 +142,16 @@
                     {
                         <tr class="text-start">
 
-							<td scope="col" class="d-none d-md-table-cell col-md-4 col-xl-2 text-start text_shadow">@book.AuthorOfText</td>
+                            <td scope="col" class="d-none d-md-table-cell col-md-4 col-xl-2 text-start text_shadow">@book.AuthorOfText</td>
 
                             <td scope="col" class="col-8 col-md-5 col-xl-3 text-start text_shadow">@book.CaptionOfText</td>
 
-							<td scope="col" class="d-none d-xl-table-cell col-xl-4 col-xxl-5 text-start text_shadow">@book.BookDescription</td>
+                            <td scope="col" class="d-none d-xl-table-cell col-xl-4 col-xxl-5 text-start text_shadow">@book.BookDescription</td>
 
-                            @* Кнопки Информация - Изменить - Удалить*@
+                            @* Кнопки Информация - Изменить - Удалить - Читать *@
                             <td scope="col" class="col-4 col-md-3 col-xxl-2 align-content-center text-center">
 
-                                <a class="btn btn-outline-primary p-1 m-1 block-shadow"
+                                <a class="@btn btn-outline-primary"
                                    asp-area="Admin"
                                    asp-controller="BooksAndArticles"
                                    asp-action="DetailsBook"
@@ -142,7 +162,7 @@
 
                                 </a>
 
-                                <a class="btn btn-outline-success p-1 m-1 block-shadow"
+                                <a class="@btn btn-outline-success"
                                    asp-area="Admin"
                                    asp-controller="BooksAndArticles"
                                    asp-action="EditBook"
@@ -153,7 +173,7 @@
 
                                 </a>
 
-                                <a class="btn btn-outline-danger p-1 m-1 block-shadow"
+                                <a class="@btn btn-outline-danger"
                                    asp-area="Admin"
                                    asp-controller="BooksAndArticles"
                                    asp-action="DeleteBook"
@@ -164,6 +184,34 @@
 
                                 </a>
 
+                                @if (publicLinks.TryGetValue(book.BooksAndArticlesModelId, out var target))
+                                {
+                                    if (string.Equals(book.TypeOfText, "article", StringComparison.OrdinalIgnoreCase))
+                                    {
+                                        <a asp-area=""
+                                           asp-controller="Articles"
+                                           asp-action="Article"
+                                           asp-route-articleId="@book.BooksAndArticlesModelId"
+                                           asp-route-pageNumber="@target.PageNumber"
+                                           asp-route-scan="@target.ScanOnly"
+                                           class="@btn btn-outline-primary"
+                                           title="читать статью">
+                                            Go
+                                        </a>
+                                    }
+                                    else if (string.Equals(book.TypeOfText, "book", StringComparison.OrdinalIgnoreCase))
+                                    {
+                                        <a asp-area=""
+                                           asp-controller="Books"
+                                           asp-action="Book"
+                                           asp-route-bookCaption="@(book.CaptionOfText.Replace(' ', '-'))"
+                                           asp-route-pageNumber="@target.PageNumber"
+                                           class="@btn btn-outline-primary"
+                                           title="читать книгу">
+                                            Go
+                                        </a>
+                                    }
+                                }
                             </td>
 
                         </tr>
@@ -180,7 +228,7 @@
 </div>
 
 @* Разбивка на страницы *@
-@if (Model.TotalItems > DataConfig.NumberOfItemsPerPage)
+@if (Model.ItemsPerPage > 0 && Model.TotalItems > Model.ItemsPerPage)
 {
-        <div pagination="@Model"></div>
+    <div pagination="@Model"></div>
 }

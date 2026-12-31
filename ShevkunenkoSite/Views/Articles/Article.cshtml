@@ -1,382 +1,393 @@
-﻿@model ArticleViewModel
+@using System.Globalization
+@using ShevkunenkoSite.Models.DataModels
 
-<article class="mx-auto fluid-font-size" itemscope itemtype="http://schema.org/Article">
+@model ArticleViewModel
 
-    <meta itemprop="author" content="@Model.BookOrArticle.AuthorOfText" />
-    <meta itemprop="url" content="https://@Context.Request.Host@Context.Request.Path@Context.Request.QueryString">
-    <meta itemprop="publisher" content="@Model.BookOrArticle.Publisher">
-    <meta itemprop="datePublished dateModified" content="@Model.BookOrArticle.DateOfPublication.ToString("yyyy-MM-ddTHH:mm:ssZ")">
-    <meta itemprop="description" content="@Model.BookOrArticle.BookDescription">
+@{
+    var article = Model.BookOrArticle;
+    bool isScan = Model.Scan == true;
 
-    @* Выбор картинки для статьи *@
-    <span itemprop="image" itemscope itemtype="http://schema.org/ImageObject">
-        @if (Model.BookOrArticle.ScanOfArticle != null)
+    // Название того альбома, из которого контроллер действительно выбрал кадры.
+    string? filmFramesAlbumCaption = ViewData["FilmFramesAlbumCaption"] as string;
+    bool showFilmFrames = !string.IsNullOrWhiteSpace(filmFramesAlbumCaption);
+
+    var scanImage = article.ScanOfArticle;
+    var logoImage = article.LogoOfArticle;
+    var articleImage = scanImage ?? logoImage ?? Model.PageInfo.ImageFileModel;
+    bool hasText = !string.IsNullOrWhiteSpace(Model.HtmlText);
+
+    string origin = $"{Context.Request.Scheme}://{Context.Request.Host}";
+    string articleUrl = $"{origin}{Context.Request.PathBase}{Context.Request.Path}{Context.Request.QueryString}";
+
+    int? pageNumber = Model.PageNumber;
+    bool hasPreviousPage = !isScan && pageNumber > 1;
+    bool hasNextPage = !isScan && pageNumber < article.NumberOfPages;
+
+    // Обе боковые колонки равномерно занимают свободную ширину рядом со статьёй.
+    async Task RenderFramesAsync(IEnumerable<ImageFileModel>? images, string side, string label)
+    {
+        var frames = images?.ToArray() ?? [];
+
+        <div id="articleFilmFrames@(side)"
+             class="col-md d-none d-md-block position-relative align-self-stretch d-print-none"
+             style="min-width: 0;">
+
+            @if (frames.Length > 0)
+            {
+                @* Адаптивная ширина зоны прокрутки задаётся классом article-frames-scroll в SCSS.
+                   Полоса прокрутки располагается с внешней стороны (ближе к фотоплёнке).
+                   Симметричный резерв для scrollbar сохраняет центрирование кадров. *@
+                <div class="article-frames-scroll position-absolute top-0 bottom-0 overflow-y-auto overflow-x-hidden px-1 @(isScan ? "mt-4" : "")"
+                     dir="@(side == "Left" ? "rtl" : "ltr")"
+                     tabindex="0"
+                     role="region"
+                     aria-label="@label">
+
+                    <div dir="ltr" class="px-1 px-xxl-2 py-2 d-flex flex-column gap-3">
+
+                        @foreach (var item in frames)
+                        {
+                            if (showFilmFrames)
+                            {
+                                <a asp-area=""
+                                   asp-controller="Films"
+                                   asp-action="FilmPhotoAlbum"
+                                   asp-route-imageId="@item.ImageFileModelId"
+                                   asp-route-filmCaption="@filmFramesAlbumCaption"
+                                   class="d-block w-100 mx-auto"
+                                   style="max-width: 300px;"
+                                   title="@item.ImageAltTitle">
+
+                                    <vc:view-image image-item="@item"
+                                                   css-class="block-shadow imageref"
+                                                   icon-type="webicon300AI"
+                                                   sizes="300px" />
+
+                                </a>
+                            }
+                            else
+                            {
+                                var imageFileName = !string.IsNullOrWhiteSpace(item.WebImageHDFileName)
+                                    ? item.WebImageHDFileName
+                                    : item.WebImageFileName;
+
+                                <a href="@item.ImagePath/@imageFileName"
+                                   class="d-block w-100 mx-auto"
+                                   style="max-width: 300px;"
+                                   title="@item.ImageAltTitle"
+                                   target="_blank"
+                                   rel="noopener">
+
+                                    <vc:view-image image-item="@item"
+                                                   css-class="block-shadow imageref"
+                                                   icon-type="webicon300"
+                                                   sizes="300px" />
+
+                                </a>
+                            }
+                        }
+
+                    </div>
+
+                </div>
+            }
+
+        </div>
+    }
+
+    // Единое содержимое панели действий вверху и внизу статьи.
+    async Task RenderArticleActionsAsync()
+    {
+        if (article.ScanOfArticleId != null)
         {
-            <meta itemprop="caption" content="@Model.BookOrArticle.ScanOfArticle.ImageCaption">
-            <link itemprop="contentUrl url" href="https://@Context.Request.Host@Model.BookOrArticle.ScanOfArticle.ImagePath/@Model.BookOrArticle.ScanOfArticle.WebImageFileName">
-            <link itemprop="thumbnailUrl" href="https://@Context.Request.Host@Model.BookOrArticle.ScanOfArticle.ImagePath/@Model.BookOrArticle.ScanOfArticle.WebIconFileName">
-            <meta itemprop="width" content="@Model.BookOrArticle.ScanOfArticle.WebImageWidth">
-            <meta itemprop="height" content="@Model.BookOrArticle.ScanOfArticle.WebImageHeight">
+            <a class="col-width-content me-2"
+               asp-area=""
+               asp-controller="Articles"
+               asp-action="Article"
+               asp-route-articleId="@article.BooksAndArticlesModelId"
+               asp-route-pageNumber="1"
+               asp-route-scan="true"
+               title="Скан статьи"
+               aria-label="Открыть скан статьи">
+
+                <vc:view-image image-id="123d2197-2305-41d5-5539-08dd63f54213"
+                               css-class="maxwidth40px block-shadow imageref d-print-none"
+                               icon-type="webicon100" />
+
+            </a>
         }
-        else if (Model.BookOrArticle.LogoOfArticle != null)
+
+        if (article.VideoForBookOrArticle != null)
         {
-            <meta itemprop="caption" content="@Model.BookOrArticle.LogoOfArticle.ImageCaption">
-            <link itemprop="contentUrl url" href="https://@Context.Request.Host@Model.BookOrArticle.LogoOfArticle.ImagePath/@Model.BookOrArticle.LogoOfArticle.WebImageFileName">
-            <link itemprop="thumbnailUrl" href="https://@Context.Request.Host@Model.BookOrArticle.LogoOfArticle.ImagePath/@Model.BookOrArticle.LogoOfArticle.WebIconFileName">
-            <meta itemprop="width" content="@Model.BookOrArticle.LogoOfArticle.WebImageWidth">
-            <meta itemprop="height" content="@Model.BookOrArticle.LogoOfArticle.WebImageHeight">
+            <a class="col-width-content me-2"
+               asp-area=""
+               asp-controller="AllVideo"
+               asp-action="Movie"
+               asp-route-movieId="@article.VideoForBookOrArticleId"
+               asp-route-pageOfSeries="true"
+               asp-route-videohosting="@article.VideoForBookOrArticle.MovieVkVideo"
+               title="Видео к статье"
+               aria-label="Открыть видео к статье">
+
+                <vc:view-image image-id="b386f45b-fc84-4748-bc75-08dd67cfc8ed"
+                               css-class="maxwidth40px block-shadow imageref d-print-none"
+                               icon-type="webicon100" />
+
+            </a>
+        }
+
+        if (article.FilmForBookOrArticle != null)
+        {
+            <a class="col-width-content me-2"
+               asp-area=""
+               asp-controller="Films"
+               asp-action="Film"
+               asp-route-filmCaption="@article.FilmForBookOrArticle.FilmCaption"
+               title="Фильм к статье"
+               aria-label="Открыть фильм, связанный со статьёй">
+
+                <vc:view-image image-id="b386f45b-fc84-4748-bc75-08dd67cfc8ed"
+                               css-class="maxwidth40px block-shadow imageref d-print-none"
+                               icon-type="webicon100" />
+
+            </a>
+        }
+
+        @* ViewImage выводит div, поэтому картинка и кнопка являются соседними элементами.
+           CSS возвращает красную рамку при наведении и клавиатурном фокусе. *@
+        <div class="article-print-action col-width-content position-relative align-self-start">
+
+            <button type="button"
+                    class="article-print-button position-absolute top-0 bottom-0 start-0 end-0 p-0 border-0 bg-transparent"
+                    onclick="window.print()"
+                    title="Распечатать страницу"
+                    aria-label="Распечатать страницу">
+            </button>
+
+            <div class="article-print-icon" aria-hidden="true">
+                <vc:view-image image-id="f271cf6f-a66e-4c55-9d5e-08dc1058c236"
+                               css-class="maxwidth40px block-shadow imageref d-print-none"
+                               icon-type="webicon100" />
+            </div>
+
+        </div>
+
+        if (pageNumber.HasValue)
+        {
+            <p class="col-width-content ms-auto text-primary nomstr fluid-font-size">
+                @pageNumber
+            </p>
+        }
+    }
+}
+
+<article class="mx-auto fluid-font-size" itemscope itemtype="https://schema.org/Article">
+
+    @* Микроразметка статьи *@
+    <link itemprop="url" href="@articleUrl" />
+    <meta itemprop="datePublished"
+          content="@article.DateOfPublication.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" />
+    <meta itemprop="description" content="@article.BookDescription" />
+
+    @if (!string.IsNullOrWhiteSpace(article.Publisher))
+    {
+        <span itemprop="publisher" itemscope itemtype="https://schema.org/Organization">
+            <meta itemprop="name" content="@article.Publisher" />
+        </span>
+    }
+
+    @* Приоритет изображения: скан, логотип, изображение страницы. *@
+    @if (articleImage != null)
+    {
+        <span itemprop="image" itemscope itemtype="https://schema.org/ImageObject">
+            <meta itemprop="caption" content="@articleImage.ImageCaption" />
+            <link itemprop="contentUrl url" href="@origin@articleImage.ImagePath/@articleImage.WebImageFileName" />
+            <link itemprop="thumbnailUrl" href="@origin@articleImage.ImagePath/@articleImage.WebIconFileName" />
+            <meta itemprop="width" content="@articleImage.WebImageWidth" />
+            <meta itemprop="height" content="@articleImage.WebImageHeight" />
+        </span>
+    }
+
+    @* Логотип статьи *@
+    @if (article.LogoOfArticleId != null)
+    {
+        if (article.UrlOfArticle != null)
+        {
+            <a href="@article.UrlOfArticle"
+               class="d-block maxwidth700px mx-auto block-shadow imageref"
+               title="Логотип издания"
+               target="_blank"
+               rel="noopener">
+
+                <vc:view-image image-id="@article.LogoOfArticleId"
+                               image-item="@logoImage"
+                               css-class="w-100 d-print"
+                               icon-type="webimage" />
+
+            </a>
         }
         else
         {
-            <meta itemprop="caption" content="@Model.PageInfo.ImageFileModel!.ImageCaption">
-            <link itemprop="contentUrl url" href="https://@Context.Request.Host@Model.PageInfo.ImageFileModel.ImagePath/@Model.PageInfo.ImageFileModel.WebImageFileName">
-            <link itemprop="thumbnailUrl" href="https://@Context.Request.Host@Model.PageInfo.ImageFileModel.ImagePath/@Model.PageInfo.ImageFileModel.WebIconFileName">
-            <meta itemprop="width" content="@Model.PageInfo.ImageFileModel.WebImageWidth">
-            <meta itemprop="height" content="@Model.PageInfo.ImageFileModel.WebImageHeight">
-        }
-    </span>
-
-    @* Логотип статьи *@
-    @if (Model.BookOrArticle.UrlOfArticle != null)
-    {
-        <a href="@Model.BookOrArticle.UrlOfArticle"
-           class="@(Model.BookOrArticle.LogoOfArticleId != null ? "d-block maxwidth700px mx-auto block-shadow imageref" : "d-none")"
-           title="логотип издания"
-           onclick="this.target='_blank'">
-
-            <vc:view-image image-id="@Model.BookOrArticle.LogoOfArticleId"
-                           css-class="w-100 d-print"
+            <vc:view-image image-id="@article.LogoOfArticleId"
+                           image-item="@logoImage"
+                           css-class="w-100 mx-auto maxwidth700px block-shadow d-block"
                            icon-type="webimage" />
-
-        </a>
-    }
-    else
-    {
-        <vc:view-image image-id="@Model.BookOrArticle.LogoOfArticleId"
-                       css-class="w-100 mx-auto maxwidth700px block-shadow @(Model.BookOrArticle.LogoOfArticleId != null ? "d-block" : "d-none")"
-                       icon-type="webimage" />
+        }
     }
 
+    @* Автор и заголовок статьи *@
+    <header class="d-block my-3 mx-auto maxwidth600px">
 
-    @* Заголовок статьи *@
-    <header itemprop="headline" class="d-block my-3 mx-auto maxwidth600px">
+        @if (!string.IsNullOrWhiteSpace(article.AuthorOfText))
+        {
+            <div itemprop="author" itemscope itemtype="https://schema.org/Person" class="lh-1">
+                <span itemprop="name" class="fs-3 text-primary d-inline-block mb-1 h1_print">
+                    @article.AuthorOfText
+                </span>
+            </div>
+        }
 
         <h1 class="lh-1">
-            <span itemprop="author" itemscope itemtype="https://schema.org/Person">
-                <span itemprop="name" class="fs-3 text-primary d-inline-block mb-1 h1_print">
-                    @Model.BookOrArticle.AuthorOfText
-                </span>
-                <span itemprop="url" class="d-none">
-                    https://@Context.Request.Host@Context.Request.Path@Context.Request.QueryString
-                </span>
+
+            <span itemprop="headline"
+                  class="fs-2 text_shadow h1_print article-headline">
+                @article.CaptionOfText
             </span>
-            <br />
-            <span itemprop="headline" class="fs-2 text_shadow h1_print">
-                @Model.BookOrArticle.CaptionOfText
-            </span>
+
         </h1>
 
     </header>
 
-    @* Статья *@
-    <div class="row">
+    @* Статья и боковые колонки *@
+    <div class="row mx-0 align-items-stretch">
 
-        @* Кадры слева *@
-        @if (Model.FramesAroundMainContent != null && Model.FramesAroundMainContent.FramesOnTheLeft != null && Model.FramesAroundMainContent.FramesOnTheLeft.Count() > 0)
-        {
-            <div class="col-2 mx-auto d-none d-md-block overflow-y-auto overflow-x-hidden height1000">
-
-                @foreach (var item in Model.FramesAroundMainContent.FramesOnTheLeft)
-                {
-                    <a href="@item.ImagePath/@(string.IsNullOrEmpty(item.WebImageHDFileName) == false ? item.WebImageHDFileName : item.WebImageFileName)"
-                       class=""
-                       title="@item.ImageAltTitle"
-                       onclick="this.target='_blank'">
-
-                        <vc:view-image image-id="@item.ImageFileModelId"
-                                       css-class="my-2 w-100 block-shadow imageref"
-                                       icon-type="webicon200" />
-
-                    </a>
-                }
-
-            </div>
-        }
-        else
-        {
-            <div class="col-2 d-none d-md-block"></div>
+        @{
+            await RenderFramesAsync(Model.FramesAroundMainContent?.FramesOnTheLeft,
+                "Left", "Изображения слева от статьи");
         }
 
-        @* Блок статьи *@
-        <div class="col col-md-8 article_page mx-auto paragraph block-shadow @(Model.Scan == true ? "mt-4 overflow-y-auto overflow-x-hidden height1000" : "")" itemprop="articleBody text">
+        <div class="col-12 col-md-8 article_page mx-auto paragraph block-shadow @(isScan ? "mt-4 overflow-y-auto overflow-x-hidden height1000" : "")">
 
-            @* Инфо вверху страницы *@
-            <div class="@(Model.Scan == true ? "d-none" : "d-flex mb-4 top_page d-print-none")">
+            @if (!isScan)
+            {
+                <div class="d-flex mb-4 top_page d-print-none">
+                    @{
+                        await RenderArticleActionsAsync();
+                    }
+                </div>
+            }
 
-                @* Скан статьи *@
-                @if (Model.BookOrArticle.ScanOfArticleId != null && Model.Scan != true)
+            @* articleBody относится только к тексту, а не к кнопкам и навигации. *@
+            <div class="minheight900" itemprop="@(isScan ? null : "articleBody")">
+
+                @if (isScan)
                 {
-                    <a class="col-width-content me-2"
-                       asp-area=""
-                       asp-controller="Articles"
-                       asp-action="Article"
-                       asp-route-articleId="@Model.BookOrArticle.BooksAndArticlesModelId"
-                       asp-route-pageNumber="1"
-                       asp-route-scan="true"
-                       title="скан статьи">
+                    if (scanImage != null)
+                    {
+                        <a href="@scanImage.ImagePath/@scanImage.WebImageFileName"
+                           title="Скан статьи"
+                           target="_blank"
+                           rel="noopener">
 
-                        <vc:view-image image-id="123d2197-2305-41d5-5539-08dd63f54213"
-                                       css-class="maxwidth40px block-shadow imageref d-print-none"
-                                       icon-type="webicon100" />
+                            <vc:view-image image-item="@scanImage"
+                                           css-class="adp90_img imageref"
+                                           icon-type="webimage" />
 
-                    </a>
-                }
-                
-                @* Видео к статье *@
-
-                @if (Model.BookOrArticle.VideoForBookOrArticle != null && Model.Scan != true)
-                {
-                    <a class="col-width-content me-2"
-                       asp-area=""
-                       asp-controller="AllVideo"
-                       asp-action="Movie"
-                       asp-route-movieId="@Model.BookOrArticle.VideoForBookOrArticleId"
-                       asp-route-pageOfSeries="true"
-                       asp-route-videohosting="@Model.BookOrArticle.VideoForBookOrArticle.MovieVkVideo"
-                       title="видео к статье">
-
-                        <vc:view-image image-id="b386f45b-fc84-4748-bc75-08dd67cfc8ed"
-                                       css-class="maxwidth40px block-shadow imageref d-print-none"
-                                       icon-type="webicon100" />
-
-                    </a>
-                }
-
-                @if (Model.BookOrArticle.FilmForBookOrArticle != null && Model.Scan != true)
-                {
-                    <a class="col-width-content me-2"
-                       asp-area=""
-                       asp-controller="Films"
-                       asp-action="Film"
-                       asp-route-filmCaption="@Model.BookOrArticle.FilmForBookOrArticle.FilmCaption"
-                       title="видео к статье">
-
-                        <vc:view-image image-id="b386f45b-fc84-4748-bc75-08dd67cfc8ed"
-                                       css-class="maxwidth40px block-shadow imageref d-print-none"
-                                       icon-type="webicon100" />
-
-                    </a>
-                }
-
-                @if (Model.Scan != true)
-                {
-                    <a class="col-width-content"
-                       href="javascript:window.print(); void 0;"
-                       title="распечатать страницу">
-
-                        <vc:view-image image-id="f271cf6f-a66e-4c55-9d5e-08dc1058c236"
-                                       css-class="maxwidth40px block-shadow imageref d-print-none"
-                                       icon-type="webicon100" />
-
-                    </a>
-
-                    <p class="col-width-content ms-auto text-primary nomstr fluid-font-size">
-
-                        @Model.PageNumber
-
-                    </p>
-                }
-
-            </div>
-
-            @* Текст статьи *@
-            <div class="minheight900">
-
-                @if (Model.Scan == true)
-                {
-                    <a href="@Model.BookOrArticle.ScanOfArticle!.ImagePath/@Model.BookOrArticle.ScanOfArticle.WebImageFileName"
-                       class=""
-                       title="скан статьи"
-                       onclick="this.target='_blank'">
-
-                        <vc:view-image image-id="@Model.BookOrArticle.ScanOfArticleId"
-                                       css-class="adp90_img imageref"
-                                       icon-type="" />
-
-                    </a>
+                        </a>
+                    }
+                    else
+                    {
+                        <p class="text-center">Скан статьи отсутствует.</p>
+                    }
                 }
                 else
                 {
+                    @* HTML должен быть доверенным содержимым из редактора статьи. *@
                     @Html.Raw(Model.HtmlText)
                 }
 
             </div>
 
-            @* Инфо внизу страницы *@
-            <footer class="@(Model.Scan == true ? "d-none" : "d-flex mt-3 footer_page d-print-none")">
-
-                @if (Model.BookOrArticle.ScanOfArticleId != null && Model.Scan != true)
-                {
-                    <a class="col-width-content me-2"
-                       asp-area=""
-                       asp-controller="Articles"
-                       asp-action="Article"
-                       asp-route-articleId="@Model.BookOrArticle.BooksAndArticlesModelId"
-                       asp-route-pageNumber="1"
-                       asp-route-scan="true"
-                       title="скан статьи">
-
-                        <vc:view-image image-id="123d2197-2305-41d5-5539-08dd63f54213"
-                                       css-class="maxwidth40px block-shadow imageref d-print-none"
-                                       icon-type="webicon100" />
-
-                    </a>
-                }
-
-                @if (Model.BookOrArticle.VideoForBookOrArticle != null && Model.Scan != true)
-                {
-                    <a class="col-width-content me-2"
-                       asp-area=""
-                       asp-controller="AllVideo"
-                       asp-action="Movie"
-                       asp-route-movieId="@Model.BookOrArticle.VideoForBookOrArticleId"
-                       asp-route-pageOfSeries="true"
-                       asp-route-videohosting="@Model.BookOrArticle.VideoForBookOrArticle.MovieVkVideo"
-                       title="видео к статье">
-
-                        <vc:view-image image-id="b386f45b-fc84-4748-bc75-08dd67cfc8ed"
-                                       css-class="maxwidth40px block-shadow imageref d-print-none"
-                                       icon-type="webicon100" />
-
-                    </a>
-                }
-
-                @if (Model.BookOrArticle.FilmForBookOrArticle != null && Model.Scan != true)
-                {
-                    <a class="col-width-content me-2"
-                       asp-area=""
-                       asp-controller="Films"
-                       asp-action="Film"
-                       asp-route-filmCaption="@Model.BookOrArticle.FilmForBookOrArticle.FilmCaption"
-                       title="видео к статье">
-
-                        <vc:view-image image-id="b386f45b-fc84-4748-bc75-08dd67cfc8ed"
-                                       css-class="maxwidth40px block-shadow imageref d-print-none"
-                                       icon-type="webicon100" />
-
-                    </a>
-                }
-
-                @if (Model.Scan != true)
-                {
-                    <a class="col-width-content"
-                       href="javascript:window.print(); void 0;"
-                       title="распечатать страницу">
-
-                        <vc:view-image image-id="f271cf6f-a66e-4c55-9d5e-08dc1058c236"
-                                       css-class="maxwidth40px block-shadow imageref d-print-none"
-                                       icon-type="webicon100" />
-
-                    </a>
-
-                    <p class="col-width-content ms-auto text-primary nomstr fluid-font-size">
-
-                        @Model.PageNumber
-
-                    </p>
-                }
-
-            </footer>
+            @if (!isScan)
+            {
+                <footer class="d-flex mt-3 footer_page d-print-none">
+                    @{
+                        await RenderArticleActionsAsync();
+                    }
+                </footer>
+            }
 
         </div>
 
-        @* Кадры справа *@
-        @if (Model.FramesAroundMainContent != null && Model.FramesAroundMainContent.FramesOnTheRight != null && Model.FramesAroundMainContent.FramesOnTheRight.Count() > 0)
-        {
-            <div class="col-2 mx-auto d-none d-md-block overflow-y-auto overflow-x-hidden height1000">
-
-                @foreach (var item in Model.FramesAroundMainContent.FramesOnTheRight)
-                {
-                    <a href="@item.ImagePath/@(string.IsNullOrEmpty(item.WebImageHDFileName) == false ? item.WebImageHDFileName : item.WebImageFileName)"
-                       class=""
-                       title="@item.ImageAltTitle"
-                       onclick="this.target='_blank'">
-
-                        <vc:view-image image-id="@item.ImageFileModelId"
-                                       css-class="my-2 w-100 block-shadow imageref"
-                                       icon-type="webicon200" />
-
-                    </a>
-                }
-
-            </div>
-        }
-        else
-        {
-            <div class="col-2 d-none d-md-block"></div>
+        @{
+            await RenderFramesAsync(Model.FramesAroundMainContent?.FramesOnTheRight,
+                "Right", "Изображения справа от статьи");
         }
 
     </div>
 
     @* Навигация по статье *@
-    <div class="col col-md-8 maxwidth700px mt-4 mb-0 mx-auto clearfix d-print-none">
+    @if (hasPreviousPage || hasNextPage || (isScan && hasText))
+    {
+        <nav class="col-12 col-md-8 maxwidth700px mt-4 mb-0 mx-auto d-flex align-items-center d-print-none"
+             aria-label="Навигация по статье">
 
-        @if (Model.PageNumber > 1 && Model.Scan != true)
-        {
-            <a class="btn btn-outline-primary py-0 float-start block-shadow"
-               asp-area=""
-               asp-controller="Articles"
-               asp-action="Article"
-               asp-route-articleId="@Model.BookOrArticle.BooksAndArticlesModelId"
-               asp-route-pageNumber="@(Model.PageNumber - 1)"
-               asp-route-scan="false"
-               title="предыдущая странице"
-               itemprop="url">
+            @if (hasPreviousPage)
+            {
+                <a class="btn btn-outline-primary py-0 me-auto block-shadow"
+                   asp-area=""
+                   asp-controller="Articles"
+                   asp-action="Article"
+                   asp-route-articleId="@article.BooksAndArticlesModelId"
+                   asp-route-pageNumber="@(pageNumber - 1)"
+                   asp-route-scan="false"
+                   title="Предыдущая страница"
+                   rel="prev">
 
-                &lt;&lt;
-                <span class="nomstr fluid-font-size">
-                    @(Model.PageNumber - 1)
-                </span>
+                    &lt;&lt;
+                    <span class="nomstr fluid-font-size">
+                        @(pageNumber - 1)
+                    </span>
 
-            </a>
-        }
+                </a>
+            }
 
-        @if (Model.Scan == true)
-        {
-            <a class="@(Model.HtmlText == null ? "d-none" : "btn btn-outline-primary py-1 mx-auto block-shadow")"
-               asp-area=""
-               asp-controller="Articles"
-               asp-action="Article"
-               asp-route-articleId="@Model.BookOrArticle.BooksAndArticlesModelId"
-               asp-route-pageNumber="1"
-               asp-route-scan="false"
-               title="текст статьи"
-               itemprop="url">
+            @if (isScan && hasText)
+            {
+                <a class="btn btn-outline-primary py-1 mx-auto block-shadow"
+                   asp-area=""
+                   asp-controller="Articles"
+                   asp-action="Article"
+                   asp-route-articleId="@article.BooksAndArticlesModelId"
+                   asp-route-pageNumber="1"
+                   asp-route-scan="false"
+                   title="Текст статьи">
 
-                <span>текст статьи</span>
+                    Текст статьи
 
-            </a>
-        }
+                </a>
+            }
 
-        @if (Model.PageNumber < Model.BookOrArticle.NumberOfPages && Model.Scan != true)
-        {
-            <a class="btn btn-outline-primary py-0 float-end block-shadow d-print-none"
-               asp-area=""
-               asp-controller="Articles"
-               asp-action="Article"
-               asp-route-articleId="@Model.BookOrArticle.BooksAndArticlesModelId"
-               asp-route-pageNumber="@(Model.PageNumber + 1)"
-               asp-route-scan="false"
-               title="следующая странице"
-               itemprop="url">
+            @if (hasNextPage)
+            {
+                <a class="btn btn-outline-primary py-0 ms-auto block-shadow"
+                   asp-area=""
+                   asp-controller="Articles"
+                   asp-action="Article"
+                   asp-route-articleId="@article.BooksAndArticlesModelId"
+                   asp-route-pageNumber="@(pageNumber + 1)"
+                   asp-route-scan="false"
+                   title="Следующая страница"
+                   rel="next">
 
-                <span class="nomstr fluid-font-size">
-                    @(Model.PageNumber + 1)  &gt;&gt;
-                </span>
+                    <span class="nomstr fluid-font-size">
+                        @(pageNumber + 1) &gt;&gt;
+                    </span>
 
-            </a>
-        }
+                </a>
+            }
 
-    </div>
+        </nav>
+    }
 
 </article>
