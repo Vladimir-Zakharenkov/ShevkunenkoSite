@@ -9,130 +9,283 @@ public partial class ArticlesController(
     ITextInfoRepository textContext,
     IPageInfoRepository pageContext,
     IImageFileRepository imageFileContext,
+    IFilmFileRepository filmContext,
     IWebHostEnvironment hostEnvironment) : Controller
 {
     public IActionResult Index() => View();
 
+    #region Страница статьи
+
     public async Task<IActionResult> Article(Guid? articleId, int? pageNumber, bool? scan)
     {
-        if (articleId != null
-            && await articleContext.BooksAndArticles.Where(article => article.BooksAndArticlesModelId == articleId).AnyAsync()
-            && pageNumber != null
-            && pageNumber > -1
-            && pageNumber <= articleContext.BooksAndArticles.First(article => article.BooksAndArticlesModelId == articleId).NumberOfPages)
+        if (articleId is not Guid id || id == Guid.Empty ||
+            pageNumber is not int number || number < 0)
         {
-            #region Если есть только скан
+            return RedirectToAction(nameof(Index));
+        }
 
-            if (!await textContext.Texts.Where(text => text.BooksAndArticlesModelId == articleId).AnyAsync() & scan == true)
+        CancellationToken cancellationToken = HttpContext.RequestAborted;
+
+        #region Экземпляр книги или статьи
+
+        // Загружаем запись один раз, вместе со связанным фильмом.
+        // Синхронный First() и дополнительный AnyAsync() не требуются.
+        var bookOrArticleItem = await articleContext.BooksAndArticles
+            .AsNoTracking()
+            .Include(article => article.LogoOfArticle)
+            .Include(article => article.ScanOfArticle)
+            .Include(article => article.VideoForBookOrArticle)
+            .Include(article => article.FilmForBookOrArticle)
+            .FirstOrDefaultAsync(article => article.BooksAndArticlesModelId == id,
+                cancellationToken);
+
+        if (bookOrArticleItem == null ||
+            bookOrArticleItem.NumberOfPages is not int lastPage ||
+            number > lastPage)
+        {
+            return RedirectToAction(nameof(Index));
+        }
+
+        #endregion
+
+        #region Текст страницы
+
+        var textForBookOrArticle = await textContext.Texts
+            .AsNoTracking()
+            .FirstOrDefaultAsync(text => text.BooksAndArticlesModelId == id &&
+                                        text.SequenceNumber == number,
+                cancellationToken);
+
+        if (textForBookOrArticle == null)
+        {
+            // Если у статьи вообще нет текстовых страниц, можно
+            // открыть скан. Сохраняем прежние условия этого режима.
+            if (scan == true &&
+                !await textContext.Texts
+                    .AsNoTracking()
+                    .AnyAsync(text => text.BooksAndArticlesModelId == id,
+                        cancellationToken))
             {
+                var scanFrames = await GetFramesAroundArticleAsync(
+                    bookOrArticleItem,
+                    includeArticleImages: false,
+                    cancellationToken: cancellationToken);
+
                 ArticleViewModel scanForArticle = new()
                 {
-                    BookOrArticle = await articleContext.BooksAndArticles
-                       .Include(logo => logo.LogoOfArticle)
-                       .Include(scan => scan.ScanOfArticle)
-                       .Include(movie => movie.VideoForBookOrArticle)
-                       .FirstAsync(article => article.BooksAndArticlesModelId == articleId),
-
+                    BookOrArticle = bookOrArticleItem,
                     PageInfo = await pageContext.GetPageInfoByPathAsync(HttpContext),
-
                     HtmlText = null,
-
                     PageNumber = null,
-
-                    Scan = true
+                    Scan = true,
+                    FramesAroundMainContent = scanFrames
                 };
 
                 return View("Article", scanForArticle);
             }
 
-            #endregion
-
-            #region Если для статьи или книги отсутствует текст
-
-            var textForBookOrArticle = await textContext.Texts
-                .FirstOrDefaultAsync(text => text.BooksAndArticlesModelId == articleId &&
-                                            text.SequenceNumber == pageNumber,
-                    HttpContext.RequestAborted);
-
-            if (textForBookOrArticle == null)
-            {
-                return RedirectToAction(nameof(Index));
-            }
-
-            // Сначала HTML из БД, при отсутствии — существующий HTML-файл.
-            var textWithMarkUp = await textForBookOrArticle
-                .ReadHtmlTextAsync(hostEnvironment, HttpContext.RequestAborted);
-
-            if (textWithMarkUp == null)
-            {
-                return RedirectToAction(nameof(Index));
-            }
-
-            #endregion
-
-            #region Экземпляр  книги или статьи
-
-            var bookOrArticleItem = await articleContext.BooksAndArticles
-                        .Include(logo => logo.LogoOfArticle)
-                        .Include(scan => scan.ScanOfArticle)
-                        .Include(movie => movie.VideoForBookOrArticle)
-                        .Include(film => film.FilmForBookOrArticle)
-                        .FirstAsync(article => article.BooksAndArticlesModelId == articleId);
-
-            #endregion
-
-            #region Кадры слева и справа
-
-            FramesAroundMainContentModel framesAroundMainContent = new();
-
-            var imageItems = await imageFileContext.ImageFiles
-                .AsNoTracking()
-                .Where(img => img.SearchFilter != null &&
-                    EF.Functions.Collate(
-                        img.SearchFilter,
-                        "Cyrillic_General_100_CI_AS")
-                    .Contains(bookOrArticleItem.CaptionOfText))
-                .ToArrayAsync();
-
-            imageItems = [.. imageItems.Shuffle()];
-
-            if (imageItems.Length > 1)
-            {
-                framesAroundMainContent.FramesOnTheLeft =
-                    [.. imageItems.Take(imageItems.Length / 2)];
-
-                framesAroundMainContent.FramesOnTheRight =
-                    [.. imageItems.Skip(imageItems.Length / 2)];
-            }
-
-            #endregion
-
-            #region ViewModel
-
-            ArticleViewModel bookOrArticle = new()
-            {
-                BookOrArticle = bookOrArticleItem,
-
-                PageInfo = await pageContext.GetPageInfoByPathAsync(HttpContext),
-
-                HtmlText = textWithMarkUp,
-
-                PageNumber = pageNumber,
-
-                Scan = scan,
-
-                FramesAroundMainContent = framesAroundMainContent
-            };
-
-            #endregion
-
-            return View("Article", bookOrArticle);
+            return RedirectToAction(nameof(Index));
         }
-        else
+
+        // Сначала HTML из БД, при отсутствии — резервный HTML-файл.
+        string? textWithMarkUp = await textForBookOrArticle
+            .ReadHtmlTextAsync(hostEnvironment, cancellationToken);
+
+        if (textWithMarkUp == null)
         {
             return RedirectToAction(nameof(Index));
         }
+
+        #endregion
+
+        #region Кадры слева и справа
+
+        FramesAroundMainContentModel framesAroundMainContent =
+            await GetFramesAroundArticleAsync(
+                bookOrArticleItem,
+                includeArticleImages: true,
+                cancellationToken: cancellationToken);
+
+        #endregion
+
+        #region ViewModel
+
+        ArticleViewModel bookOrArticle = new()
+        {
+            BookOrArticle = bookOrArticleItem,
+            PageInfo = await pageContext.GetPageInfoByPathAsync(HttpContext),
+            HtmlText = textWithMarkUp,
+            PageNumber = number,
+            Scan = scan,
+            FramesAroundMainContent = framesAroundMainContent
+        };
+
+        #endregion
+
+        return View("Article", bookOrArticle);
     }
+
+    #endregion
+
+    #region Кадры слева и справа от статьи
+
+    private const string SearchCollation = "Cyrillic_General_100_CI_AS";
+    private const string FilmAlbumMarker = "#film-album#";
+
+    private async Task<FramesAroundMainContentModel> GetFramesAroundArticleAsync(
+        BooksAndArticlesModel bookOrArticle,
+        bool includeArticleImages,
+        CancellationToken cancellationToken)
+    {
+        FramesAroundMainContentModel frames = new()
+        {
+            FramesOnTheLeft = [],
+            FramesOnTheRight = []
+        };
+
+        // Не устанавливаем название альбома до получения его кадров.
+        // При отсутствии кадров или показе обычных иллюстраций
+        // Article.cshtml должен выполнить ветку else.
+        ViewData["FilmFramesAlbumCaption"] = null;
+
+        #region Кадры киноальбома
+
+        if (bookOrArticle.FilmForBookOrArticle is { } film)
+        {
+            string? albumCaption = film.FilmCaption;
+            ImageFileModel[] imageItems = [];
+
+            // FilmForPictureId может указывать на другой фильм,
+            // из альбома которого используются кадры на странице Film.
+            if (film.FilmForPictureId is Guid pictureFilmId &&
+                pictureFilmId != Guid.Empty &&
+                pictureFilmId != film.FilmFileModelId)
+            {
+                string? pictureFilmCaption = await filmContext.FilmFiles
+                    .AsNoTracking()
+                    .Where(item => item.FilmFileModelId == pictureFilmId)
+                    .Select(item => item.FilmCaption)
+                    .FirstOrDefaultAsync(cancellationToken);
+
+                if (!string.IsNullOrWhiteSpace(pictureFilmCaption))
+                {
+                    imageItems = await GetFilmAlbumFramesAsync(
+                        pictureFilmCaption, cancellationToken);
+
+                    // Название для URL обязано совпадать с тем
+                    // альбомом, из которого фактически выбраны кадры.
+                    if (imageItems.Length > 0)
+                    {
+                        albumCaption = pictureFilmCaption;
+                    }
+                }
+            }
+
+            // Если дополнительный альбом не найден или пуст,
+            // берём собственный альбом связанного фильма.
+            if (imageItems.Length == 0 &&
+                !string.IsNullOrWhiteSpace(albumCaption))
+            {
+                imageItems = await GetFilmAlbumFramesAsync(
+                    albumCaption, cancellationToken);
+            }
+
+            if (imageItems.Length > 0 &&
+                !string.IsNullOrWhiteSpace(albumCaption))
+            {
+                ViewData["FilmFramesAlbumCaption"] = albumCaption;
+
+                imageItems = [.. imageItems.Shuffle()];
+
+                // Как в FilmsController.Film: учитываем ограничение
+                // количества кадров на каждой стороне.
+                int maxPerSide = Math.Max(1, DataConfig.NumberOfPicturesAround);
+
+                if (imageItems.Length == 1)
+                {
+                    // Один существующий кадр показываем с обеих сторон,
+                    // как и на обычной странице фильма.
+                    frames.FramesOnTheLeft = [.. imageItems];
+                    frames.FramesOnTheRight = [.. imageItems];
+                }
+                else
+                {
+                    int leftCount = Math.Min(
+                        maxPerSide, imageItems.Length / 2);
+
+                    frames.FramesOnTheLeft =
+                        [.. imageItems.Take(leftCount)];
+
+                    frames.FramesOnTheRight =
+                        [.. imageItems.Skip(leftCount).Take(maxPerSide)];
+                }
+
+                return frames;
+            }
+        }
+
+        #endregion
+
+        #region Обычные иллюстрации статьи
+
+        // Если фильм отсутствует либо в обоих киноальбомах нет кадров,
+        // сохраняем прежний поиск иллюстраций по названию статьи.
+        // ViewData["FilmFramesAlbumCaption"] по-прежнему равно null.
+        if (!includeArticleImages ||
+            string.IsNullOrWhiteSpace(bookOrArticle.CaptionOfText))
+        {
+            return frames;
+        }
+
+        string articleCaption = bookOrArticle.CaptionOfText;
+
+        var articleImages = await imageFileContext.ImageFiles
+            .AsNoTracking()
+            .Where(img => img.SearchFilter != null &&
+                EF.Functions.Collate(img.SearchFilter, SearchCollation)
+                    .Contains(articleCaption))
+            .ToArrayAsync(cancellationToken);
+
+        articleImages = [.. articleImages.Shuffle()];
+
+        if (articleImages.Length > 1)
+        {
+            int leftCount = articleImages.Length / 2;
+
+            frames.FramesOnTheLeft =
+                [.. articleImages.Take(leftCount)];
+
+            frames.FramesOnTheRight =
+                [.. articleImages.Skip(leftCount)];
+        }
+
+        return frames;
+
+        #endregion
+    }
+
+    private async Task<ImageFileModel[]> GetFilmAlbumFramesAsync(
+        string filmCaption,
+        CancellationToken cancellationToken)
+    {
+        // Точно такой же ключ и способ поиска, как в существующем
+        // FilmsController.FilmPhotoAlbum. Это важно: GUID каждого кадра
+        // должен действительно присутствовать в целевом киноальбоме.
+        string albumFilter = (filmCaption + FilmAlbumMarker).ToLowerInvariant();
+
+        // CA1862 неприменимо к этому SQL-запросу. Вариант Contains
+        // с StringComparison не переводится стандартным EF Core
+        // SQL Server. Сохраняем одинаковую фильтрацию с FilmPhotoAlbum.
+#pragma warning disable CA1862
+        return await imageFileContext.ImageFiles
+            .AsNoTracking()
+            .Where(img => img.SearchFilter != null &&
+                img.SearchFilter.ToLower().Contains(albumFilter))
+            .ToArrayAsync(cancellationToken);
+#pragma warning restore CA1862
+    }
+
+    #endregion
 
     #region Скачать всю статью в TXT или PDF
 

@@ -1,3 +1,7 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading;
 using System.Net;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -8,7 +12,31 @@ namespace ShevkunenkoSite.Services.Infrastructure.Pdf;
 /// <summary>
 /// Один фрагмент текста PDF (с URL или без него).
 /// </summary>
-internal sealed record PdfTextRun(string Text, string? Url = null);
+internal sealed record PdfTextRun(
+    string Text,
+    string? Url = null,
+    bool Bold = false,
+    bool Italic = false);
+
+internal enum PdfTextAlignment
+{
+    Left,
+    Center,
+    Right,
+    Justify
+}
+
+internal sealed record PdfTextParagraph(
+    IReadOnlyList<PdfTextRun> Runs,
+    PdfTextAlignment? Alignment = null,
+    int HeadingLevel = 0)
+{
+    public bool IsHeading => HeadingLevel > 0
+        || (Alignment == PdfTextAlignment.Center
+            && Runs.Count > 0
+            && Runs.Where(run => !string.IsNullOrWhiteSpace(run.Text))
+                .All(run => run.Bold));
+}
 
 /// <summary>
 /// Подготавливает абзацы и гиперссылки. Не загружает сайты или изображения.
@@ -19,21 +47,20 @@ internal static partial class ArticlePdfText
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex WebUrlRegex();
 
-    internal static IEnumerable<IReadOnlyList<PdfTextRun>> GetParagraphs(
+    internal static IEnumerable<PdfTextParagraph> GetParagraphs(
         ArticlePdfPage page,
         string title,
         string author,
         CancellationToken cancellationToken)
     {
-        // Сохраняем прежнее отображение TXT для страниц без HTML-ссылок.
-        // Если есть ссылки, берём весь видимый HTML-текст этой страницы:
-        // это сохраняет их точное положение даже при отличиях HTML от TXT.
+        // HTML имеет приоритет: форматирование необходимо сохранять
+        // даже на страницах, где нет ни одной ссылки.
         if (!string.IsNullOrWhiteSpace(page.HtmlText))
         {
             var paragraphs = ParseHtml(page.HtmlText, page.PageUrl, cancellationToken);
             RemoveLeadingHeading(paragraphs, title, author);
 
-            if (paragraphs.Any(p => p.Any(run => run.Url is not null)))
+            if (paragraphs.Count > 0)
             {
                 foreach (var paragraph in paragraphs)
                 {
@@ -42,11 +69,11 @@ internal static partial class ArticlePdfText
                     // Самостоятельно написанные URL также становятся ссылками.
                     var runs = new List<PdfTextRun>();
 
-                    foreach (var run in paragraph)
+                    foreach (var run in paragraph.Runs)
                     {
                         if (run.Url is null)
                         {
-                            runs.AddRange(LinkPlainText(run.Text));
+                            runs.AddRange(LinkPlainText(run.Text, run.Bold, run.Italic));
                         }
                         else
                         {
@@ -54,14 +81,14 @@ internal static partial class ArticlePdfText
                         }
                     }
 
-                    yield return runs;
+                    yield return paragraph with { Runs = runs };
                 }
 
                 yield break;
             }
         }
 
-        // Отсутствует HTML или пригодные ссылки в нём: оставляем TXT.
+        // Если пригодного HTML-текста нет, используем TXT.
         foreach (string line in page.PlainText.Replace("\r\n", "\n")
                      .Replace('\r', '\n').Split('\n'))
         {
@@ -69,15 +96,15 @@ internal static partial class ArticlePdfText
 
             if (string.IsNullOrWhiteSpace(line))
             {
-                yield return [];
+                yield return new PdfTextParagraph([]);
                 continue;
             }
 
-            yield return [.. LinkPlainText(line.Trim().Replace("\t", "    "))];
+            yield return new PdfTextParagraph([.. LinkPlainText(line.Trim().Replace("\t", "    "))]);
         }
     }
 
-    private static List<List<PdfTextRun>> ParseHtml(
+    private static List<PdfTextParagraph> ParseHtml(
         string html,
         Uri? pageUrl,
         CancellationToken cancellationToken)
@@ -90,18 +117,18 @@ internal static partial class ArticlePdfText
             ?? document.DocumentNode;
 
         var result = new HtmlParagraphBuilder();
-        var stack = new Stack<(HtmlNode Node, string? Url, bool Exit)>();
-        stack.Push((root, null, false));
+        var stack = new Stack<(HtmlNode Node, string? Url, HtmlFormat Format, bool Exit)>();
+        stack.Push((root, null, default, false));
 
         // Итеративный обход: не расходуем стек вызовов на вложенные HTML-теги.
         while (stack.Count > 0)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            var (node, inheritedUrl, exit) = stack.Pop();
+            var (node, inheritedUrl, inheritedFormat, exit) = stack.Pop();
 
             if (node is HtmlTextNode textNode)
             {
-                result.AppendText(WebUtility.HtmlDecode(textNode.Text), inheritedUrl);
+                result.AppendText(WebUtility.HtmlDecode(textNode.Text), inheritedUrl, inheritedFormat);
                 continue;
             }
 
@@ -125,7 +152,7 @@ internal static partial class ArticlePdfText
                 or "h1" or "h2" or "h3" or "h4" or "h5" or "h6"
                 or "ul" or "ol" or "li" or "dl" or "dt" or "dd"
                 or "table" or "thead" or "tbody" or "tfoot" or "tr" or "td" or "th"
-                or "pre" or "figure" or "figcaption" or "address";
+                or "pre" or "figure" or "figcaption" or "address" or "center";
 
             if (exit || tag is "br" or "hr")
             {
@@ -136,9 +163,10 @@ internal static partial class ArticlePdfText
             if (block)
             {
                 result.FinishParagraph();
-                stack.Push((node, inheritedUrl, true));
+                stack.Push((node, inheritedUrl, inheritedFormat, true));
             }
 
+            HtmlFormat format = ReadFormat(node, tag, inheritedFormat);
             string? url = inheritedUrl;
 
             if (tag == "a")
@@ -156,13 +184,143 @@ internal static partial class ArticlePdfText
 
             for (int i = node.ChildNodes.Count - 1; i >= 0; i--)
             {
-                stack.Push((node.ChildNodes[i], url, false));
+                stack.Push((node.ChildNodes[i], url, format, false));
             }
         }
 
         result.FinishParagraph();
         return result.Paragraphs;
     }
+
+    // Только поддерживаемые свойства текста, а не полный CSS-движок.
+    private readonly record struct HtmlFormat(
+        PdfTextAlignment? Alignment,
+        bool Bold,
+        bool Italic,
+        int HeadingLevel);
+
+    private static HtmlFormat ReadFormat(
+        HtmlNode node, string tag, HtmlFormat inherited)
+    {
+        var format = inherited;
+
+        if (tag is "h1" or "h2" or "h3" or "h4" or "h5" or "h6")
+        {
+            format = format with
+            {
+                HeadingLevel = tag[1] - '0',
+                Bold = true,
+                Alignment = PdfTextAlignment.Center
+            };
+        }
+
+        if (tag is "b" or "strong")
+        {
+            format = format with { Bold = true };
+        }
+
+        if (tag is "i" or "em")
+        {
+            format = format with { Italic = true };
+        }
+
+        if (tag == "center")
+        {
+            format = format with { Alignment = PdfTextAlignment.Center };
+        }
+
+        // HTML-атрибут align (в том числе в старых HTML-страницах).
+        var alignment = ParseAlignment(node.GetAttributeValue("align", ""));
+        if (alignment is not null)
+        {
+            format = format with { Alignment = alignment };
+        }
+
+        // Основные классы Bootstrap и распространённые старые варианты.
+        foreach (string cssClass in node.GetAttributeValue("class", "")
+                     .Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries))
+        {
+            format = cssClass.ToLowerInvariant() switch
+            {
+                "text-center" => format with { Alignment = PdfTextAlignment.Center },
+                "text-left" or "text-start" => format with { Alignment = PdfTextAlignment.Left },
+                "text-right" or "text-end" => format with { Alignment = PdfTextAlignment.Right },
+                "text-justify" => format with { Alignment = PdfTextAlignment.Justify },
+                "fw-bold" or "fw-bolder" or "fw-semibold" or "font-weight-bold"
+                    or "font-weight-bolder" => format with { Bold = true },
+                "fw-normal" or "fw-light" or "fw-lighter" or "font-weight-normal"
+                    or "font-weight-light" => format with { Bold = false },
+                "fst-italic" or "font-italic" => format with { Italic = true },
+                "fst-normal" => format with { Italic = false },
+                _ => format
+            };
+        }
+
+        // Встроенные стили, которые в том числе создаёт CKEditor.
+        foreach (string declaration in node.GetAttributeValue("style", "")
+                     .Split(';', StringSplitOptions.RemoveEmptyEntries))
+        {
+            int colon = declaration.IndexOf(':');
+            if (colon < 0)
+            {
+                continue;
+            }
+
+            string property = declaration[..colon].Trim().ToLowerInvariant();
+            string value = declaration[(colon + 1)..].Trim().ToLowerInvariant();
+            if (value.EndsWith("!important", StringComparison.Ordinal))
+            {
+                value = value[..(value.Length - "!important".Length)].TrimEnd();
+            }
+
+            if (property == "text-align")
+            {
+                alignment = ParseAlignment(value);
+                if (alignment is not null)
+                {
+                    format = format with { Alignment = alignment };
+                }
+            }
+            else if (property == "font-weight")
+            {
+                if (value is "bold" or "bolder")
+                {
+                    format = format with { Bold = true };
+                }
+                else if (value is "normal" or "lighter")
+                {
+                    format = format with { Bold = false };
+                }
+                else if (int.TryParse(value, out int weight))
+                {
+                    format = format with { Bold = weight >= 600 };
+                }
+            }
+            else if (property == "font-style")
+            {
+                if (value is "italic" or "oblique")
+                {
+                    format = format with { Italic = true };
+                }
+                else if (value == "normal")
+                {
+                    format = format with { Italic = false };
+                }
+            }
+        }
+
+        return format;
+    }
+
+    private static PdfTextAlignment? ParseAlignment(string value) =>
+        value.Trim().ToLowerInvariant() switch
+        {
+            "center" => PdfTextAlignment.Center,
+            "left" or "start" => PdfTextAlignment.Left,
+            "right" or "end" => PdfTextAlignment.Right,
+            "justify" => PdfTextAlignment.Justify,
+            _ => null
+        };
 
     private static string? ResolveUrl(string href, Uri? pageUrl)
     {
@@ -199,7 +357,8 @@ internal static partial class ArticlePdfText
             : null;
     }
 
-    private static IEnumerable<PdfTextRun> LinkPlainText(string text)
+    private static IEnumerable<PdfTextRun> LinkPlainText(
+        string text, bool bold = false, bool italic = false)
     {
         int offset = 0;
 
@@ -215,16 +374,16 @@ internal static partial class ArticlePdfText
 
             if (match.Index > offset)
             {
-                yield return new PdfTextRun(text[offset..match.Index]);
+                yield return new PdfTextRun(text[offset..match.Index], null, bold, italic);
             }
 
-            yield return new PdfTextRun(label, url);
+            yield return new PdfTextRun(label, url, bold, italic);
             offset = match.Index + label.Length;
         }
 
         if (offset < text.Length)
         {
-            yield return new PdfTextRun(text[offset..]);
+            yield return new PdfTextRun(text[offset..], null, bold, italic);
         }
     }
 
@@ -247,7 +406,7 @@ internal static partial class ArticlePdfText
     }
 
     private static void RemoveLeadingHeading(
-        List<List<PdfTextRun>> paragraphs, string title, string author)
+        List<PdfTextParagraph> paragraphs, string title, string author)
     {
         static string Normalize(string text) =>
             string.Join(" ", text.Trim().TrimStart('\uFEFF')
@@ -269,7 +428,7 @@ internal static partial class ArticlePdfText
 
             for (int i = index; i < paragraphs.Count; i++)
             {
-                string part = Normalize(string.Concat(paragraphs[i].Select(run => run.Text)));
+                string part = Normalize(string.Concat(paragraphs[i].Runs.Select(run => run.Text)));
 
                 if (part.Length == 0)
                 {
@@ -324,14 +483,18 @@ internal static partial class ArticlePdfText
 
     private sealed class HtmlParagraphBuilder
     {
-        public List<List<PdfTextRun>> Paragraphs { get; } = [];
+        public List<PdfTextParagraph> Paragraphs { get; } = [];
 
         private List<PdfTextRun> _runs = [];
         private readonly StringBuilder _buffer = new();
         private string? _runUrl;
+        private bool _runBold;
+        private bool _runItalic;
         private bool _pendingSpace;
+        private PdfTextAlignment? _alignment;
+        private int _headingLevel;
 
-        public void AppendText(string text, string? url)
+        public void AppendText(string text, string? url, HtmlFormat format)
         {
             foreach (char ch in text)
             {
@@ -346,25 +509,35 @@ internal static partial class ArticlePdfText
                     continue;
                 }
 
+                if (_runs.Count == 0 && _buffer.Length == 0)
+                {
+                    _alignment = format.Alignment;
+                    _headingLevel = format.HeadingLevel;
+                }
+
                 if (_pendingSpace)
                 {
-                    // Пробел внутри одной ссылки остаётся её частью.
-                    // Между обычным текстом и ссылкой — обычный пробел.
-                    Append(' ', string.Equals(_runUrl, url, StringComparison.Ordinal)
-                        ? url : null);
+                    // Пробел внутри одной ссылки остаётся частью ссылки.
+                    Append(' ',
+                        string.Equals(_runUrl, url, StringComparison.Ordinal) ? url : null,
+                        _runBold && format.Bold,
+                        _runItalic && format.Italic);
                     _pendingSpace = false;
                 }
 
-                Append(ch, url);
+                Append(ch, url, format.Bold, format.Italic);
             }
         }
 
-        private void Append(char ch, string? url)
+        private void Append(char ch, string? url, bool bold, bool italic)
         {
-            if (!string.Equals(_runUrl, url, StringComparison.Ordinal))
+            if (!string.Equals(_runUrl, url, StringComparison.Ordinal)
+                || _runBold != bold || _runItalic != italic)
             {
                 FinishRun();
                 _runUrl = url;
+                _runBold = bold;
+                _runItalic = italic;
             }
 
             _buffer.Append(ch);
@@ -377,7 +550,7 @@ internal static partial class ArticlePdfText
                 return;
             }
 
-            _runs.Add(new PdfTextRun(_buffer.ToString(), _runUrl));
+            _runs.Add(new PdfTextRun(_buffer.ToString(), _runUrl, _runBold, _runItalic));
             _buffer.Clear();
         }
 
@@ -387,12 +560,16 @@ internal static partial class ArticlePdfText
 
             if (_runs.Count > 0)
             {
-                Paragraphs.Add(_runs);
+                Paragraphs.Add(new PdfTextParagraph(_runs, _alignment, _headingLevel));
                 _runs = [];
             }
 
             _runUrl = null;
+            _runBold = false;
+            _runItalic = false;
             _pendingSpace = false;
+            _alignment = null;
+            _headingLevel = 0;
         }
     }
 }

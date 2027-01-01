@@ -28,7 +28,8 @@
     {
         var frames = images?.ToArray() ?? [];
 
-        <div id="articleFilmFrames@(side)" class="col-md d-none d-md-block position-relative align-self-stretch d-print-none"
+        <div id="articleFilmFrames@(side)"
+             class="col-md d-none d-md-block position-relative align-self-stretch d-print-none"
              style="min-width: 0;">
 
             @if (frames.Length > 0)
@@ -36,8 +37,11 @@
                 @* Адаптивная ширина зоны прокрутки задаётся классом article-frames-scroll в SCSS.
                    Полоса прокрутки располагается с внешней стороны (ближе к фотоплёнке).
                    Симметричный резерв для scrollbar сохраняет центрирование кадров. *@
-                <div class="article-frames-scroll position-absolute top-0 bottom-0 overflow-y-auto overflow-x-hidden px-1 @(isScan ? "mt-4" : "")"
-                     dir="@(side == "Left" ? "rtl" : "ltr")" tabindex="0" role="region" aria-label="@label">
+                <div class="article-frames-scroll position-absolute top-0 bottom-0 overflow-y-auto overflow-x-hidden px-1"
+                     dir="@(side == "Left" ? "rtl" : "ltr")"
+                     tabindex="0"
+                     role="region"
+                     aria-label="@label">
 
                     <div dir="ltr" class="px-1 px-xxl-2 py-2 d-flex flex-column gap-3">
 
@@ -45,11 +49,18 @@
                         {
                             if (showFilmFrames)
                             {
-                                <a asp-area="" asp-controller="Films" asp-action="FilmPhotoAlbum" asp-route-imageId="@item.ImageFileModelId"
-                                   asp-route-filmCaption="@filmFramesAlbumCaption" class="d-block w-100 mx-auto" style="max-width: 300px;"
+                                <a asp-area=""
+                                   asp-controller="Films"
+                                   asp-action="FilmPhotoAlbum"
+                                   asp-route-imageId="@item.ImageFileModelId"
+                                   asp-route-filmCaption="@filmFramesAlbumCaption"
+                                   class="d-block w-100 mx-auto"
+                                   style="max-width: 300px;"
                                    title="@item.ImageAltTitle">
 
-                                    <vc:view-image image-item="@item" css-class="block-shadow imageref" icon-type="webicon300AI"
+                                    <vc:view-image image-item="@item"
+                                                   css-class="block-shadow imageref"
+                                                   icon-type="webicon300AI"
                                                    sizes="300px" />
 
                                 </a>
@@ -60,10 +71,16 @@
                                     ? item.WebImageHDFileName
                                     : item.WebImageFileName;
 
-                                <a href="@item.ImagePath/@imageFileName" class="d-block w-100 mx-auto" style="max-width: 300px;"
-                                   title="@item.ImageAltTitle" target="_blank" rel="noopener">
+                                <a href="@item.ImagePath/@imageFileName"
+                                   class="d-block w-100 mx-auto"
+                                   style="max-width: 300px;"
+                                   title="@item.ImageAltTitle"
+                                   target="_blank"
+                                   rel="noopener">
 
-                                    <vc:view-image image-item="@item" css-class="block-shadow imageref" icon-type="webicon300"
+                                    <vc:view-image image-item="@item"
+                                                   css-class="block-shadow imageref"
+                                                   icon-type="webicon300AI"
                                                    sizes="300px" />
 
                                 </a>
@@ -81,7 +98,7 @@
     // Единое содержимое панели действий вверху и внизу статьи.
     async Task RenderArticleActionsAsync()
     {
-        if (article.ScanOfArticleId != null)
+        if (!isScan && article.ScanOfArticleId != null)
         {
             <a class="col-width-content me-2" asp-area="" asp-controller="Articles" asp-action="Article"
                asp-route-articleId="@article.BooksAndArticlesModelId" asp-route-pageNumber="1" asp-route-scan="true"
@@ -131,7 +148,8 @@
 
             <div class="article-print-icon" aria-hidden="true">
                 <vc:view-image image-id="f271cf6f-a66e-4c55-9d5e-08dc1058c236"
-                               css-class="maxwidth40px block-shadow imageref d-print-none" icon-type="webicon100" />
+                               css-class="maxwidth40px block-shadow imageref d-print-none"
+                               icon-type="webicon100" />
             </div>
 
         </div>
@@ -166,7 +184,7 @@
             </a>
         }
 
-        if (pageNumber.HasValue)
+        if (!isScan && pageNumber.HasValue)
         {
             <p class="col-width-content ms-auto text-primary nomstr fluid-font-size">
                 @pageNumber
@@ -210,15 +228,19 @@
             <a href="@article.UrlOfArticle" class="d-block maxwidth700px mx-auto block-shadow imageref" title="Логотип издания"
                target="_blank" rel="noopener">
 
-                <vc:view-image image-id="@article.LogoOfArticleId" image-item="@logoImage" css-class="w-100 d-print"
+                <vc:view-image image-id="@article.LogoOfArticleId"
+                               image-item="@logoImage"
+                               css-class="w-100 d-print"
                                icon-type="webimage" />
 
             </a>
         }
         else
         {
-            <vc:view-image image-id="@article.LogoOfArticleId" image-item="@logoImage"
-                           css-class="w-100 mx-auto maxwidth700px block-shadow d-block" icon-type="webimage" />
+            <vc:view-image image-id="@article.LogoOfArticleId"
+                           image-item="@logoImage"
+                           css-class="w-100 mx-auto maxwidth700px block-shadow d-block"
+                           icon-type="webimage" />
         }
     }
 
@@ -252,28 +274,37 @@
                 "Left", "Изображения слева от статьи");
         }
 
-        <div class="col-12 col-md-8 article_page mx-auto paragraph block-shadow @(isScan ? "mt-4 overflow-y-auto overflow-x-hidden height1000" : "")">
+        @* В режиме скана высота блока определяется сканом и панелями действий.
+           Убираем искусственную высоту и внутреннюю прокрутку центрального блока. *@
+        <div class="col-12 col-md-8 article_page mx-auto paragraph block-shadow @(isScan ? "h-auto" : "")"
+             style="@(isScan ? "min-height: 0;" : null)">
 
-            @if (!isScan)
-            {
-                <div class="d-flex flex-wrap row-gap-2 mb-4 top_page d-print-none">
-                    @{
-                        await RenderArticleActionsAsync();
-                    }
-                </div>
-            }
+            @* Единая верхняя панель для скана и текстовой страницы. *@
+            <div class="d-flex flex-wrap row-gap-2 mb-4 top_page d-print-none">
+                @{
+                    await RenderArticleActionsAsync();
+                }
+            </div>
 
-            @* articleBody относится только к тексту, а не к кнопкам и навигации. *@
-            <div class="minheight900" itemprop="@(isScan ? null : "articleBody")">
+            @* Минимальная высота 900px нужна только для обычного текста.
+               Скан сохраняет естественные пропорции и определяет высоту блока. *@
+            <div class="@(isScan ? "h-auto" : "minheight900")"
+                 style="@(isScan ? "min-height: 0;" : null)"
+                 itemprop="@(isScan ? null : "articleBody")">
 
                 @if (isScan)
                 {
                     if (scanImage != null)
                     {
-                        <a href="@scanImage.ImagePath/@scanImage.WebImageFileName" title="Скан статьи" target="_blank"
+                        <a href="@scanImage.ImagePath/@scanImage.WebImageFileName"
+                           class="d-block mx-auto"
+                           title="Скан статьи"
+                           target="_blank"
                            rel="noopener">
 
-                            <vc:view-image image-item="@scanImage" css-class="adp90_img imageref" icon-type="webimage" />
+                            <vc:view-image image-item="@scanImage"
+                                           css-class="adp90_img imageref"
+                                           icon-type="webimage" />
 
                         </a>
                     }
@@ -290,14 +321,12 @@
 
             </div>
 
-            @if (!isScan)
-            {
-                <footer class="d-flex flex-wrap row-gap-2 mt-3 footer_page d-print-none">
-                    @{
-                        await RenderArticleActionsAsync();
-                    }
-                </footer>
-            }
+            @* Единая нижняя панель для скана и текстовой страницы. *@
+            <footer class="d-flex flex-wrap row-gap-2 mt-3 footer_page d-print-none">
+                @{
+                    await RenderArticleActionsAsync();
+                }
+            </footer>
 
         </div>
 
@@ -316,9 +345,15 @@
 
             @if (hasPreviousPage)
             {
-                <a class="btn btn-outline-primary py-0 me-auto block-shadow" asp-area="" asp-controller="Articles"
-                   asp-action="Article" asp-route-articleId="@article.BooksAndArticlesModelId"
-                   asp-route-pageNumber="@(pageNumber - 1)" asp-route-scan="false" title="Предыдущая страница" rel="prev">
+                <a asp-area=""
+                   asp-controller="Articles"
+                   asp-action="Article"
+                   asp-route-articleId="@article.BooksAndArticlesModelId"
+                   asp-route-pageNumber="@(pageNumber - 1)"
+                   asp-route-scan="false"
+                   class="btn btn-outline-primary py-0 me-auto block-shadow"
+                   title="Предыдущая страница"
+                   rel="prev">
 
                     &lt;&lt;
                     <span class="nomstr fluid-font-size">
@@ -346,9 +381,15 @@
 
             @if (hasNextPage)
             {
-                <a class="btn btn-outline-primary py-0 ms-auto block-shadow" asp-area="" asp-controller="Articles"
-                   asp-action="Article" asp-route-articleId="@article.BooksAndArticlesModelId"
-                   asp-route-pageNumber="@(pageNumber + 1)" asp-route-scan="false" title="Следующая страница" rel="next">
+                <a asp-area=""
+                   asp-controller="Articles"
+                   asp-action="Article"
+                   asp-route-articleId="@article.BooksAndArticlesModelId"
+                   asp-route-pageNumber="@(pageNumber + 1)"
+                   asp-route-scan="false"
+                   class="btn btn-outline-primary py-0 ms-auto block-shadow"
+                   title="Следующая страница"
+                   rel="next">
 
                     <span class="nomstr fluid-font-size">
                         @(pageNumber + 1) &gt;&gt;

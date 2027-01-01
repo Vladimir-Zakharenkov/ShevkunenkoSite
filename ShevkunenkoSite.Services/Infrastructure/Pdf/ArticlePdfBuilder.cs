@@ -1,3 +1,8 @@
+﻿using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Threading;
 using MigraDoc.DocumentObjectModel;
 using MigraDoc.Rendering;
 
@@ -101,9 +106,8 @@ public static class ArticlePdfBuilder
         footer.AddText(" из ");
         footer.AddNumPagesField();
 
-        // В PDF сохраняются кликабельные ссылки. HTML разбирается только
-        // до текста и href: без картинок, CSS, скриптов и сетевых запросов.
-        // При отсутствии HTML используем прежний TXT.
+        // Сохраняем основные стили HTML и кликабельные ссылки.
+        // При отсутствии пригодного HTML используем прежний TXT.
         bool hasBody = false;
 
         foreach (ArticlePdfPage page in pages)
@@ -116,7 +120,7 @@ public static class ArticlePdfBuilder
             {
                 cancellationToken.ThrowIfCancellationRequested();
 
-                if (item.Count == 0)
+                if (item.Runs.Count == 0)
                 {
                     extraSpace = hasBody;
                     continue;
@@ -129,12 +133,56 @@ public static class ArticlePdfBuilder
                     paragraph.Format.SpaceBefore = Unit.FromPoint(8);
                 }
 
-                foreach (var run in item)
+                if (item.Alignment is { } alignment)
+                {
+                    paragraph.Format.Alignment = alignment switch
+                    {
+                        PdfTextAlignment.Left => ParagraphAlignment.Left,
+                        PdfTextAlignment.Center => ParagraphAlignment.Center,
+                        PdfTextAlignment.Right => ParagraphAlignment.Right,
+                        _ => ParagraphAlignment.Justify
+                    };
+
+                    if (alignment != PdfTextAlignment.Justify)
+                    {
+                        paragraph.Format.FirstLineIndent = Unit.FromPoint(0);
+                    }
+                }
+
+                if (item.IsHeading)
+                {
+                    // Подзаголовки отделяются от основного текста и не
+                    // остаются внизу страницы без следующего абзаца.
+                    paragraph.Format.Font.Size = Unit.FromPoint(14);
+                    paragraph.Format.FirstLineIndent = Unit.FromPoint(0);
+                    paragraph.Format.SpaceBefore = Unit.FromPoint(10);
+                    paragraph.Format.SpaceAfter = Unit.FromPoint(8);
+                    paragraph.Format.KeepTogether = true;
+                    paragraph.Format.KeepWithNext = true;
+                }
+
+                foreach (var run in item.Runs)
                 {
                     if (run.Url is not null)
                     {
                         var hyperlink = paragraph.AddHyperlink(run.Url, HyperlinkType.Url);
-                        hyperlink.AddText(run.Text);
+
+                        if (run.Bold || run.Italic)
+                        {
+                            var formatted = hyperlink.AddFormattedText(run.Text);
+                            formatted.Font.Bold = run.Bold;
+                            formatted.Font.Italic = run.Italic;
+                        }
+                        else
+                        {
+                            hyperlink.AddText(run.Text);
+                        }
+                    }
+                    else if (run.Bold || run.Italic)
+                    {
+                        var formatted = paragraph.AddFormattedText(run.Text);
+                        formatted.Font.Bold = run.Bold;
+                        formatted.Font.Italic = run.Italic;
                     }
                     else
                     {
