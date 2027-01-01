@@ -1,11 +1,14 @@
+using System.Text;
+using ShevkunenkoSite.Models.DataModels;
+using ShevkunenkoSite.Services.Infrastructure.Pdf;
+
 namespace ShevkunenkoSite.Controllers;
 
-public class ArticlesController(
+public partial class ArticlesController(
     IBooksAndArticlesRepository articleContext,
     ITextInfoRepository textContext,
     IPageInfoRepository pageContext,
     IImageFileRepository imageFileContext,
-    IFilmFileRepository filmContext,
     IWebHostEnvironment hostEnvironment) : Controller
 {
     public IActionResult Index() => View();
@@ -28,7 +31,6 @@ public class ArticlesController(
                        .Include(logo => logo.LogoOfArticle)
                        .Include(scan => scan.ScanOfArticle)
                        .Include(movie => movie.VideoForBookOrArticle)
-                       .Include(film => film.FilmForBookOrArticle)
                        .FirstAsync(article => article.BooksAndArticlesModelId == articleId),
 
                     PageInfo = await pageContext.GetPageInfoByPathAsync(HttpContext),
@@ -39,12 +41,6 @@ public class ArticlesController(
 
                     Scan = true
                 };
-
-                // Для статей, у которых есть только скан, также показываем
-                // кадры связанного фильма, если связь и альбом существуют.
-                scanForArticle.FramesAroundMainContent = await GetFramesAroundArticleAsync(
-                    scanForArticle.BookOrArticle,
-                    includeArticleImages: false);
 
                 return View("Article", scanForArticle);
             }
@@ -87,8 +83,27 @@ public class ArticlesController(
 
             #region Кадры слева и справа
 
-            FramesAroundMainContentModel framesAroundMainContent =
-                await GetFramesAroundArticleAsync(bookOrArticleItem);
+            FramesAroundMainContentModel framesAroundMainContent = new();
+
+            var imageItems = await imageFileContext.ImageFiles
+                .AsNoTracking()
+                .Where(img => img.SearchFilter != null &&
+                    EF.Functions.Collate(
+                        img.SearchFilter,
+                        "Cyrillic_General_100_CI_AS")
+                    .Contains(bookOrArticleItem.CaptionOfText))
+                .ToArrayAsync();
+
+            imageItems = [.. imageItems.Shuffle()];
+
+            if (imageItems.Length > 1)
+            {
+                framesAroundMainContent.FramesOnTheLeft =
+                    [.. imageItems.Take(imageItems.Length / 2)];
+
+                framesAroundMainContent.FramesOnTheRight =
+                    [.. imageItems.Skip(imageItems.Length / 2)];
+            }
 
             #endregion
 
@@ -119,130 +134,383 @@ public class ArticlesController(
         }
     }
 
-    #region Кадры слева и справа от статьи
+    #region Скачать всю статью в TXT или PDF
 
-    private async Task<FramesAroundMainContentModel> GetFramesAroundArticleAsync(
-        BooksAndArticlesModel bookOrArticle,
-        bool includeArticleImages = true)
+    [HttpGet]
+    public async Task<IActionResult> DownloadArticleTxt(Guid? articleId)
     {
+        var (export, error) = await LoadArticleExportAsync(articleId);
+
+        if (error != null)
+        {
+            return error;
+        }
+
+        var data = export!;
+
+        // Сохраняем прежний формат TXT: заголовок и автор один раз,
+        // затем содержимое всех страниц в их исходном порядке.
+        var result = new StringBuilder();
+        result.Append(data.Title).Append("\r\n");
+
+        if (!string.IsNullOrWhiteSpace(data.Author))
+        {
+            result.Append(data.Author).Append("\r\n");
+        }
+
+        foreach (string pageBody in data.PageBodies)
+        {
+            result.Append("\r\n")
+                  .Append(pageBody)
+                  .Append("\r\n");
+        }
+
+        // UTF-8 с BOM и CRLF.
+        Encoding encoding = new UTF8Encoding(encoderShouldEmitUTF8Identifier: true);
+        byte[] content = encoding.GetBytes(result.ToString());
+        byte[] preamble = encoding.GetPreamble();
+        byte[] bytes = new byte[preamble.Length + content.Length];
+
+        preamble.CopyTo(bytes, 0);
+        content.CopyTo(bytes, preamble.Length);
+
+        return File(bytes, "text/plain; charset=utf-8", data.FileName + ".txt");
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> DownloadArticlePdf(Guid? articleId)
+    {
+        var (export, error) = await LoadArticleExportAsync(articleId, includeHtml: true);
+
+        if (error != null)
+        {
+            return error;
+        }
+
+        var data = export!;
         CancellationToken cancellationToken = HttpContext.RequestAborted;
 
-        FramesAroundMainContentModel frames = new()
+        // PDF использует HTML, чтобы сохранить настоящие ссылки.
+        // Если HTML отсутствует, используется текст TXT.
+        byte[] bytes = ArticlePdfBuilder.Create(
+            data.Title,
+            data.Author,
+            data.PdfPages,
+            cancellationToken);
+
+        cancellationToken.ThrowIfCancellationRequested();
+
+        return File(bytes, "application/pdf", data.FileName + ".pdf");
+    }
+
+    private sealed record ArticleExport(
+        string Title,
+        string Author,
+        IReadOnlyList<string> PageBodies,
+        IReadOnlyList<ArticlePdfPage> PdfPages,
+        string FileName);
+
+    // Общий загрузчик для TXT и PDF.
+    private async Task<(ArticleExport? Export, IActionResult? Error)>
+        LoadArticleExportAsync(Guid? articleId, bool includeHtml = false)
+    {
+        if (articleId is not Guid id || id == Guid.Empty)
         {
-            FramesOnTheLeft = [],
-            FramesOnTheRight = []
-        };
+            return (null, BadRequest("Не указан идентификатор статьи."));
+        }
 
-        // Название альбома используется для ссылок из Article.cshtml.
-        // Оно должно соответствовать именно тем кадрам, которые мы выбрали.
-        ViewData["FilmFramesAlbumCaption"] = null;
+        CancellationToken cancellationToken = HttpContext.RequestAborted;
 
-        if (bookOrArticle.FilmForBookOrArticle is { } film)
-        {
-            #region Кадры связанного фильма
-
-            string albumCaption = film.FilmCaption;
-
-            ImageFileModel[] imageItems = [];
-
-            // На странице Film.cshtml кадры могут принадлежать другому фильму.
-            // Используем его альбом только тогда, когда в нём действительно есть кадры.
-            if (film.FilmForPictureId is Guid pictureFilmId
-                && pictureFilmId != Guid.Empty
-                && pictureFilmId != film.FilmFileModelId)
+        // Получаем только метаданные статьи, без связанных изображений и видео.
+        var article = await articleContext.BooksAndArticles
+            .AsNoTracking()
+            .Where(item => item.BooksAndArticlesModelId == id)
+            .Select(item => new
             {
-                string? pictureFilmCaption = await filmContext.FilmFiles
-                    .AsNoTracking()
-                    .Where(item => item.FilmFileModelId == pictureFilmId)
-                    .Select(item => item.FilmCaption)
-                    .FirstOrDefaultAsync(cancellationToken);
+                item.TypeOfText,
+                item.CaptionOfText,
+                item.AuthorOfText,
+                item.NumberOfPages
+            })
+            .FirstOrDefaultAsync(cancellationToken);
 
-                if (!string.IsNullOrWhiteSpace(pictureFilmCaption))
+        if (article == null ||
+            !string.Equals(article.TypeOfText, "article", StringComparison.OrdinalIgnoreCase))
+        {
+            return (null, NotFound("Статья не найдена."));
+        }
+
+        // TXT не требует HTML. Для PDF дополнительно получаем HTML,
+        // чтобы восстановить расположение и адреса ссылок.
+        // Навигационные свойства и изображения не загружаются.
+        var pages = await textContext.Texts
+            .AsNoTracking()
+            .Where(text => text.BooksAndArticlesModelId == id &&
+                           text.SequenceNumber.HasValue &&
+                           text.SequenceNumber.Value >= 0)
+            .OrderBy(text => text.SequenceNumber)
+            .ThenBy(text => text.TextInfoModelId)
+            .Select(text => new TextInfoModel
+            {
+                TextInfoModelId = text.TextInfoModelId,
+                SequenceNumber = text.SequenceNumber,
+                ClearText = text.ClearText,
+                TxtFileName = text.TxtFileName,
+                HtmlText = includeHtml ? text.HtmlText : null,
+                HtmlFileName = includeHtml ? text.HtmlFileName : string.Empty,
+                FolderForText = text.FolderForText
+            })
+            .ToListAsync(cancellationToken);
+
+        if (pages.Count == 0)
+        {
+            return (null, NotFound("У этой статьи нет текстовых страниц для скачивания."));
+        }
+
+        // Учитываем существующую в проекте нумерацию: первая страница
+        // может иметь номер 0, 1 или другой фактический номер.
+        // Дубликаты и разрывы не позволяют считать файл полным.
+        int previousNumber = pages[0].SequenceNumber.GetValueOrDefault();
+
+        foreach (var page in pages.Skip(1))
+        {
+            int currentNumber = page.SequenceNumber.GetValueOrDefault();
+
+            if (currentNumber == previousNumber)
+            {
+                return (null, Conflict($"В базе несколько записей страницы {currentNumber}. " +
+                                "Исправьте нумерацию текста статьи."));
+            }
+
+            if (currentNumber != previousNumber + 1)
+            {
+                return (null, Conflict($"Отсутствует страница {previousNumber + 1}. " +
+                                "Полный файл статьи не сформирован."));
+            }
+
+            previousNumber = currentNumber;
+        }
+
+        if (article.NumberOfPages is int lastPage && lastPage != previousNumber)
+        {
+            return (null, Conflict("Нумерация страниц статьи не соответствует указанному количеству страниц. " +
+                            "Полный файл статьи не сформирован."));
+        }
+
+        string sourceTitle = NormalizeArticleHeading(article.CaptionOfText);
+        string title = sourceTitle.Length > 0 ? sourceTitle : "Статья";
+        string author = NormalizeArticleHeading(article.AuthorOfText);
+
+        var pageBodies = new List<string>(pages.Count);
+        var pdfPages = new List<ArticlePdfPage>(includeHtml ? pages.Count : 0);
+
+        // PDF распространяется отдельно от сайта: ссылки должны вести
+        // на основной публичный домен, а не на localhost или Host запроса.
+        var publicSite = new Uri("https://shevkunenko.ru/");
+
+        foreach (var page in pages)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+
+            // БД -> резервный TXT, как и в остальных разделах сайта.
+            string? clearText = await page.ReadClearTextAsync(
+                hostEnvironment, cancellationToken);
+
+            if (string.IsNullOrWhiteSpace(clearText?.TrimStart('\uFEFF')))
+            {
+                return (null, Conflict($"Текстовая версия страницы {page.SequenceNumber} отсутствует. " +
+                                "Добавьте TXT в базе данных или резервном файле."));
+            }
+
+            // Удаляем только совпадающий заголовок в начале страницы.
+            // Совпадения внутри основного текста не изменяются.
+            string pageBody = RemoveRepeatedArticleHeading(clearText!, sourceTitle, author);
+
+            if (pageBody.Length > 0)
+            {
+                pageBodies.Add(pageBody);
+            }
+
+            if (includeHtml)
+            {
+                string? html = await page.ReadHtmlTextAsync(
+                    hostEnvironment, cancellationToken);
+
+                // Формируем адрес именно исходной страницы статьи,
+                // чтобы правильно разрешать /path, ../path, ?query и #anchor.
+                string pagePath = Url.Action(nameof(Article), "Articles", new
                 {
-                    imageItems = await GetFilmAlbumFramesAsync(
-                        pictureFilmCaption, cancellationToken);
+                    articleId = id,
+                    pageNumber = page.SequenceNumber,
+                    scan = false
+                }) ?? $"/Articles/Article?articleId={id:D}&pageNumber={page.SequenceNumber}&scan=false";
 
-                    if (imageItems.Length > 0)
-                    {
-                        albumCaption = pictureFilmCaption;
-                    }
+                Uri pageUrl = new(publicSite, pagePath);
+
+                pdfPages.Add(new ArticlePdfPage(pageBody, html, pageUrl));
+            }
+        }
+
+        return (new ArticleExport(
+            title,
+            author,
+            pageBodies,
+            pdfPages,
+            CreateArticleFileName(title, id)), null);
+    }
+
+    private static string NormalizeArticleHeading(string? value)
+    {
+        return string.Join(" ",
+            (value ?? string.Empty)
+                .Trim()
+                .TrimStart('\uFEFF')
+                .Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+    }
+
+    private static string RemoveRepeatedArticleHeading(
+        string text, string title, string author)
+    {
+        string[] lines = text
+            .TrimStart('\uFEFF')
+            .Replace("\r\n", "\n")
+            .Replace('\r', '\n')
+            .Split('\n');
+
+        int start = 0;
+        int end = lines.Length;
+
+        while (start < end && string.IsNullOrWhiteSpace(lines[start]))
+        {
+            start++;
+        }
+
+        while (end > start && string.IsNullOrWhiteSpace(lines[end - 1]))
+        {
+            end--;
+        }
+
+        int SkipEmptyLines(int index)
+        {
+            while (index < end && string.IsNullOrWhiteSpace(lines[index]))
+            {
+                index++;
+            }
+
+            return index;
+        }
+
+        // Заголовок в TXT иногда разбит на несколько строк.
+        // Сравниваем только первые последовательные непустые строки
+        // с полным названием, без учёта регистра и различий пробелов.
+        bool TryMatch(int index, string heading, out int nextIndex)
+        {
+            nextIndex = index;
+
+            if (string.IsNullOrWhiteSpace(heading))
+            {
+                return false;
+            }
+
+            var accumulated = new StringBuilder();
+
+            for (int i = index; i < end; i++)
+            {
+                string line = NormalizeArticleHeading(lines[i]);
+
+                if (line.Length == 0)
+                {
+                    break;
+                }
+
+                if (accumulated.Length > 0)
+                {
+                    accumulated.Append(' ');
+                }
+
+                accumulated.Append(line);
+                string candidate = accumulated.ToString();
+
+                if (string.Equals(candidate, heading, StringComparison.OrdinalIgnoreCase))
+                {
+                    nextIndex = SkipEmptyLines(i + 1);
+                    return true;
+                }
+
+                // Не захватываем первый абзац, если он не является
+                // точным продолжением заголовка.
+                if (!heading.StartsWith(candidate + " ", StringComparison.OrdinalIgnoreCase))
+                {
+                    break;
                 }
             }
 
-            // Если другой альбом не задан или пуст, берём собственные кадры фильма.
-            if (imageItems.Length == 0 && !string.IsNullOrWhiteSpace(albumCaption))
-            {
-                imageItems = await GetFilmAlbumFramesAsync(
-                    albumCaption, cancellationToken);
-            }
-
-            if (imageItems.Length == 0)
-            {
-                return frames;
-            }
-
-            ViewData["FilmFramesAlbumCaption"] = albumCaption;
-
-            imageItems = [.. imageItems.Shuffle()];
-
-            int maxPerSide = Math.Max(1, DataConfig.NumberOfPicturesAround);
-
-            // Распределение кадров аналогично методу FilmsController.Film.
-            if (imageItems.Length == 1)
-            {
-                // Если кадр всего один, показываем его с обеих сторон.
-                frames.FramesOnTheLeft = [.. imageItems];
-                frames.FramesOnTheRight = [.. imageItems];
-            }
-            else
-            {
-                int leftCount = Math.Min(maxPerSide, imageItems.Length / 2);
-
-                frames.FramesOnTheLeft = [.. imageItems.Take(leftCount)];
-                frames.FramesOnTheRight = [.. imageItems.Skip(leftCount).Take(maxPerSide)];
-            }
-
-            #endregion
+            return false;
         }
-        else if (includeArticleImages && !string.IsNullOrWhiteSpace(bookOrArticle.CaptionOfText))
+
+        // Вариант 1: название, затем автор (если он есть).
+        if (TryMatch(start, title, out int afterTitle))
         {
-            #region Картинки обычной статьи (прежнее поведение)
+            start = afterTitle;
 
-            string articleCaption = bookOrArticle.CaptionOfText.ToLower();
-
-            var imageItems = await imageFileContext.ImageFiles
-                .AsNoTracking()
-                .Where(img => img.SearchFilter != null &&
-                              img.SearchFilter.ToLower().Contains(articleCaption))
-                .ToArrayAsync(cancellationToken);
-
-            imageItems = [.. imageItems.Shuffle()];
-
-            if (imageItems.Length > 1)
+            if (TryMatch(start, author, out int afterAuthor))
             {
-                frames.FramesOnTheLeft = [.. imageItems.Take(imageItems.Length / 2)];
-                frames.FramesOnTheRight = [.. imageItems.Skip(imageItems.Length / 2)];
+                start = afterAuthor;
             }
-
-            #endregion
+        }
+        // Вариант 2: автор, затем название.
+        else if (TryMatch(start, author, out int afterLeadingAuthor) &&
+                 TryMatch(afterLeadingAuthor, title, out int afterAuthorAndTitle))
+        {
+            start = afterAuthorAndTitle;
         }
 
-        return frames;
+        // Сохраняем переносы строк и абзацы оригинального TXT.
+        return string.Join("\r\n", lines, start, end - start);
     }
 
-    private async Task<ImageFileModel[]> GetFilmAlbumFramesAsync(
-        string filmCaption,
-        CancellationToken cancellationToken)
+    private static string CreateArticleFileName(string title, Guid articleId)
     {
-        // Тот же фильтр, что и в FilmsController.FilmPhotoAlbum:
-        // каждый показанный GUID будет принадлежать альбому, на который ведёт ссылка.
-        string albumFilter = (filmCaption + "#film-album#").ToLowerInvariant();
+        // Явно учитываем запрещённые в Windows символы,
+        // независимо от операционной системы веб-сервера.
+        const string invalidChars = "<>:\"/\\|?*";
 
-        return await imageFileContext.ImageFiles
-            .AsNoTracking()
-            .Where(img => img.SearchFilter != null &&
-                          img.SearchFilter.ToLower().Contains(albumFilter))
-            .ToArrayAsync(cancellationToken);
+        string name = new string([.. title.Select(ch =>
+            char.IsControl(ch) || invalidChars.Contains(ch) ? '_' : ch)])
+            .Trim(' ', '.');
+
+        if (name.Length > 120)
+        {
+            name = name[..120];
+
+            if (name.Length > 0 && char.IsHighSurrogate(name[^1]))
+            {
+                name = name[..^1];
+            }
+
+            name = name.TrimEnd(' ', '.');
+        }
+
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            name = articleId.ToString("N");
+        }
+
+        // Имена устройств Windows недопустимы даже с расширением.
+        string deviceName = name.Split('.', 2)[0]
+            .TrimEnd()
+            .ToUpperInvariant();
+
+        if (deviceName is "CON" or "PRN" or "AUX" or "NUL" ||
+            (deviceName.Length == 4 &&
+             (deviceName.StartsWith("COM", StringComparison.Ordinal) ||
+              deviceName.StartsWith("LPT", StringComparison.Ordinal)) &&
+             "123456789¹²³".Contains(deviceName[3])))
+        {
+            name = "_" + name;
+        }
+
+        return name;
     }
 
     #endregion

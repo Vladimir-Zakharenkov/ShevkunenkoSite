@@ -2,6 +2,12 @@ using Microsoft.Extensions.FileProviders;
 
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 
+#region Настройка PDFsharp
+
+PdfSharp.Fonts.GlobalFontSettings.UseWindowsFontsUnderWindows = true;
+
+#endregion
+
 #region Configuration
 
 ConfigurationManager configuration = builder.Configuration;
